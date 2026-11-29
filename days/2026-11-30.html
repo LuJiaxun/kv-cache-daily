@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-11-30</title>
+<meta name="description" content="2026-11-30 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年11月30日 · 周一</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-11-30">KV Cache 论文日报 · 2026-11-30</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：非前缀复用与 MLA/V4 底座 4 篇（重点方向）· 循环架构的 KV 真实账本 2 篇 · 跨模型与跨轮一致性 2 篇 · 查询自适应量化与驱逐 2 篇</p>
+<p><strong>本期主线</strong>：补齐此前检索中<strong>发现但未入库</strong>的关键工作，两条线最重要——<strong>非前缀复用的系统底座</strong>（RedKnot 把 KV 按 head 分解成"结构化内存对象"，同时支撑 PIC、前缀压缩、冷热分离、分布式放置）与<strong>循环架构的 KV 账本</strong>（"Recency Is the Wrong Axis" 用预先登记的实验说明：循环模型每轮存一份 KV plane，"只留最深平面"能缩 R 倍但修复方向选错了轴）。</p>
+<p><strong>说明</strong>：<strong>本期为专题补遗批次</strong>——arXiv 在 11-26 至 11-29 无新公告（美国感恩节 + 周末，最新公告日仍为 11-25），因此本期收录 2026-06-04 至 11-02 期间<strong>策略上缺失</strong>的 10 篇。<strong>「混合注意力 + 非前缀复用」本期无新作</strong>。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>RedKnot: Efficient Long-Context LLM Serving with Head-Aware KV Reuse and SegPagedAttention</td>
+<td>PIC 的系统底座</td>
+<td>arXiv:2606.06256</td>
+</tr>
+<tr>
+<td>2</td>
+<td>FlashMemory-DeepSeek-V4: Lightning Index Ultra-Long Context via Lookahead Sparse Attention</td>
+<td>V4 上的稀疏 KV 保留</td>
+<td>arXiv:2606.09079</td>
+</tr>
+<tr>
+<td>3</td>
+<td>LatentIndex: Cross-Layer Sharing with Layer-Specific Selection for Sparse Attention</td>
+<td>MLA 式索引共享</td>
+<td>arXiv:2610.04635</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Multi-layer Indexer: Overlapping Selection and Attention in DeepSeek Sparse Attention</td>
+<td>跨层选择复用</td>
+<td>arXiv:2611.03768</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Recency Is the Wrong Axis: A Negative Result on Windowed Deepest-Plane KV Caching in Looped Language Models</td>
+<td>循环 KV 的负结果</td>
+<td>arXiv:2610.34436</td>
+</tr>
+<tr>
+<td>6</td>
+<td>ResidualQuant: KV Cache Quantization for Looped Transformers with 2-Bit Residuals</td>
+<td>循环 KV 2-bit 残差</td>
+<td>arXiv:2610.10381</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Cross-Model KV Cache Transfer in LLM Families: A Closed-Form Linear Mapping for Prefill Reuse</td>
+<td>跨模型 KV 迁移</td>
+<td>arXiv:2608.03893</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Aborted but Not Forgotten: KV-Cache Retention Breaks Rollback Consistency in Language Agents</td>
+<td>回滚一致性</td>
+<td>arXiv:2608.15939</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Read What Matters: Query-Adaptive Quantization for KV Caches</td>
+<td>查询自适应量化</td>
+<td>arXiv:2610.11245</td>
+</tr>
+<tr>
+<td>10</td>
+<td>PAGE: Partition-Aware Gated KV-Cache Eviction</td>
+<td>驱逐安全闸门</td>
+<td>arXiv:2609.22157</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="mlav4-4">一、重点方向：非前缀复用与 MLA/V4 的底座（4 篇）</h2>
+<h3 id="1-redknot-efficient-long-context-llm-serving-with-head-aware-kv-reuse-and-segpagedattention">1. RedKnot: Efficient Long-Context LLM Serving with Head-Aware KV Reuse and SegPagedAttention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2606.06256">https://arxiv.org/abs/2606.06256</a></li>
+<li><strong>时间</strong>：2026-06-04</li>
+<li><strong>方向</strong>：head-aware 分解 · PIC 底座 · 统一表示</li>
+</ul>
+<p><strong>摘要</strong>：长上下文服务里 KV cache 已成 AI 基础设施的主导瓶颈，它同时限制显存容量、服务并发、缓存复用与分布式可扩展性。<strong>位置无关 KV 缓存、前缀 KV 压缩、冷热 KV 分离、分布式 KV 管理</strong>这些看似不同的问题，都取决于"KV cache 如何被表示与管理"。但现有系统大多沿用<strong>单体 KV 抽象</strong>：把 KV 当作同构的 token 级内存块序列，对所有 attention head 与所有服务场景用相似策略管理。论文观察到 <strong>KV 效用在不同 KV head 间高度结构化</strong>——不同 head 有不同功能角色、注意力距离与运行时重要性，因此<strong>并非每个 head、每段 token 范围、每种服务场景都需要完整 KV cache</strong>。RedKnot 因此把 KV cache <strong>沿 KV head 分解</strong>，把单体张量抽象变成<strong>结构化内存对象</strong>，从而用一套表示统一支撑：<strong>位置无关 KV 复用、前缀 KV 压缩、冷热 KV 分离、分布式 KV 放置</strong>，同时保住输出保真并提升资源效率，且<strong>无需重训练或微调</strong>。</p>
+<p><strong>对广域的启示</strong>：这是 <strong>PIC 能跨域落地的前提</strong>——只有当 KV 是可分解、可分级、可定位的结构化对象时，"只把需要的 head/段传过去"才可实现。RedKnot-MLA（我们 11-28 收录）就是它在 DeepSeek-V4 上的实现；两者合起来构成"通用底座 → MLA 特化"这条线。</p>
+<h3 id="2-flashmemory-deepseek-v4-lightning-index-ultra-long-context-via-lookahead-sparse-attention">2. FlashMemory-DeepSeek-V4: Lightning Index Ultra-Long Context via Lookahead Sparse Attention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2606.09079">https://arxiv.org/abs/2606.09079</a></li>
+<li><strong>时间</strong>：2026-06-08</li>
+<li><strong>方向</strong>：V4 架构 · 前瞻稀疏注意力 · 神经记忆索引</li>
+</ul>
+<p><strong>摘要</strong>：常规 LLM 在解码时保留完整 KV cache，使超长上下文服务的显存成为严重瓶颈。本报告提出 <strong>Lookahead Sparse Attention（LSA）</strong>，一种建立在 <strong>DeepSeek-V4 架构</strong>上的推理范式，由一个<strong>神经记忆索引器</strong>驱动：它不再被动关注所有历史 token，而是<strong>主动预测未来的上下文需求，只在 GPU 显存里保留对查询关键的 KV 块</strong>。关键实现手段是<strong>免骨干的解耦训练</strong>——把索引器表述成标准双编码器结构，用标准检索训练框架<strong>独立训练</strong>它，全程不把庞大的骨干模型加载进显存。作者称这种"少即是多"范式在依赖长期全局记忆的任务上同时充当有效的<strong>注意力去噪器</strong>。在 LongBench-v2、LongMemEval、RULER 等主管长上下文评测上，FM-DS-V4 把<strong>平均物理 KV 占用压到全上下文基线的 13.5%</strong>，下游准确率平均还高 <strong>+0.6 个百分点</strong>；1M 上下文下每 decode token 计算降到基线的 <strong>0.30×</strong>，GPU KV cache 缩 <strong>90%（3.73→0.37 GB）</strong>，在 8×H20 的 PD 分离服务上带来 <strong>2.8×</strong> 聚合吞吐与 <strong>2.7×</strong> 并发增益。</p>
+<p><strong>对广域的启示</strong>：<strong>"预测未来需要什么 KV"比"压缩现有 KV"更适合跨域</strong>——如果能在请求到达前就判断要保留哪些块（哪怕只保留 13.5%），远端就只需传这部分。这与 GateSight（用循环记忆预测）是同一范式：<strong>预测优先于压缩</strong>。</p>
+<h3 id="3-latentindex-cross-layer-sharing-with-layer-specific-selection-for-sparse-attention">3. LatentIndex: Cross-Layer Sharing with Layer-Specific Selection for Sparse Attention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2610.04635">https://arxiv.org/abs/2610.04635</a></li>
+<li><strong>时间</strong>：2026-10-03</li>
+<li><strong>方向</strong>：MLA 原则迁移 · 索引共享 · 层特异选择</li>
+</ul>
+<p><strong>摘要</strong>：稀疏注意力降低了核心注意力计算，但其 <strong>indexer 仍要重复做选择工作、且每层各存一份 key cache</strong>。跨层复用已选索引能降低开销，但会把多层<strong>约束到同一个 token 集合</strong>。LatentIndex 把 <strong>MLA 的 latent 共享原则扩展到 indexer 层</strong>：每个层组从<strong>该组第一层的隐状态</strong>构造<strong>共享 latent cache</strong>，同时<strong>层特异的打分</strong>让各层仍能独立选 token；把 key 解码器吸收进 query 后，可以直接在共享 cache 上打分而<strong>无需重建历史的逐层 key</strong>。论文给出免训练校准，并研究了需要训练的实例化；为平衡质量与计算，<strong>分层选择（HS）变体</strong>让跟随层在锚层提出的共享候选集上独立精排。四层共享下，LatentIndex 在 <strong>DeepSeek-V3.2</strong> 上把<strong>逻辑 indexer-cache 存储降 61.1%</strong>；在 V3.2 与 GLM-5 上，免训练版本相对 IndexCache 把 head-wise 注意力质量召回提高最多 <strong>3.28 个百分点</strong>，同时 RULER 与 LongBench 表现接近原生 DSA；HS 在 8K–128K 上下文上带来 <strong>2.30–2.72×</strong> 的解码 indexer 加速，并保住大部分召回。</p>
+<p><strong>对广域的启示</strong>：<strong>"共享连续表示，而不是共享离散选择"</strong>——这句结论对跨域很关键：传一份共享 latent 到对端，对端各自做层特异选择，就同时拿到"传输压缩"与"选择自由"。这比传"已经选好的 token 集"更省且更不容易错。</p>
+<h3 id="4-multi-layer-indexer-overlapping-selection-and-attention-in-deepseek-sparse-attention">4. Multi-layer Indexer: Overlapping Selection and Attention in DeepSeek Sparse Attention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.03768">https://arxiv.org/abs/2611.03768</a></li>
+<li><strong>时间</strong>：2026-11-02</li>
+<li><strong>方向</strong>：DSA 索引器 · 重叠选择 · 生产图内实现</li>
+</ul>
+<p><strong>摘要</strong>：稀疏注意力通过让每个 query 只关注一部分序列来降低长上下文开销，选择方式有固定模式，也有近期生产 LLM 的<strong>逐 query 学习式</strong>。在 <strong>DeepSeek Sparse Attention（DSA）</strong>——DeepSeek-V3.2 与 GLM-5 家族的注意力——每层前面都有一个 lightning indexer，对<strong>整段缓存打分</strong>并保留 <strong>k=2048</strong> 个最高分 token 供该层关注。长上下文下，<strong>decode 时间主要花在这个 indexer 扫描上，而不是它喂养的稀疏注意力</strong>。但相邻层选的 token <strong>几乎相同</strong>，于是某层可以<strong>直接采用前一个 indexer 层的选择</strong>而不必自己选——这消除了依赖：每个 indexer 就能与它那层的注意力<strong>并发执行</strong>。由此得到的 <strong>Multi-layer Indexer（MLI）</strong> 无需重训练、无需新权重；默认实现<strong>不改任何 kernel</strong>，直接跑在 SGLang 的生产 decode 图里，另有可选融合 decode kernel 在 V3.2 上进一步加速。MLI 可与 <strong>IndexCache</strong>（GLM-5.2 以 IndexShare 之名发布）组合：IndexCache 去掉部分层的 indexer，MLI 把剩余层的扫描藏起来。在 IndexCache 协议下服务 V3.2 与 GLM-5、保留率 1/2 至 1/32、上下文 10K–195K：同保留率下组合方案解码更快——1/2 时 V3.2 快最多 <strong>14.5%</strong>、GLM-5 快 <strong>9.8%</strong>，1/4 时分别 <strong>7.9%</strong> 与 <strong>5.1%</strong>，且增益随上下文增长；128K 时其在 1/4 保留下达到未改模型 <strong>1.32×</strong> 的解码吞吐（IndexCache 1/8 为 1.28×），同时保留两倍的新鲜选择，长上下文基准准确率与 IndexCache 相差几个百分点内。</p>
+<p><strong>对广域的启示</strong>：<strong>"相邻层的选择几乎相同"是一条可跨域利用的冗余</strong>——跨域只需传一份"选择结果"，其他层复用，省下的不只是字节还有选择算力。这与 DFly2（drafter 共享目标的 indexer 选择）是同一发现的两种用法。</p>
+<hr />
+<h2 id="kv-2">二、循环架构的 KV 真实账本（2 篇）</h2>
+<h3 id="5-recency-is-the-wrong-axis-a-negative-result-on-windowed-deepest-plane-kv-caching-in-looped-language-models">5. Recency Is the Wrong Axis: A Negative Result on Windowed Deepest-Plane KV Caching in Looped Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2610.34436">https://arxiv.org/abs/2610.34436</a></li>
+<li><strong>时间</strong>：2026-10-25</li>
+<li><strong>方向</strong>：循环 KV 负结果 · 平面共享 · 预先登记</li>
+</ul>
+<p><strong>摘要</strong>：循环语言模型把同一组层复用 R 个递归步，<strong>每一步存一份 KV plane</strong>；<strong>只保留最深的那个平面可以把缓存缩小最多 R 倍</strong>。他们把一种自然的修复称为 <strong>RIPE</strong>：最近 W 个位置<strong>保留每个平面</strong>，其余位置<strong>共享最深平面</strong>。论文证明这个修复<strong>作用在错误的轴上</strong>：在三个循环模型上，共享的代价由<strong>后期 loop 的平面收敛到什么程度（ripeness）</strong>以及<strong>哪些位置在共享</strong>决定，<strong>而不是由"新近度"决定</strong>。在 Raven-Llama 上，深层平面已落在 bf16 舍入底噪内，<strong>根本不需要窗口</strong>；在 Huginn-0125 上，64 位置窗口能去掉大部分集中的 replay 误差尾部（48 个 prompt 上 9→1 个位置），<strong>但在真实的自投机解码器里该策略比"只用最深平面"更慢更大，且没有可测地更接近全缓存解码</strong>；在 Ouro-1.4B 上，prompt <strong>落在任何 16–64 位置窗口之外</strong>——24 个 GSM8K 问题、2048 token 预算下，全缓存与 FlashLoop 基线各自答完 <strong>23</strong> 题，而 RIPE <strong>最多 2</strong> 题，尽管其物理存储与模拟策略<strong>逐位相同</strong>。作者用敏感度与熟化模型解释 Huginn 与 Raven 的差异，并用 Ouro 自己"prompt 侧共享有害"的报告解释第三种。<strong>他们还指出 bf16 执行形状效应与被测量的缓存效应同样大。</strong>结论：<strong>不应在没有逐模型 ripeness 测试的情况下采用"共享平面 + 最近窗口"修复</strong>。作者公开了<strong>十组预先登记的批次，包含所有失败的预测</strong>。</p>
+<p><strong>对广域的启示</strong>：这篇是"<strong>循环架构天然省 KV</strong>"这一误解的最有力反驳，也直接回答了"循环多次、KV 也产生多次"：<strong>每步一份 plane 是事实，只留最深平面能缩 R 倍也是事实，但怎么补回精度是另一个问题</strong>。跨域若采用"只传最深平面"的省带宽策略，必须先做<strong>逐模型熟化测试</strong>，否则 Ouro 这类模型会 23→2 崩掉。它的预先登记与公开失败预测，也是我们评估方法论（2609.31415）之外的另一块压舱石。</p>
+<h3 id="6-residualquant-kv-cache-quantization-for-looped-transformers-with-2-bit-residuals">6. ResidualQuant: KV Cache Quantization for Looped Transformers with 2-Bit Residuals</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2610.10381">https://arxiv.org/abs/2610.10381</a></li>
+<li><strong>时间</strong>：2026-10-07</li>
+<li><strong>方向</strong>：循环 KV 量化 · 参考平面 · 2-bit 残差</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 通过共享 block 在递归 loop 上重复执行来提升参数效率——增加计算深度而不增参数；但 <strong>KV cache 内存仍随 loop 数增长</strong>，成为限制 batch 与吞吐的关键瓶颈。KV 量化能缓解，但激进低比特下常用方法精度掉得厉害。论文观察到循环 Transformer 有一个独特机会：<strong>不同 loop 之间的 KV 状态高度相似</strong>。据此提出 <strong>ResidualQuant</strong>：以<strong>最后一个 loop 的 KV 状态为参考</strong>，其余 loop 用<strong>低精度残差</strong>表示；再结合最小二乘缩放、基于旋转的量化与 <strong>loop 级混合精度</strong>，实现准确到 <strong>INT2</strong> 的量化并保持高效重建。多个循环 Transformer、数学推理与代码生成基准上，ResidualQuant 一致优于最先进的基于旋转的 KV 量化：混合精度设置下精度接近 BF16，同时<strong>理论 KV 存储降 80.7%</strong>；在几乎相同内存预算下比旋转基线高<strong>最多 13.0% 准确率</strong>。RTX 5090 上，减少的 KV 内存流量把固定 batch 解码吞吐提高最多 <strong>3.66×</strong>，更小的占用还支持 <strong>8×</strong> 更大 batch，峰值吞吐最高提升 <strong>5.38×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"以最后一轮为基准、其余存残差"是循环 KV 的正确压缩姿势</strong>——它承认了 R 份平面存在，利用它们的相似性而不是假装它们不存在。跨域同步时，可以<strong>只传最后一轮 + 各轮残差</strong>，残差通常很小，带宽接近 1/R 而精度受控。</p>
+<hr />
+<h2 id="2">三、跨模型与跨轮一致性（2 篇）</h2>
+<h3 id="7-cross-model-kv-cache-transfer-in-llm-families-a-closed-form-linear-mapping-for-prefill-reuse">7. Cross-Model KV Cache Transfer in LLM Families: A Closed-Form Linear Mapping for Prefill Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2608.03893">https://arxiv.org/abs/2608.03893</a></li>
+<li><strong>时间</strong>：2026-08-04</li>
+<li><strong>方向</strong>：跨模型迁移 · 闭式线性映射 · 免 RoPE</li>
+</ul>
+<p><strong>摘要</strong>：生产部署常在同一模型族内<strong>换用不同规模的模型</strong>（成本-质量级联、对话中途切换、路由），每次切换都迫使接收方<strong>从零重付 prefill</strong>。论文提出<strong>跨模型 KV cache 迁移</strong>：接收方复用源模型的 KV，跳过 prefill。他们发现<strong>跨模型 KV 在"匹配 KV 对"之间存在显著的线性结构</strong>（源与目标共享 KV head 数与每 head 维度）：Qwen3 14B→32B 上，<strong>一个源层就解释了目标 key 56%、value 32% 的方差</strong>，多层可升到 <strong>79% 与 65%</strong>。据此设计<strong>闭式岭回归映射器</strong>，逐 head 三步走：①为每个目标层挑 top-k 最具预测力的源层并拼接其 KV；②<strong>在映射前剥掉 key 上的 RoPE</strong>，使拟合<strong>与位置无关、可跨上下文长度复用</strong>；③在 <strong>500 条 1,024 token 的 FineWeb-Edu 校准集</strong>上拟合岭回归。三个族六个模型对上，这个线性映射器在其中四对<strong>保留接收方独立 prefill 精度的 73–98%</strong>，另两对明显退化；非线性 MLP 能把失败情形下的 HellaSwag 保留率<strong>最多提升 37 个百分点</strong>。映射器比重新 prefill <strong>快 2.7–25×</strong>，且在多轮交接中保持稳定，使跨模型 KV 迁移变得可用。</p>
+<p><strong>对广域的启示</strong>：<strong>"剥掉 RoPE 再映射"是实现位置无关跨域传输的关键一步</strong>——与 RedKnot-MLA 的"query 侧 RoPE 重定位"是同一约束的两种解法：一个在源头位置无关化，一个在目标侧重定位。跨域把 KV 从模型 A 交给模型 B 时，这两条都要用上。</p>
+<h3 id="8-aborted-but-not-forgotten-kv-cache-retention-breaks-rollback-consistency-in-language-agents">8. Aborted but Not Forgotten: KV-Cache Retention Breaks Rollback Consistency in Language Agents</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2608.15939">https://arxiv.org/abs/2608.15939</a></li>
+<li><strong>时间</strong>：2026-08-16</li>
+<li><strong>方向</strong>：回滚一致性 · 陈旧 KV 泄漏 · 会话状态</li>
+</ul>
+<p><strong>摘要</strong>：有状态的语言 agent 假设"被拒绝的分支可以从应用记录里清掉就等于撤销"。论文证明当<strong>服务会话在逻辑中止后仍保留 KV 状态</strong>时这个假设失效：模型会<strong>继续关注应用以为已经丢弃的内容</strong>。他们把缺失的保证形式化为<strong>回滚一致性</strong>——完整的中止必须恢复"模型所关注的状态"，而不只是记录。关键失效是<strong>跨层的</strong>：正确的逻辑回滚<strong>未必与保留的推理状态组合</strong>，且这个缺口对应用<strong>不可见</strong>。为把缓存效应与文本效应分开，作者设计了<strong>同 token/异缓存审计</strong>：保持决策步 token 完全相同，只改变"缓存前缀是陈旧还是从已提交状态重建"。七个开源权重家族（3.8B–36B）上，<strong>仅保留的 KV 就在 63 个审计单元中的 25 个里翻转了某个类型化的受保护效应</strong>，而攻击者 token 在全部 63 个单元里都<strong>不在</strong>被服务的请求中；<strong>重建缓存关闭了每一个单元</strong>。该通道在端到端会话应用、Hugging Face Transformers 默认缓存复用路径、以及 <strong>LangGraph time-travel</strong>（已验证的逻辑回滚仍可能留下陈旧被关注 KV）下都复现。易感性随模型不同，但<strong>底层被关注状态的完整性违规是结构性的</strong>。他们排除了位置与长度混杂因素，并在受保护效应、策略结构与一个<strong>缓存隔离的 MoE 模型</strong>上做了泛化；还证明<strong>事务局部缓存恢复</strong>就能关闭该通道，不需要全局 flush。</p>
+<p><strong>对广域的启示</strong>：<strong>"逻辑回滚 ≠ 缓存回滚"</strong>——跨域 agent 最危险的场景是：分支在 A 节点被否决，但 KV 已同步到 B 节点并保留。跨域方案必须把<strong>回滚语义传播到所有持有该缓存副本的节点</strong>，且要求"事务局部恢复"的能力，而不是靠全池 flush。</p>
+<hr />
+<h2 id="2_1">四、查询自适应量化与驱逐（2 篇）</h2>
+<h3 id="9-read-what-matters-query-adaptive-quantization-for-kv-caches">9. Read What Matters: Query-Adaptive Quantization for KV Caches</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2610.11245">https://arxiv.org/abs/2610.11245</a></li>
+<li><strong>时间</strong>：2026-10-08</li>
+<li><strong>方向</strong>：渐进码 · 查询自适应读取 · 保留位与读取位分离</li>
+</ul>
+<p><strong>摘要</strong>：KV 条目在<strong>未来 query 未知时</strong>就被存储，而每个解码 query 需要的精度位置不同。论文用<strong>"保留位数"与"每 query 读取位数"两套独立预算</strong>研究这个错配。<strong>ReadKV</strong> 把每个 key 与 value 存成<strong>渐进码</strong>，其前缀支持不同的重建精度；对每个 query，它<strong>用 query 分配 key 通道前缀</strong>、从重建的 key 算注意力、<strong>再用该注意力分配 value token 前缀</strong>，而<strong>存储条目保持不变</strong>。每个阶段在固定预算下优化标定过的失真目标；作者证明在"细化收益递减"下的<strong>精确分配</strong>，并把这些目标与注意力输出误差联系起来；还构造了一个有限维注意力族，证明<strong>查询相关的读取在同等读取预算下严格优于任何查询无关读取器</strong>（即便竞争编码器与解码器不受限）。六个基座模型上，<strong>从 8-bit 缓存平均只读 4 bit</strong> 最多让 C4 困惑度上升 <strong>0.66%</strong>，逻辑读取量约为 16-bit 缓存的四分之一、保留容量约一半；在同样载荷-读取预算下，它<strong>一直比"存 4 bit 并全读"更准</strong>。保留多于每 query 所需的比特，针对的是<strong>长上下文解码中"每步搬运的缓存字节而非权重"成为主导成本</strong>的场景。在 NVIDIA A10G 上的 8K token、batch=1、单层工作负载中，一个受限的 8-bit ReadKV 读取器在 2-bit 平均载荷读取预算下，延迟比被测 TurboQuant 编解码器低 <strong>39%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"存得粗、按需读细"对跨域是天然匹配</strong>——跨网只需传渐进码的<strong>前缀</strong>（粗），接收端在真正需要时再按 query 取更多位。这把"带宽"与"精度"解耦成两个可调旋钮。</p>
+<h3 id="10-page-partition-aware-gated-kv-cache-eviction">10. PAGE: Partition-Aware Gated KV-Cache Eviction</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2609.22157">https://arxiv.org/abs/2609.22157</a></li>
+<li><strong>时间</strong>：2026-08-26</li>
+<li><strong>方向</strong>：驱逐安全闸门 · 免标签信号 · 输入级决策</li>
+</ul>
+<p><strong>摘要</strong>：KV 驱逐不只是压缩。长上下文 LLM 里只保留部分缓存 token <strong>有时能追平甚至超过全缓存精度</strong>，因为许多冗余 prefill token 反而把注意力从承载答案的 token 上稀释走了。但这个收益<strong>并不均匀</strong>，驱逐错的 token 会让需要精确检索的任务<strong>精度归零</strong>，所以真正有用的问题不只是"留哪些 token"，而是"<strong>这个输入到底该不该驱逐</strong>"。论文证明<strong>一个从 prefill 注意力算出的免标签数字</strong>——<strong>早期层与晚期层在"各注意力头对读哪些 token 的一致性"上的落差</strong>——能在<strong>任何解码之前</strong>逐输入预测落在哪种情况。据此构建 <strong>PAGE（Partition-Aware Gated Eviction）</strong>：落差大时运行任意 SnapKV 式驱逐器，落差小时<strong>保留完整缓存</strong>，无需训练、标签或微调。作者把 PAGE 定位为<strong>安全机制而非压缩器</strong>，用"它避免了哪些失败"来衡量：它把<strong>容量受限输入上的伤害率从 0.75 降到 0.026</strong>；在多键检索上，Mistral-7B 的纯 SnapKV 随预算收缩会从 <strong>99% 掉到 0%</strong>，而 PAGE 保持在 <strong>89%</strong>；在其他场景按设计<strong>原样透传</strong>基础驱逐器，实测 16 个单元中有 8 个如此。</p>
+<p><strong>对广域的启示</strong>：<strong>"要不要压缩"应当是逐请求的决策，而不是全局策略</strong>——跨域尤其如此：有些请求（精确检索类）一压缩就崩，传全量反而省了后续重算。PAGE 的免标签信号（prefill 期即可算）可以在<strong>请求跨域前</strong>就决定传输策略。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>循环架构的误解被彻底钉死</strong>：循环模型<strong>每步一份 KV plane</strong>，只留最深平面能缩 R×；但"共享 + 最近窗口"的修复作用在错误的轴上——Ouro-1.4B 上全缓存答对 23/24，RIPE 最多 2 题。<strong>省 R 倍不是免费的。</strong></li>
+<li><strong>循环 KV 压缩的正确姿势是"基准 + 残差"</strong>：ResidualQuant 以最后一轮为参考、其余存 2-bit 残差，存储降 80.7%，精度接近 BF16。</li>
+<li><strong>非前缀复用的底座是"结构化 KV"</strong>：RedKnot 按 head 分解，一套表示同时支撑 PIC、前缀压缩、冷热分离与分布式放置；RedKnot-MLA 是它在 V4 上的特化。</li>
+<li><strong>跨模型/跨域传 KV 的两个必要动作</strong>：剥离 RoPE（源头位置无关化）或目标侧重定位；两者缺一，缓存就"不能直接用"。</li>
+<li><strong>逻辑回滚不等于缓存回滚</strong>：63 个审计单元中 25 个因保留 KV 翻转了受保护效应，而攻击者 token 完全不在请求里——跨域必须传播回滚语义。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>专题补遗批次</strong>（arXiv 11-26 至 11-29 无新公告）；「混合注意力 + 非前缀复用」本期无新作。摘要基于 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-11-29.html"><span class="dir">← 上一期</span><span class="d">11月29日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

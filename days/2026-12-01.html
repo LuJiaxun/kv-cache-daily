@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-01</title>
+<meta name="description" content="2026-12-01 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月1日 · 周二</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-01">KV Cache 论文日报 · 2026-12-01</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合注意力状态与位置对齐复用 3 篇（重点方向）· 修复与多模态复用 2 篇 · 流式与循环记忆 2 篇 · 训练与系统 3 篇</p>
+<p><strong>本期主线</strong>：感恩节空档后的<strong>第一批新公告</strong>（11-26 / 11-27）。最值得读的是 <strong>WEAVE</strong>——它正面处理我们追的这条线：混合线性注意力模型用固定大小状态替代 KV，但 agent 服务要给<strong>多轮/多分支的前缀复用保留大量状态 checkpoint</strong>，显存压力巨大。WEAVE 把这些 checkpoint 沿"原生演化"压缩 <strong>4.26×</strong>，并接进 vLLM 前缀缓存路径，内存压力下 TTFT 低 <strong>6.96×</strong>。</p>
+<p><strong>说明</strong>：「混合注意力 + 非前缀复用」本期<strong>有实质进展</strong>：WEAVE 处理的是<strong>状态 checkpoint 的压缩与复用</strong>（混合模型前缀复用的核心开销），RebaseKV 处理的是<strong>位置调整后的陈旧缓存复用</strong>，KVFocus 处理的是<strong>跨上下文复用的选择性修复</strong>。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs</td>
+<td>混合状态 checkpoint 压缩</td>
+<td>arXiv:2611.36893</td>
+</tr>
+<tr>
+<td>2</td>
+<td>RebaseKV: Hiding Prefill Latency in Multi-Agent LLMs via Optimistic Cache Alignment</td>
+<td>位置对齐的陈旧缓存复用</td>
+<td>arXiv:2611.35764</td>
+</tr>
+<tr>
+<td>3</td>
+<td>KVFocus: A Perturbation-Theoretic Token-Risk Score for Selective KV Cache Reuse in RAG</td>
+<td>选择性重算的风险评分</td>
+<td>arXiv:2611.36349</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Tree Speculative Decoding with In-Call KV Repair on a Commercial Static-Graph NPU</td>
+<td>调用内 KV 修复</td>
+<td>arXiv:2611.35587</td>
+</tr>
+<tr>
+<td>5</td>
+<td>EviCastKV: Query-Conditioned Multimodal KV Cache Compression</td>
+<td>查询条件多模态压缩</td>
+<td>arXiv:2611.36649</td>
+</tr>
+<tr>
+<td>6</td>
+<td>TaRo: Temporal Reuse of Top-Ranked KV Cache Entries for Efficient Streaming Video-Language Models</td>
+<td>跨帧候选复用</td>
+<td>arXiv:2611.35568</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Fast Weights Recurrent Transformer</td>
+<td>KV 作为快速权重</td>
+<td>arXiv:2611.36210</td>
+</tr>
+<tr>
+<td>8</td>
+<td>SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches</td>
+<td>压缩缓存训练草稿</td>
+<td>arXiv:2611.35534</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Mind the Gap: Minimizing Bubbles in Pipeline-Parallel LLM Serving</td>
+<td>流水线气泡协同优化</td>
+<td>arXiv:2611.36722</td>
+</tr>
+<tr>
+<td>10</td>
+<td>A Masked Future Is Not a Hidden Future: Keeping MXFP8 Attention Causal</td>
+<td>量化破坏因果性</td>
+<td>arXiv:2611.36044</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">一、重点方向：混合注意力状态与位置对齐复用（3 篇）</h2>
+<h3 id="1-weave-compressing-state-changes-along-native-evolution-in-linear-attention-llms">1. WEAVE: Compressing State Changes Along Native Evolution in Linear Attention LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.36893">https://arxiv.org/abs/2611.36893</a></li>
+<li><strong>时间</strong>：2026-11-27</li>
+<li><strong>方向</strong>：混合线性注意力 · 状态 checkpoint 压缩 · 前缀复用</li>
+</ul>
+<p><strong>摘要</strong>：新一代<strong>混合线性注意力模型</strong>用固定大小的循环状态替代了大部分不断增长的 KV cache。但 agent 服务必须<strong>保留大量这样的状态作为 checkpoint</strong>，以支持跨轮次与跨分支的前缀复用，从而造成可观的显存压力，以及负载下昂贵的<strong>前缀重算</strong>。WEAVE 是<strong>免训练</strong>方法：它<strong>从共享锚点出发编码状态变化</strong>，并高效地从模型的<strong>原生更新</strong>中构造这些紧凑表示。三要素是<strong>共享锚点残差</strong>、<strong>由原生模型更新驱动的递归编码</strong>，以及<strong>周期性压实</strong>，配融合 GPU kernel 以支持高效在线服务。在 <strong>Qwen3.5-35B-A3B 与 Kimi-Linear-48B</strong> 上跨推理、长上下文与 agent 负载评测：WEAVE 把<strong>循环 checkpoint 压缩最多 4.26×</strong>，同时保住任务质量，且<strong>在全部六个基准上优于 INT8 与 INT4 量化</strong>。集成进 <strong>vLLM 原生前缀缓存路径</strong>后，缩小的状态足迹在内存压力下减少前缀驱逐与重算，带来<strong>最多 6.96× 更低的 TTFT</strong> 与 <strong>3.14× 更高的 token goodput</strong>（SLO 约束下）。</p>
+<p><strong>对广域的启示</strong>：这篇把我们一直问的三个问题都答了。①<strong>能不能跨节点传</strong>：能，但传的是"共享锚点 + 状态变化残差"，不是完整状态；②<strong>传多大</strong>：压缩后是原来的 1/4.26，且优于 INT8/INT4 量化，说明这是<strong>结构性压缩</strong>而非单纯降比特；③<strong>传过去能不能直接用</strong>：不能——接收端需要<strong>从锚点应用递归编码重建</strong>，还要保证锚点一致（否则残差无意义）。跨域方案应设计成"锚点全局共享 + 每分支只传 delta"。</p>
+<h3 id="2-rebasekv-hiding-prefill-latency-in-multi-agent-llms-via-optimistic-cache-alignment">2. RebaseKV: Hiding Prefill Latency in Multi-Agent LLMs via Optimistic Cache Alignment</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.35764">https://arxiv.org/abs/2611.35764</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：多 agent 交接 · 位置调整缓存 · 乐观执行</li>
+</ul>
+<p><strong>摘要</strong>：多 agent LLM 系统里，<strong>agent 专属的角色指令会移动一份大体共享的上下文</strong>，从而<strong>使精确前缀缓存失效</strong>——于是每次交接都把一次完整 prefill 放到 TTFT 关键路径上。RebaseKV 是免训练的服务方法，基于<strong>乐观缓存对齐</strong>：在 agent 交接时，它先<strong>从上一个 agent 继承来的、经过位置调整的缓存</strong>解码，同时在<strong>同一张 GPU</strong> 上并发构建新 prompt 的精确缓存；经过一个短的<strong>乐观窗口</strong>后，它把已起草的 token <strong>在新缓存上重放</strong>并继续标准解码，因此<strong>继承状态只用于隐藏延迟</strong>。由于精确 prefill 并发进行，五 agent GSM8K 流水线里每次交接的首 token 比全量重算快 <strong>2.95×</strong>（46 vs 135 ms），Qwen3-8B 上快 <strong>2.54×</strong>，无停顿且端到端开销可忽略。把"格式修正类"agent（如先给答案的决策者）路由到精确路径后，准确率与全量重算<strong>统计上不可区分</strong>，其余交接仍保持低 TTFT。作者进一步<strong>证明陈旧状态的偏差被限制在乐观窗口内</strong>、在 logit 空间给出前缀偏差的界，并给出<strong>贪心 token 一致的证书</strong>。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>先用旧缓存跑、同时把新缓存建好、再回滚重放</strong>"的完整范式——<strong>跨域交接</strong>正好需要它：远端缓存位置不对（agent 角色前缀不同）时，不必等精确 prefill，先用位置调整后的旧缓存出首 token，等新缓存到了再重放。它给出的"偏差被限制在乐观窗口内"这个证明，是跨域敢用陈旧缓存的<strong>安全边界</strong>。</p>
+<h3 id="3-kvfocus-a-perturbation-theoretic-token-risk-score-for-selective-kv-cache-reuse-in-rag">3. KVFocus: A Perturbation-Theoretic Token-Risk Score for Selective KV Cache Reuse in RAG</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.36349">https://arxiv.org/abs/2611.36349</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：选择性重算 · 扰动分析 · TBTT 权衡</li>
+</ul>
+<p><strong>摘要</strong>：RAG 场景里长输入的 prefill 延迟是 TTFT 的主要部分；跨不同输入复用 KV 能降成本，但<strong>被复用 chunk 上的跨上下文错配会显著降低答案质量</strong>——因为它会通过 prefill 注意力<strong>传播进 decode 期的 logits</strong>。现有选择性重算方法靠<strong>经验重要性启发式</strong>挑 token，忽略了"缓存错配如何传播成答案侧错误"，因而没能真正拿住质量-TTFT 的权衡。KVFocus 是<strong>扰动理论</strong>框架：在 prefill 过程中用<strong>token 风险分</strong>选要重算的被复用 token。作者做了一阶扰动分析，把复用误差追踪成三段：<strong>被复用区域的源侧错配 → prefill 期间的 suffix 漂移 → decode 期 logit 稳定性</strong>；分析揭示<strong>每个被复用 token 对 suffix 漂移的贡献 = 其源侧缓存偏差 × 它从 suffix 收到的注意力质量</strong>。据此定义可在<strong>单个检查层</strong>算出的 token 风险分，并做一个即插即用的选择器，把 top-r% 的高风险 token 在<strong>同一次 prefill 的后继层</strong>中重算。三个 7B/8B 指令模型（Mistral、Qwen2.5、Qwen3）与七个数据集上，KVFocus 在质量-TTFT 权衡上优于 SOTA 基线：相对全量重算平均 <strong>2.22× TTFT 加速</strong>，代价是 <strong>18% 质量下降</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"风险分 = 源侧偏差 × suffix 注意力质量"</strong> 这个乘法结构可以直接搬到跨域：远端缓存的偏差有多大（版本/位置差异）乘以它被关注的程度，就是应该重传/重算的优先级。它也给了一个诚实的代价标定：2.22× 加速换 18% 质量下降——<strong>这种定量的 trade-off 才是跨域方案该报告的形式</strong>。</p>
+<hr />
+<h2 id="2">二、修复与多模态复用（2 篇）</h2>
+<h3 id="4-tree-speculative-decoding-with-in-call-kv-repair-on-a-commercial-static-graph-npu">4. Tree Speculative Decoding with In-Call KV Repair on a Commercial Static-Graph NPU</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.35587">https://arxiv.org/abs/2611.35587</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：调用内 KV 修复 · 静态图 NPU · 树投机</li>
+</ul>
+<p><strong>摘要</strong>：树式投机解码能在一次目标调用里验证多条草稿分支，但常见实现假设 query 形状动态、且能直接控制 KV cache。<strong>静态图 NPU 两者都不给</strong>：每个编译图固定 query 长度，物理 KV 布局由运行时拥有。论文为此提出一个树验证器：把<strong>修复行与树行打包进一次固定的 32 行调用</strong>；用<strong>逐 token 的 rotary 表</strong>与<strong>祖先掩码</strong>表达树，并用<strong>精确水位线规则</strong>在<strong>下一次调用内</strong>对 KV 已脱离规范顺序的被接受 token 重打分，从而<strong>不需要单独的缓存搬移调用</strong>。在 Rebellions ATOM+ NPU 配 DFlash drafter 上，先去掉 chunk 边界重放把线性基线从 59.3 提到 92.3 tokens/s；120 道 GSM8K 的预先指定研究中，配分组 32 行投影头的树验证器比最快线性基线在 Qwen3-4B 上高 <strong>12.2%</strong>（95% CI 10.7–13.8%）、Qwen3-8B 上高 <strong>13.2%</strong>，还把每 token 板级能耗降 <strong>10.0% / 11.1%</strong>。作者也报告：改变编译验证形状会让 4B 上 120 题中的 <strong>55 题</strong>浮点输出改变、8B 上 9 题改变，并用匹配前缀诊断把 4B 上丢掉的 1 个答案<strong>单独归因到 query 形状变化</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV 顺序被打破时要能就地修复"</strong> 在跨域同样成立：不同节点/不同 kernel 拼出来的缓存顺序未必规范，若能像这里一样用"水位线规则"在<strong>下一次调用内</strong>修复，就不需要额外的搬移/重排步骤——省一次跨域往返。</p>
+<h3 id="5-evicastkv-query-conditioned-multimodal-kv-cache-compression">5. EviCastKV: Query-Conditioned Multimodal KV Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.36649">https://arxiv.org/abs/2611.36649</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：多模态压缩 · 查询条件构建 · 精确保留</li>
+</ul>
+<p><strong>摘要</strong>：多模态大模型产生大量 KV cache，使其压缩成为<strong>证据保留、物理分配与执行成本的联合问题</strong>。EviCastKV 是免训练方法，做<strong>查询条件的缓存构建</strong>，有"精确保留"与"共享源"两种配置。精确保留结合<strong>prompt 条件需求</strong>、<strong>对 value 敏感的跨模态覆盖</strong>与<strong>路由式规划</strong>；一个<strong>共享容量事务</strong>在初始物理字节预算下打包选中的原始 K/V 条目并<strong>保持位置</strong>。两个 LLaVA checkpoint 上、同容量实验显示：40 MiB 预算下 COCO CIDEr 从 107.84 提升到 <strong>111.48</strong>（对比本地 VL-Cache 实现），平均请求时间低 <strong>19.65%</strong>；16 MiB 下 MileBench 的 ROUGE-L 高 <strong>2.21 分</strong>、Accuracy 高 <strong>18.75 个百分点</strong>（对比本地 LOOK-M），请求时间低 <strong>38.6%</strong>。共享源配置则量化一个公共投影输入、精确保护选中条目、并重建层内的操作数：256 张 COCO 图上初始/最终 decode-owned 存储 41.14/73.22 MiB，CIDEr 达 <strong>119.77</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"精确保留少数 + 共享源量化其余"</strong> 是跨域双轨传输的模板：少数关键条目原样传（保证证据不缺），其余走共享源压缩表示。作者同时报告了质量-延迟与存储两组 trade-off，这种"双配置"写法值得借用。</p>
+<hr />
+<h2 id="2_1">三、流式与循环记忆（2 篇）</h2>
+<h3 id="6-taro-temporal-reuse-of-top-ranked-kv-cache-entries-for-efficient-streaming-video-language-models">6. TaRo: Temporal Reuse of Top-Ranked KV Cache Entries for Efficient Streaming Video-Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.35568">https://arxiv.org/abs/2611.35568</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：跨帧复用 · 候选库 · 流式视频</li>
+</ul>
+<p><strong>摘要</strong>：选择性注意力减少了流式视频语言模型实际使用的 KV 条目数，但<strong>在增长的历史里反复搜索这些条目</strong>本身仍有成本。随着帧累积，<strong>绝对延迟</strong>与<strong>延迟随历史长度的增长</strong>都影响流式效率。TaRo 是免训练方法：<strong>在相邻帧的对应视觉 token 位置上复用 KV 候选库</strong>，同时<strong>保留完整 KV 历史</strong>；当前 query 会对候选库与当前帧的因果 key 一起重打分，选出 top-k 条目用于注意力；<strong>全历史搜索</strong>只在 query 相似度低于阈值、或候选库达到年龄上限时<strong>刷新</strong>候选库。两个模型、OVO-Bench 与 StreamingBench 子集上，TaRo 相对 ReKV 取得 <strong>1.37–3.58×</strong> 的 LLM-prefill 加速，准确率变化 <strong>−4.60 至 +6.59 个百分点</strong>；对比 Exact Top-k，它的<strong>延迟随 KV 历史增长更慢</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"上次选过的那批 key，大概率这次还需要"</strong> —— TaRo 在时间维度上证明了选择结果的<strong>短期稳定性</strong>，只需少量刷新。跨域可以考虑把"上次的远端选择集"缓存在本地，用相似度阈值触发重取，从而把一个 RTT 换成本地判断。</p>
+<h3 id="7-fast-weights-recurrent-transformer">7. Fast Weights Recurrent Transformer</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.36210">https://arxiv.org/abs/2611.36210</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：KV 作为快速权重 · 内容门控更新 · 固定大小记忆</li>
+</ul>
+<p><strong>摘要</strong>：softmax 注意力的 <strong>KV cache 可以被看作一个非线性"快速权重"网络</strong>，但标准滑窗缓存用<strong>先进先出（FIFO）替换</strong>来更新它。论文<strong>放弃序列并行训练的要求</strong>，在循环 Transformer 基础上把 FIFO 替换换成<strong>对固定大小 KV 记忆的稀疏、内容相关门控精化</strong>。FineWeb 上，在学习式精化与 FIFO 循环 Transformer 的对比中，<strong>在测试到的最大 128 条目记忆下验证损失显著更低</strong>；在联想回忆与 needle-in-a-haystack 任务上，它分别<strong>学得更快</strong>、并<strong>在 FIFO 基线失败的设置下也能成功检索</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"记忆是内容写入的，不是按时间挤出去的"</strong>——这对跨域很关键：如果记忆更新是内容门控的，那么远端只需同步"被写入的增量"而非整段历史，且淘汰决策由内容决定（可预测），而不是被动 FIFO。</p>
+<hr />
+<h2 id="3_1">四、训练与系统（3 篇）</h2>
+<h3 id="8-speczip-efficient-speculative-drafter-training-on-compressed-hidden-state-caches">8. SpecZip: Efficient Speculative Drafter Training on Compressed Hidden-State Caches</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.35534">https://arxiv.org/abs/2611.35534</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：压缩缓存训练 · PCA+RWF · 训练-服务错配</li>
+</ul>
+<p><strong>摘要</strong>：EAGLE-3、DFlash 等投机 drafter 从目标模型的隐状态学习。<strong>离线训练</strong>把隐状态算好缓存一次，比在线训练少用 <strong>2–3×</strong> GPU 时间；但标准语料下 <strong>BF16 缓存要 34–55 TB</strong>，放不进 8-GPU 节点的本地盘。用 KV cache 的压缩方法压它，会<strong>显著缩短 drafter 的接受长度</strong>。论文把损失归因于两个性质：①与 KV cache 一样，<strong>目标隐状态 99% 的方差集中在 32% 的主成分</strong>上，所以压缩必须<strong>按方差分配比特</strong>；②与 KV cache 不同，<strong>这份缓存是训练数据</strong>——drafter 在看不到低方差成分的情况下学习，而服务时收到的是完整隐状态，造成<strong>训练-服务错配</strong>。据此提出 SpecZip：用 <strong>PCA + reverse water-filling（PCA-RWF）</strong> 压缓存（按方差分配比特、无需逐 token scale，同尺寸下保留更多成分），并可把被丢弃的成分<strong>从 drafter 第一层投影出去</strong>；因为只在 GPU 上解码保留成分、且与训练重叠，解压几乎不增加训练步时间。16× 压缩后缓存 <strong>2.2–3.4 TB</strong> 可放进单节点，四个目标（含 <strong>122B MoE</strong>）上训练的 DFlash drafter <strong>保留 99–101% 的 BF16 接受长度</strong>，训练吞吐比在线训练高 <strong>1.95–3.25×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"压缩是训练数据时，必须处理训练-服务错配"</strong> 这条对跨域同样成立：如果跨域缓存需要在对端被消费（而不是原样搬回），那么压缩方式要保证<strong>对端看到的东西与它期望的一致</strong>——否则精度损失来自错配而非压缩本身。</p>
+<h3 id="9-mind-the-gap-minimizing-bubbles-in-pipeline-parallel-llm-serving">9. Mind the Gap: Minimizing Bubbles in Pipeline-Parallel LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.36722">https://arxiv.org/abs/2611.36722</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：流水线并行 · 四类气泡 · 协同调参</li>
+</ul>
+<p><strong>摘要</strong>：无论加速器由 PCIe 还是 NVLink 连接，服务一个超出紧耦合加速器组的模型都需要<strong>流水线并行（PP）</strong>，但<strong>流水线气泡</strong>让 PP 无法把通信优势转化为吞吐。论文针对<strong>四类气泡</strong>——阶段间、微批间、内存、以及 prefill/decode 交接——并证明服务引擎已暴露的调参杠杆（<strong>层切分、prefill chunk 大小、投机草稿长度、请求准入、prefill 微批</strong>）<strong>各自都会移动不止一个气泡且相互影响</strong>，孤立调参必然留下未兑现的吞吐。论文提出 <strong>Headway</strong> 协同优化这些杠杆：<strong>离线选层切分</strong>（重新切分计算代价高），在线在 TTFT/TPOT 约束下联合调度 chunk 大小与草稿长度，并在 PD 分离服务中协调请求准入与 prefill 微批。两个模型、回放编码 agent 会话上，Headway 在共置服务中比 SOTA PP 服务系统提升 token 吞吐平均 <strong>17.5%</strong>（最高 <strong>32.6%</strong>）、分离式中 <strong>19.2%</strong>，同时在可比 TTFT 下把平均 token 间隔降 <strong>17.6%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"调参杠杆互不独立"</strong> 在跨域只会更强：层切分、chunk、草稿长度、准入、微批，每一个都同时影响本地计算与链路的突发形态。跨域方案若逐个调优（先压 chunk、再调草稿），很可能互相抵消。</p>
+<h3 id="10-a-masked-future-is-not-a-hidden-future-keeping-mxfp8-attention-causal">10. A Masked Future Is Not a Hidden Future: Keeping MXFP8 Attention Causal</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.36044">https://arxiv.org/abs/2611.36044</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：MXFP8 · 因果性破坏 · KV cache 量化</li>
+</ul>
+<p><strong>摘要</strong>：因果注意力必须防止未来 token 影响更早的预测，训练与 prefill 期间亦然；其成本随序列长度平方增长，因此低精度算术很有吸引力。<strong>MXFP8</strong> 能在 NVIDIA Blackwell GPU 上做快速 8 位矩阵乘，但<strong>跨 token 共享量化 scale 会破坏因果性</strong>：在 Transformer Engine 的现成 MXFP8 注意力里，<strong>一个被掩码的未来 token 可以改变更早 value 的舍入方式，从而改变更早的预测</strong>。论文在已发布模型上演示了这一依赖，并给出一个<strong>消除它的因果注意力 kernel</strong>：在同时包含可见与未来 token 的 value 块内，使用<strong>逐 token 局部 scale</strong> 并把它们折进对应注意力权重，同时<strong>前向两个矩阵乘仍保持原生 MXFP8</strong>。它支持训练（因果反量化输入的反向）与推理（<strong>MXFP8 KV cache</strong>）。Qwen3-4B-Base、32K 上下文上，该 kernel 把"全序列 vs 前缀"在最可能下一 token 上的不一致从 <strong>0.416% 降到 0.021%</strong>（BF16 参考 0.015%）。Qwen3-4B 32K 端到端训练相对 BF16 吞吐 <strong>+4.9%</strong>、峰值内存 <strong>−5.2%</strong>；单请求推理下 Qwen3-4B 在 4K–32K 上下文比 vLLM（FP8 注意力 + FP8 KV cache）解码吞吐高 <strong>3.8–9.9%</strong>，Qwen3-14B 上大致相当。</p>
+<p><strong>对广域的启示</strong>：<strong>"共享 scale 会让被掩码的内容泄漏到可见位置"</strong>——这是跨域共享缓存的一个隐蔽风险：不同节点/批次拼起来的量化 KV 若共享 scale，等于把<strong>不属于该请求的信息</strong>混进数值表示。跨域做低比特传输时，必须保证 scale 的作用域与信任域一致。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>混合模型的"状态 checkpoint 开销"被正面解决</strong>：WEAVE 把循环 checkpoint 压 4.26×、优于 INT8/INT4，vLLM 前缀缓存路径下 TTFT 低 6.96×。这补上了 HYPIC 之后"状态怎么存/怎么传"的关键一环。</li>
+<li><strong>"乐观执行 + 回滚重放"给出了用陈旧缓存的安全边界</strong>：RebaseKV 证明偏差被限制在乐观窗口内，并给出贪心一致的证书——跨域敢用旧缓存的前提被形式化了。</li>
+<li><strong>修复成本可以被精确分配</strong>：KVFocus 的"风险 = 源侧偏差 × suffix 注意力质量"是跨域重传优先级的直接公式。</li>
+<li><strong>低精度共享 scale 会破坏因果性</strong>：MXFP8 的例子提醒，跨域量化共享的 scale 作用域必须与信任域一致。</li>
+</ol>
+<blockquote>
+<p>注：本期为感恩节空档后的第一批新公告（11-26 / 11-27）。「混合注意力 + 非前缀复用」本期有实质进展（WEAVE / RebaseKV / KVFocus 三篇）。摘要基于 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-11-30.html"><span class="dir">← 上一期</span><span class="d">11月30日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

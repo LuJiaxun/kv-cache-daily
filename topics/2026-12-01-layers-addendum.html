@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2026-12-01（应要求：按"动了哪一层"补充） · 专题</title>
+<meta name="description" content="KV Cache 专题：2026-12-01（应要求：按"动了哪一层"补充）">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">专题 · 12月1日</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-01">KV Cache 追加调研 · 2026-12-01（应要求：按"动了哪一层"补充）</h1>
+<blockquote>
+<p><strong>背景</strong>：用户给出一张按"动了哪一层"分类的清单，要求列入本日调研。核实后共 <strong>7 项</strong>，其中 <strong>3 篇为新增 arXiv 论文</strong>（Q-First / KVServe / IndexCache），<strong>2 篇已在本库</strong>（An Optical KV Cache Network、CoMixKV，均收录于 2026-11-14 期），<strong>2 项为工程实现而非论文</strong>（SGLang Unified Memory 博客、vLLM Octave 设计文档）。</p>
+<p><strong>说明</strong>：本期为 12-01 主日报（10 篇）的<strong>追加批次</strong>。非论文项按"工程实现"标注，不计入论文累计数；已入库项只做交叉引用与要点提炼，不重复计入。</p>
+</blockquote>
+<h2 id="_1">核实结果总表</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>名称</th>
+<th>用户标注时间</th>
+<th>动了哪一层</th>
+<th>核实状态</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Q-First</strong></td>
+<td>2026-08</td>
+<td>搬什么（不搬 KV，改搬 Query）</td>
+<td>✅ 新增收录</td>
+<td>arXiv:2608.15473（2026-08-16）</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>An Optical KV Cache Network</strong></td>
+<td>2026-10</td>
+<td>网络介质（光电路交换替代分组交换）</td>
+<td>☑️ 已入库（11-14 期）</td>
+<td>arXiv:2610.18444（2026-10-13）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>SGLang Unified Memory</strong></td>
+<td>2026-11-11</td>
+<td>内存模型（三种状态共用一个 arena）</td>
+<td>⚠️ 工程实现（LMSYS 博客，非论文）</td>
+<td>lmsys.org/blog/2026-11-11-unified-memory</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>KVServe</strong></td>
+<td>2026-05</td>
+<td>传输保真度（按服务等级自适应压缩）</td>
+<td>✅ 新增收录</td>
+<td>arXiv:2605.13734（2026-05-13）</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>IndexCache</strong></td>
+<td>2026-11</td>
+<td>KV 本体（索引与 KV 绑定）</td>
+<td>✅ 新增收录</td>
+<td>arXiv:2603.12201（2026-03-12）</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Octave</strong></td>
+<td>2026-11</td>
+<td>KV 本体（原生 3-bit）</td>
+<td>⚠️ 工程实现（vLLM ROCm 后端设计文档 + RFC）</td>
+<td>docs.vllm.ai/en/stable/design/rocm_octave</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>CoMixKV</strong></td>
+<td>2026-11</td>
+<td>KV 本体（多 agent 共享预算下分配精度）</td>
+<td>☑️ 已入库（11-14 期）</td>
+<td>arXiv:2611.10096（2026-11-06）</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="q-first">一、搬什么：Q-First（新增收录）</h2>
+<h3 id="q-first-most-of-attention-needs-only-the-query-in-disaggregated-llm-decoding">Q-First: Most of Attention Needs Only the Query in Disaggregated LLM Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2608.15473">https://arxiv.org/abs/2608.15473</a></li>
+<li><strong>时间</strong>：2026-08-16</li>
+<li><strong>方向</strong>：搬运对象 · PD 分离 · 子层交换</li>
+</ul>
+<p><strong>摘要</strong>：分离式 LLM 服务把 <strong>KV cache 扫描放到内存优化硬件</strong>、把投影与前馈放到计算优化硬件，然后从 decoder block 继承了<strong>两个设备都不想要的依赖</strong>：注意力先跑、前馈消费它的输出，于是同一条序列里两边互相空等。常见的修法是"每条在飞序列各留一份常驻 KV cache"，而那正是当初要分离设备的原因。论文选择<strong>移除依赖</strong>：<strong>扫描只需要 query</strong>，把注意力与前馈两个子层交换顺序后，<strong>query 在计算侧还有活干时就已经可用</strong>，两条流水线因此并发；当前的 key/value 随后<strong>作为一次谁都不用等的缓存写</strong>跟上。作者把解码表述成一个协议，证明它能跑在<strong>现成 kernel</strong> 上，并在训练好的 checkpoint 上端到端验证到相对误差 <strong>3.2×10⁻³</strong>——不需要新算子、不改形状、不用新硬件。他们还在两个种子上把 block 训练 8 种变体，<strong>只改变注意力从哪里读</strong>、其余全部固定：在 3% 计算最优的预算下，"bits per byte"领先量测的是"改动对训练的扰动"而非"达到了什么"，所以只读量级不读排名。结果：<strong>在 5 个"前馈不消费自身注意力"的 block 中，没有任何读点与"什么都不动"的差超过 0.0026 bits/byte</strong>——小于同一条臂在两个种子之间的差 0.0066，而同批实验能分辨大 25 倍的子层交换。<strong>把 query 提前是一个测量找不到的改动</strong>，这正是协议需要的。但作用范围有限：<strong>从网络输入投影每一层的 query 会让指标恶化 +0.0974</strong>，在两个种子上都推翻了预先登记的阈值，所以 query 只能<strong>提前一个前馈</strong>读，不能再往前。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>改搬什么</strong>"最彻底的一次——不优化 KV 的传输，而是把<strong>传输需求本身</strong>消掉一部分：把 query 前移一个子层，KV 的读就落在计算侧的闲置窗口里。对跨域的意义是：<strong>有些"跨域传 KV"的需求，可以通过重排计算依赖来避免</strong>，而不是靠更好的压缩或更快的链路。它同时给了一个方法学示范——把"改动是否可被测量分辨"作为接受标准，而不是只看聚合指标。</p>
+<hr />
+<h2 id="an-optical-kv-cache-network">二、网络介质：An Optical KV Cache Network（已入库，交叉引用）</h2>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2610.18444">https://arxiv.org/abs/2610.18444</a></li>
+<li><strong>时间</strong>：2026-10-13 ｜ <strong>收录于 2026-11-14 期</strong></li>
+<li><strong>方向</strong>：光电路交换（OCS）· 分离式服务 · KV 传输</li>
+</ul>
+<p><strong>要点（据本库收录摘要）</strong>：以 <strong>OCS</strong> 为每个请求的 KV 传输提供全光速率路径，把几十毫秒量级的重配置延迟<strong>藏进 prefill 内部</strong>。在基于真实服务 trace（prefill 时间在 H100 上实测）的 GPU 集群模拟中，该光 KV 网络<strong>达到 400G 分组交换 + 自适应路由的水平，成本却只有 2:1 fat-tree 的 0.55–0.78 倍</strong>，并能容忍 384 端口机械 OCS 的 <strong>50 ms 重配置延迟</strong>。</p>
+<p><strong>与本次清单的关系</strong>：它动的确实是"网络介质"这一层——不改 KV 的表示、不改调度语义，只把承载方式从分组交换换成光电路交换。对广域研究而言，这条线的含义是：<strong>当 KV 传输是周期性大块（整段上下文）时，电路交换的"预留-传输-释放"模型比逐包转发更匹配</strong>；代价是重配置延迟必须被计算掩盖。</p>
+<hr />
+<h2 id="sglang-unified-memory">三、内存模型：SGLang Unified Memory（工程实现，非论文）</h2>
+<ul>
+<li><strong>链接</strong>：<a href="https://www.lmsys.org/blog/2026-11-11-unified-memory">https://www.lmsys.org/blog/2026-11-11-unified-memory</a></li>
+<li><strong>时间</strong>：2026-11-11（LMSYS 博客，作者含 Lianmin Zheng）</li>
+<li><strong>性质</strong>：<strong>工程实现与设计文档</strong>，不是 arXiv 论文，不计入论文累计</li>
+</ul>
+<p><strong>要点</strong>：混合模型同时有三种状态——<strong>全注意力 KV</strong>（随序列长度增长）、<strong>滑窗 KV</strong>（有界后缀）、<strong>循环状态</strong>（每请求固定大小、随并发而非长度）。传统做法在启动时按 <code>--swa-full-tokens-ratio</code>、<code>--mamba-full-memory-ratio</code> 把显存切成相互隔离的子池，<strong>比例只能靠猜，猜错就把空闲字节锁在另一个池里</strong>。SGLang 的 <code>--enable-unified-memory</code> 取消分区，改成<strong>一个 arena</strong>：</p>
+<ul>
+<li>全 KV 从高地址向下长，有界状态从低地址向上长，<strong>惰性压实</strong>把活数据推向两端，中间留出一整块<strong>谁需要谁用</strong>的空闲区；两个 ratio 退化为"启动时的初始尺寸"，不再是运行期的墙</li>
+<li><strong>新 KV 布局：一个 token 一条 entry</strong>——把该 token 在<strong>所有层</strong>的 KV 行打包进一条 entry，分配/驱逐/整页搬移一次作用于所有层，各层视图按步长跨过 entry。entry 内各行<strong>可以有不同形状与 dtype</strong>，于是投机草稿的 KV 可以作为"额外车道"放进目标的 entry，Kimi K3.1 的 DSA indexer key 也能与 MLA KV 绑在一起分配、释放、搬移</li>
+<li><strong>准入是打包问题</strong>：一个 32K 请求在带 4K 滑窗的模型上，稳态足迹是 512 个全 KV 页 + 64 个窗页（64 token/页），必须<strong>联合</strong>判断能否容纳；重新布局分三级：不搬 → 压实两端 → 重排浮动带</li>
+<li><strong>页在飞保护</strong>：核心规则是"<strong>逻辑释放立即生效，物理复用必须等</strong>"；页状态含 4 态（beyond frontier / hole / live / pending）+ 2 种源侧保护（vacated / fenced）</li>
+</ul>
+<p><strong>结果</strong>（单 H200、Qwen3.5-4B 与 GPT-OSS-20B）：默认配置下<strong>无回退</strong>（5,830 vs 5,880 tok/s，GSM8K 均 0.875）；<strong>比例猜错代价很大</strong>（<code>--swa-full-tokens-ratio 0.1</code> 丢 12% 吞吐；<code>--mamba-full-memory-ratio 0.3</code> 把并发上限压到 24、丢 14%）；<strong>不猜比例时能装更多请求</strong>（GPT-OSS-20B 上约 1,000 并发 vs 618，吞吐 +14%、TTFT 从 43s 降到 6s；Qwen3.5-4B 16K 输入下 32 请求 vs 22、快 26%）。</p>
+<p><strong>已知限制</strong>：仍是实验特性；<strong>目前只支持混合模型</strong>，纯全注意力、带滑窗的 MLA、DeepSeek-V4 都不支持；优先级抢占被禁用；与 PD（Mooncake）、PP、投机解码、DCP 的组合有矩阵限制。</p>
+<p><strong>对广域的启示</strong>：<strong>"一个 arena"的思想可以直接搬到跨层内存</strong>——把 HBM / 主机 DRAM / 远端池看成一个容量池，用同一套需求模型与页生命周期管理，而不是每层各设一个固定比例。它的"逻辑释放立即、物理复用等待"规则，对跨域缓存的<strong>失效语义</strong>（我们此前在 Shoonya 的 epoch 失效、Aborted but Not Forgotten 的回滚一致性里都碰到）是一个可直接照搬的参考实现。</p>
+<hr />
+<h2 id="kvserve">四、传输保真度：KVServe（新增收录）</h2>
+<h3 id="kvserve-service-aware-kv-cache-compression-for-communication-efficient-disaggregated-llm-serving">KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2605.13734">https://arxiv.org/abs/2605.13734</a></li>
+<li><strong>时间</strong>：2026-05-13</li>
+<li><strong>方向</strong>：服务感知压缩 · 自适应策略 · PD/KV 分离</li>
+</ul>
+<p><strong>摘要</strong>：LLM 在生产中广泛部署，把推理系统推到极限。<strong>分离式服务</strong>（PD 分离与 KV 状态分离）提升了可扩展性与成本效率，但也<strong>把 KV 变成跨越网络与存储边界的显式载荷</strong>，使 KV 成为端到端的主导瓶颈。现有 KV 压缩通常是<strong>静态的运行时配置</strong>，而生产服务上下文在<strong>负载构成、带宽、SLO/质量预算</strong>上都随时间变化，因此固定选择可能次优、甚至<strong>增加</strong>延迟。KVServe 号称是<strong>首个服务感知、自适应的 KV 通信压缩框架</strong>：①把 KV 压缩<strong>统一进一个模块化策略空间</strong>，包含新组件与<strong>跨方法重组</strong>；②引入 <strong>Bayesian Profiling Engine</strong> 高效搜索该空间并<strong>蒸馏出 3D Pareto 候选集</strong>，把离线搜索开销降 <strong>50×</strong>；③部署<strong>服务感知在线控制器</strong>，把解析延迟模型与轻量 bandit 结合，在约束下选择配置并<strong>纠正离线-在线错配</strong>。集成进 vLLM，跨数据集、模型、GPU 与网络评测：PD 分离服务中 <strong>JCT 最高 9.13× 加速</strong>，KV 分离服务中 <strong>TTFT 最高降 32.8×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"压缩策略必须随链路与服务状态在线切换"</strong>——这正是跨域场景的核心命题：广域链路的带宽/时延是波动的，SLO 也在变，任何静态压缩比都会在某个时刻错配。KVServe 的三件套（统一策略空间 + 离线 Pareto 蒸馏 + 在线 bandit 纠偏）是跨域方案可以直接借鉴的工程骨架。</p>
+<hr />
+<h2 id="kv-indexcacheoctavecomixkv">五、KV 本体：IndexCache（新增收录）、Octave（工程实现）、CoMixKV（已入库）</h2>
+<h3 id="51-indexcache-accelerating-sparse-attention-via-cross-layer-index-reuse">5.1 IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2603.12201">https://arxiv.org/abs/2603.12201</a></li>
+<li><strong>时间</strong>：2026-03-12</li>
+<li><strong>方向</strong>：索引与 KV 绑定 · 跨层复用 · DSA</li>
+</ul>
+<p><strong>摘要</strong>：长上下文 agent 工作流已成为 LLM 的标志性用例，使注意力效率对推理速度与服务成本都至关重要。稀疏注意力有效应对该挑战，<strong>DeepSeek Sparse Attention（DSA）</strong>是代表性的生产级方案：一个轻量 <strong>lightning indexer</strong> 为每个 query 选 top-k 最相关 token，把核心注意力从 O(L²) 降到 O(Lk)。但 <strong>indexer 自身仍保持 O(L²) 复杂度，且必须在每一层独立运行</strong>——尽管<strong>相邻层的 top-k 选择高度相似</strong>。IndexCache 利用这种跨层冗余：把层分成<strong>少量自带 indexer 的 Full 层</strong>与<strong>多数只复用最近 Full 层 top-k 索引的 Shared 层</strong>。他们给出两种配置方式：<strong>免训练版</strong>用贪心搜索，在标定集上直接最小化语言建模损失来选哪些层保留 indexer，<strong>无需权重更新</strong>；<strong>训练感知版</strong>引入<strong>多层蒸馏损失</strong>，让每个保留的 indexer 对它服务的所有层的<strong>平均注意力分布</strong>做训练，使简单的交错模式也能达到全 indexer 的精度。30B DSA 模型上，IndexCache 可<strong>移除 75% 的 indexer 计算而质量退化可忽略</strong>，相对标准 DSA 取得<strong>最高 1.82× prefill 加速与 1.48× decode 加速</strong>；在<strong>生产规模 GLM-5</strong> 上的初步实验进一步证实这些结果。</p>
+<p><strong>与清单的关系</strong>：用户把它归为"KV 本体：索引与 KV 绑定"，准确——它动的是<strong>索引层的计算与存储归属</strong>，而不是 KV 数值本身。注意它和我们 12-01 主日报收录的 <strong>Multi-layer Indexer（2611.03768）</strong>是同一发现的两种工程化：<strong>相邻层选择高度相似 → 复用选择</strong>；MLI 让选择与注意力<strong>并发</strong>，IndexCache 让多数层<strong>根本不跑 indexer</strong>。两者可组合（MLI 论文里正是这么做的）。</p>
+<h3 id="52-octave-kv">5.2 Octave KV（工程实现，非论文）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://docs.vllm.ai/en/stable/design/rocm_octave/">https://docs.vllm.ai/en/stable/design/rocm_octave/</a> ｜ RFC：<a href="https://github.com/vllm-project/vllm/issues/59773">https://github.com/vllm-project/vllm/issues/59773</a></li>
+<li><strong>时间</strong>：2026-11 入 vLLM 主线（ROCm 路径）</li>
+<li><strong>性质</strong>：<strong>vLLM 的 ROCm 注意力后端设计文档与 RFC</strong>，非 arXiv 论文</li>
+</ul>
+<p><strong>要点</strong>：<code>ROCM_OCTAVE</code> 是 AMD GPU 上的注意力后端，把<strong>全注意力层</strong>的 KV cache 保持在<strong>每值 3–4 bit</strong>，用<strong>原生 kernel（HIP）</strong>执行。通过 <code>--kv-cache-dtype</code> 选择格式：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>格式</th>
+<th>K</th>
+<th>V</th>
+<th>每 slot 字节（head=256）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>octave_k3v3_compact</code></td>
+<td>整个 head 统一旋转后 3-bit</td>
+<td>3-bit</td>
+<td>196</td>
+</tr>
+<tr>
+<td><code>octave_k3v3</code></td>
+<td>4 个 64 的块：<strong>RoPE 块 4-bit，其余 3-bit</strong></td>
+<td>3-bit</td>
+<td>216</td>
+</tr>
+<tr>
+<td><code>octave_k3v4</code></td>
+<td>同上</td>
+<td>4-bit</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>覆盖<strong>缓存写入、prefill、decode、CUDA graph 与 MTP 验证</strong>全路径；据 RFC 中的对照，<code>octave_k3v3</code> 在长上下文（如 50k token 单一文档、<code>max_model_len</code> 820k）下与 4-bit 基线的精度差异在千分之几量级（如 +0.00155）。<strong>注意</strong>：不是所有模型都能直接跑——RFC 明确某些架构因 <strong>512 维 head</strong> 需要自己的 kernel；在 Qwen3.8-Flash-Next 上则<strong>不是可选项</strong>（保留首 4 + 末 64 才能把 NLL 代价压下来）。</p>
+<p><strong>对广域的启示</strong>：<strong>位宽已经压到 3-bit 且进了生产后端</strong>——这意味着跨域传输的"每 token 字节"基准线在快速下移。但它同时提示一个跨域风险：<strong>RoPE 块单独用 4-bit</strong>是必要设计（位置信息对精度更敏感），跨域做位置重定位（RedKnot-MLA 那类）时，<strong>位置相关部分的精度不能被一起降下去</strong>。</p>
+<h3 id="53-comixkv">5.3 CoMixKV（已入库，交叉引用）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.10096">https://arxiv.org/abs/2611.10096</a></li>
+<li><strong>时间</strong>：2026-11-06 ｜ <strong>收录于 2026-11-14 期</strong></li>
+<li><strong>要点</strong>：面向<strong>多 agent 系统</strong>的<strong>协调混合精度 KV 量化</strong>——把在线敏感度估计与<strong>共享内存预算下 agent/层的联合位宽分配</strong>结合，避免"各自按单模型量化"忽略不同 agent 的精度需求。3-bit 下 Gemma-4-31B 平均 <strong>68.35%</strong>，Qwen3-32B 峰值 KV 内存 <strong>−32.08%</strong>，加速 <strong>1.38×</strong>。</li>
+</ul>
+<hr />
+<h2 id="_2">横向对比：五层改动谁在动什么</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>代表</th>
+<th>不改的东西</th>
+<th>改动带来的收益</th>
+<th>对广域的适配度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>搬什么</strong></td>
+<td>Q-First</td>
+<td>不压缩、不换链路</td>
+<td>消除计算侧空等，KV 读落在闲置窗口</td>
+<td>★★☆ 需改模型执行顺序，跨域收益间接</td>
+</tr>
+<tr>
+<td><strong>网络介质</strong></td>
+<td>Optical KV Network</td>
+<td>不改 KV 表示与调度</td>
+<td>成本降到 2:1 fat-tree 的 0.55–0.78×</td>
+<td>★★★ 直击跨域链路成本</td>
+</tr>
+<tr>
+<td><strong>内存模型</strong></td>
+<td>SGLang Unified Memory</td>
+<td>不改 Attention 与格式</td>
+<td>并发装更多请求（1,000 vs 618），TTFT 43s→6s</td>
+<td>★★★ "一个 arena"可跨层移植</td>
+</tr>
+<tr>
+<td><strong>传输保真度</strong></td>
+<td>KVServe</td>
+<td>不改模型与格式</td>
+<td>JCT 9.13×、TTFT 32.8×</td>
+<td>★★★★ 最贴跨域：链路/SLO 波动下在线选压缩</td>
+</tr>
+<tr>
+<td><strong>KV 本体</strong></td>
+<td>IndexCache / Octave / CoMixKV</td>
+<td>不改调度与链路</td>
+<td>索引计算 −75%、3-bit KV、多 agent 协调位宽</td>
+<td>★★★ 决定"每 token 传多少字节"的底数</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一句话结论</strong>：这五项分别在<strong>需求侧（Q-First）、传输侧（Optical）、存储侧（Unified Memory）、策略侧（KVServe）、表示侧（IndexCache/Octave/CoMixKV）</strong>动手；对广域研究来说，<strong>KVServe 的"在线自适应"与 SGLang 的"统一 arena"最可移植，Optical 的电路交换思路最适合周期性大块传输</strong>，而 Q-First 提示我们从"优化传输"转向"消除传输需求"。</p>
+<blockquote>
+<p>注：本期为 12-01 追加批次。Q-First / KVServe / IndexCache 三篇 PDF 已入库；Optical KV Network 与 CoMixKV 见 2026-11-14 期日报；SGLang Unified Memory 与 Octave 为工程文档，无 PDF、不计入论文累计。</p>
+</blockquote>
+</main>
+<footer class="footer"><span>KV Cache 日报 · 专题</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

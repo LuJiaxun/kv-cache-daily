@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-02</title>
+<meta name="description" content="2026-12-02 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月2日 · 周三</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-02">KV Cache 论文日报 · 2026-12-02</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：位置无关复用（PIC）的收益重估与构建期修正 4 篇（重点方向）· 按"动了哪一层"拆解 3 篇 · 陈旧缓存与跨模态通信 2 篇 · 系统模拟 1 篇</p>
+<p><strong>本期主线</strong>：<strong>PIC 的收益第一次被系统性地证伪</strong>。<em>Fast to Start, Slow to Finish</em> 用统一复现评测 8 种 PIC 方法，在 20% 重算预算下<strong>出版方法的精度普遍输给全 prefill 且生成更多 token</strong>，甚至有 2 种端到端比全 prefill 更慢——因为"首 token 快"不等于"任务完成快"。同期 EMNLP 两篇则从<strong>构建期</strong>（Transition Overlap）和<strong>融合期</strong>（A³）给出修正。</p>
+<p><strong>说明</strong>：本期为用户要求的常规日报。用户给出的"动了哪一层"清单共 7 项：其中 <strong>Q-First / KVServe / IndexCache</strong> 收入今日 10 篇（第二分册），<strong>An Optical KV Cache Network</strong> 与 <strong>CoMixKV</strong> 此前已入库（见 2026-11-14 期），<strong>SGLang Unified Memory</strong> 与 <strong>vLLM Octave</strong> 为工程文档而非论文——这 4 项统一放在文末「补注」，不重复计数。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Fast to Start, Slow to Finish: Revisiting Position-Independent Caching for Reasoning Models</td>
+<td>PIC 收益重估</td>
+<td>arXiv:2611.41720</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Transition Overlap: Construction-Time Conditioning for Position-Independent KV Cache Reuse</td>
+<td>PIC 构建期条件化</td>
+<td>DOI:10.18653/2026.findings-emnlp.1520</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A³: Attention-Aware Accurate KV Cache Fusion for Fast Large Language Model Serving</td>
+<td>PIC 相关性融合</td>
+<td>DOI:10.18653/2026.emnlp-main.113</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Prefix-LM: Prefix-Invariant Transformers for Width-Adaptive Progressive Inference</td>
+<td>前缀不变性 → KV 共享</td>
+<td>arXiv:2611.41819</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Q-First: Most of Attention Needs Only the Query in Disaggregated LLM Decoding</td>
+<td>动"搬什么"这一层</td>
+<td>arXiv:2608.15473</td>
+</tr>
+<tr>
+<td>6</td>
+<td>KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving</td>
+<td>动"传输保真度"这一层</td>
+<td>arXiv:2605.13734</td>
+</tr>
+<tr>
+<td>7</td>
+<td>IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse</td>
+<td>动"KV 本体"这一层</td>
+<td>arXiv:2603.12201</td>
+</tr>
+<tr>
+<td>8</td>
+<td>CacheReforge: Bounded Recovery for Stale KV Caches under Evolving Adapters</td>
+<td>陈旧缓存有界恢复</td>
+<td>arXiv:2609.30884</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Bridging the Modality Gap in KV-Cache Communication via Visually Conditioned Planning</td>
+<td>跨模态 KV 通信</td>
+<td>arXiv:2611.40679</td>
+</tr>
+<tr>
+<td>10</td>
+<td>TokenSimV3: Full-Stack Simulation for Agentic LLM Serving and Hardware-Software Co-Design</td>
+<td>多节点服务模拟</td>
+<td>arXiv:2611.35704</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="pic-4">一、重点方向：PIC 的收益重估与修正（4 篇）</h2>
+<h3 id="1-fast-to-start-slow-to-finish-revisiting-position-independent-caching-for-reasoning-models">1. Fast to Start, Slow to Finish: Revisiting Position-Independent Caching for Reasoning Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.41720">https://arxiv.org/abs/2611.41720</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：PIC 系统评测 · 推理负载 · 训练无关配方</li>
+</ul>
+<p><strong>摘要</strong>：前缀缓存在 prompt 以不同顺序共享文本块时很少命中。<strong>位置无关缓存（PIC）</strong>改为<strong>离线为每个 chunk 单独 prefill</strong>，再在任意位置复用这些"编译好的"KV cache，并在线上<strong>重算少量 token</strong> 来恢复跨 chunk 注意力。PIC 缩短了<strong>短回答</strong>的首 token 延迟，但在<strong>长推理链</strong>下，这个延迟已不再反映真实节省的时间。因此作者在<strong>四个推理模型、三个 QA 基准</strong>上<strong>统一重实现并重新评估八种 PIC 方法</strong>：<strong>在 20% 或更低重算预算下，出版方法在 12 个"模型×基准"单元中的多数里精度不如全 prefill，且生成更多 token</strong>；在服务层面，其中<strong>两种甚至可能比全 prefill 更晚完成请求</strong>。为追踪 PIC 缓存如何损害推理，他们用缓存<strong>回放全 prefill 的输出</strong>：损害<strong>始于独立编译</strong>，其位移（displacement）在 prompt 间<strong>大部分共享</strong>；因此<strong>在一个固定文本后编译</strong>可在离线阶段抵消大部分损害，剩下的交给在线重算；由于<strong>被重算的 token 暴露了它所在 chunk 的偏移</strong>，<strong>把它们的均值变化传播出去</strong>可进一步降低损害。三步合成一个<strong>免训练配方</strong>：在同样 20% 重算下，<strong>在 12 个单元中的 10–12 个上超过每一种出版方法</strong>，并在 9–11 个单元上生成更少 token；在 H20 上服务时，该配方在所测负载下达到<strong>全 prefill 峰值完成率的 1.6–2.5×</strong>。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>跨域/跨请求复用到底赚不赚</strong>"最关键的一次实证：<strong>首 token 快 ≠ 任务完成快</strong>。对广域而言，链路延迟会进一步放大"慢完成"的问题——复用省下的 prefill 若换来更多生成 token，跨域总时间反而更差。它还给出可直接借用的三步修正：<strong>固定上下文编译 + 均值位移传播 + 少量在线重算</strong>。</p>
+<h3 id="2-transition-overlap-construction-time-conditioning-for-position-independent-kv-cache-reuse">2. Transition Overlap: Construction-Time Conditioning for Position-Independent KV Cache Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://doi.org/10.18653/2026.findings-emnlp.1520">https://doi.org/10.18653/2026.findings-emnlp.1520</a></li>
+<li><strong>时间</strong>：EMNLP 2026 Findings（2026-10）</li>
+<li><strong>方向</strong>：PIC 构建期条件化 · 误差分解 · 前缀重叠</li>
+</ul>
+<p><strong>摘要</strong>：在 RAG 这类长上下文应用里，LLM 常复用<strong>独立预计算</strong>的 KV cache 来降延迟，但<strong>直接拼装这些缓存会引入误差、降低生成质量</strong>。论文在位置无关缓存设定下把复用误差<strong>分解为两部分</strong>：<strong>几何误差 G</strong>（由位置错配导致，<strong>位置对齐可基本消除</strong>）与<strong>动态误差 D</strong>（由依赖上下文的表示变化导致）。为刻画 D，作者引入 <strong>smoothness gap</strong>——一个衡量"孤立缓存中的局部 KV 状态转移"与"全上下文基线中同一转移"差异的<strong>局部诊断量</strong>，它可作为相邻位置重建误差的<strong>必要条件</strong>；分析还揭示<strong>重算非连续的选定 token 会引入额外的转移不连续，从而放大动态误差</strong>。为此提出 <strong>Transition Overlap</strong>：一个<strong>免训练</strong>的缓存构建协议，<strong>在段前临时拼接一小段重叠</strong>来近似全上下文边界转移，而<strong>只存储原段 token 的 KV 状态</strong>。两种部署形态：<strong>Self-Segment Overlap（SSO）</strong> 用于查询无关的离线缓存，<strong>Cross-Segment Overlap（CSO）</strong> 用于构建时已知前驱段的场景。两种设定下，Transition Overlap 都改善了服务延迟-质量的权衡（对比免训练 PIC 基线），代码已开源。</p>
+<p><strong>对广域的启示</strong>：<strong>误差分解 G/D 直接对应跨域的两类不一致</strong>：位置错配（可对齐解决）与上下文导致的表示变化（需重算/条件化解决）。"<strong>构建期加一小段重叠、只存原段</strong>"是跨域缓存构建的廉价技巧——<strong>多算一小段、少存很多</strong>，特别适合跨域"预编译一次、异地复用多次"的模式。</p>
+<h3 id="3-a3-attention-aware-accurate-kv-cache-fusion-for-fast-large-language-model-serving">3. A³: Attention-Aware Accurate KV Cache Fusion for Fast Large Language Model Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://doi.org/10.18653/2026.emnlp-main.113">https://doi.org/10.18653/2026.emnlp-main.113</a></li>
+<li><strong>时间</strong>：EMNLP 2026（2026-10）</li>
+<li><strong>方向</strong>：PIC 融合 · 相关性对齐 · 重算选择</li>
+</ul>
+<p><strong>摘要</strong>：LLM 在长文本输入（多轮对话、法律文档、RAG 检索文档）上能力强，但<strong>解码延迟与内存开销</strong>仍给实际部署带来 challenge。近期 KV cache 复用进展能缓解这些成本，但这些方法<strong>仍有明显的性能下降</strong>。作者深入研究了<strong>基于重算的复用方法</strong>，观察到<strong>被重算的 token 往往与"和问题最相关的上下文片段"不对齐</strong>——这种错位阻碍了对关键上下文表示的恰当更新。因此提出 <strong>A³（Attention-Aware Accurate KV Cache Fusion）</strong>：<strong>根据文本块与问题的相关性预计算并选择性融合 KV cache</strong>，以最小计算开销实现准确整合。多基准、多 LLM 上与五个基线相比取得有竞争力的任务表现，同时把 <strong>TTFT 降低 2×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"重算哪些 token"应按相关性对齐，而不是按启发式</strong>——跨域复用时，重算相当于一次额外的跨节点往返，选错 token 等于白付一次 RTT。A³ 的"按问题相关性选择性融合"提示：<strong>可以在源头按查询相关性预先组织缓存块</strong>，减少跨域后的修补量。</p>
+<h3 id="4-prefix-lm-prefix-invariant-transformers-for-width-adaptive-progressive-inference">4. Prefix-LM: Prefix-Invariant Transformers for Width-Adaptive Progressive Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.41819">https://arxiv.org/abs/2611.41819</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：前缀不变性 · 宽度自适应 · KV 共享</li>
+</ul>
+<p><strong>摘要</strong>：LLM 自回归生成消耗大量资源，但<strong>并非所有 token 一样</strong>：预测难度不同，而单体架构对每次预测都分配同样的算力。<strong>渐进推理</strong>（按需增量计算与精化表示）可应对这一挑战，但传统做法靠<strong>深度维度的 early-exit</strong>；沿<strong>宽度维度</strong>的弹性网络能为每个输入选不同算力预算，<strong>却无法渐进精化输出</strong>。论文把这缺失的性质定为<strong>前缀不变性（prefix invariance）</strong>：<strong>较小子模型的中间表示是较大子模型表示的前缀</strong>。据此提出 <strong>Prefix-LM</strong>：通过强制<strong>块三角映射（block-triangular maps）</strong>实现前缀不变性，从而<strong>让 KV cache 可共享、中间计算结果可完全复用</strong>。在 1B 规模上验证了实际加速，并确立前缀不变性作为自适应计算的基础。</p>
+<p><strong>对广域的启示</strong>：<strong>"前缀不变"让不同算力档位共享同一份 KV</strong> —— 这对跨域非常有价值：小模型算出的 KV 可以<strong>直接供大模型复用</strong>（因为是前缀），不必重算也不必做映射。这是"跨模型 KV 交接"最干净的形态，比线性映射（Cross-Model KV Transfer）更彻底。</p>
+<hr />
+<h2 id="3">二、按"动了哪一层"拆解（3 篇）</h2>
+<blockquote>
+<p>这三篇对应清单里的<strong>搬运对象、传输保真度、KV 本体</strong>三层，其余两层（网络介质、内存模型）见文末补注。</p>
+</blockquote>
+<h3 id="5-q-first-most-of-attention-needs-only-the-query-in-disaggregated-llm-decoding">5. Q-First: Most of Attention Needs Only the Query in Disaggregated LLM Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2608.15473">https://arxiv.org/abs/2608.15473</a></li>
+<li><strong>时间</strong>：2026-08-16</li>
+<li><strong>方向</strong>：搬运对象 · PD 分离 · 子层交换</li>
+</ul>
+<p><strong>摘要</strong>：分离式服务把 KV cache 扫描放在内存优化硬件、投影与前馈放在计算优化硬件，却继承了 decoder block 的串行依赖：注意力先跑、前馈消费其输出，于是<strong>同一序列里两边互相空等</strong>。常见修法是"每条在飞序列各留一份常驻 KV cache"——而这正是分离的初衷要避免的。Q-First <strong>移除依赖</strong>：<strong>扫描只需要 query</strong>，交换注意力与前馈两个子层后，<strong>query 在计算侧还有活干时就可用</strong>，两者并发；当前 key/value 作为<strong>无人等待的缓存写</strong>跟上。在<strong>现成 kernel</strong> 上端到端验证到相对误差 <strong>3.2×10⁻³</strong>，无新算子、不改形状、不用新硬件。训练侧在两个种子上做 8 种变体、<strong>只改注意力读哪里</strong>：在 5 个"前馈不消费自身注意力"的 block 中，没有任何读点与"什么都不动"的差超过 <strong>0.0026 bits/byte</strong>（小于同臂两个种子间的差 0.0066）；但<strong>从网络输入投影每层 query 会恶化 +0.0974</strong>，因此 query <strong>只能提前一个前馈</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>有些"跨域传 KV"的需求可以直接消除</strong>——通过重排计算依赖，把 KV 读放进计算侧的闲置窗口。对跨域架构的启示是：先问"这个传输是否必要"，再问"怎么传得更快"。</p>
+<h3 id="6-kvserve-service-aware-kv-cache-compression-for-communication-efficient-disaggregated-llm-serving">6. KVServe: Service-Aware KV Cache Compression for Communication-Efficient Disaggregated LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2605.13734">https://arxiv.org/abs/2605.13734</a></li>
+<li><strong>时间</strong>：2026-05-13</li>
+<li><strong>方向</strong>：传输保真度 · 在线自适应 · PD/KV 分离</li>
+</ul>
+<p><strong>摘要</strong>：分离式服务（PD 分离与 KV 状态分离）提升可扩展性与成本效率，但也<strong>把 KV 变成跨越网络与存储边界的显式载荷</strong>，使其成为端到端主导瓶颈。现有 KV 压缩通常是<strong>静态运行时配置</strong>，而生产服务上下文在<strong>负载构成、带宽、SLO/质量预算</strong>上都随时间变化，固定选择可能次优、甚至<strong>增加</strong>延迟。KVServe 是<strong>首个服务感知、自适应的 KV 通信压缩框架</strong>：①把压缩统一进<strong>模块化策略空间</strong>（含新组件与<strong>跨方法重组</strong>）；②用 <strong>Bayesian Profiling Engine</strong> 高效搜索并蒸馏出 <strong>3D Pareto 候选集</strong>，离线搜索开销降 <strong>50×</strong>；③<strong>服务感知在线控制器</strong>把解析延迟模型与轻量 bandit 结合，在约束下选配置并<strong>纠正离线-在线错配</strong>。集成 vLLM 后，PD 分离 <strong>JCT 最高 9.13× 加速</strong>、KV 分离 <strong>TTFT 最高降 32.8×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>广域链路的带宽/时延是波动的，任何静态压缩比都会在某个时刻错配</strong>。KVServe 的"统一策略空间 + 离线 Pareto + 在线 bandit 纠偏"是跨域传输策略的现成骨架。</p>
+<h3 id="7-indexcache-accelerating-sparse-attention-via-cross-layer-index-reuse">7. IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2603.12201">https://arxiv.org/abs/2603.12201</a></li>
+<li><strong>时间</strong>：2026-03-12</li>
+<li><strong>方向</strong>：KV 本体 · 跨层索引复用 · DSA</li>
+</ul>
+<p><strong>摘要</strong>：长上下文 agent 工作流使注意力效率对推理速度与服务成本都至关重要。<strong>DeepSeek Sparse Attention（DSA）</strong>是代表性生产方案：轻量 <strong>lightning indexer</strong> 为每个 query 选 top-k，把核心注意力从 O(L²) 降到 O(Lk)。但 <strong>indexer 自身仍是 O(L²)、且每层独立运行</strong>，尽管<strong>相邻层的 top-k 选择高度相似</strong>。IndexCache 把层分为<strong>少量自带 indexer 的 Full 层</strong>与<strong>多数复用最近 Full 层索引的 Shared 层</strong>：<strong>免训练版</strong>用贪心搜索在标定集上直接最小化语言建模损失来选层（无需权重更新）；<strong>训练感知版</strong>用<strong>多层蒸馏损失</strong>让每个保留 indexer 对齐它所服务各层的<strong>平均注意力分布</strong>。30B DSA 模型上<strong>移除 75% indexer 计算</strong>且质量退化可忽略，相对标准 DSA 取得<strong>最高 1.82× prefill、1.48× decode 加速</strong>；生产规模 <strong>GLM-5</strong> 上初步实验进一步证实。</p>
+<p><strong>对广域的启示</strong>：<strong>索引是比 KV 小几个数量级的"选择结果"，且相邻层高度相似</strong>——跨域只需传一份选择集，其余层复用。与我们已收录的 Multi-layer Indexer（2611.03768）是同一发现的两种工程化，可组合。</p>
+<hr />
+<h2 id="2">三、陈旧缓存与跨模态通信（2 篇）</h2>
+<h3 id="8-cachereforge-bounded-recovery-for-stale-kv-caches-under-evolving-adapters">8. CacheReforge: Bounded Recovery for Stale KV Caches under Evolving Adapters</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2609.30884">https://arxiv.org/abs/2609.30884</a></li>
+<li><strong>时间</strong>：2026-09-25</li>
+<li><strong>方向</strong>：陈旧缓存 · 有界恢复 · adapter 演进</li>
+</ul>
+<p><strong>摘要</strong>：LLM 依赖 KV 缓存减少长上下文与交互应用中的重复 prefill。随着<strong>轻量 adapter 演进</strong>，缓存状态反映的是<strong>更早的版本</strong>，因此<strong>陈旧复用会扭曲当前模型输出</strong>，而<strong>完整重算受影响后缀</strong>虽能恢复保真却代价高昂。论文寻求<strong>恢复当前 adapter 行为的最小重算</strong>。现有系统跟踪 token、上下文或稳定 adapter 身份，但<strong>既不能表示来自更早 adapter 版本的缓存，也无法区分"更新传播"与"行为恢复所需的重算"</strong>。为此提出 <strong>CacheReforge</strong>：把陈旧 KV 缓存表示为<strong>逐层混合版本对象</strong>，结合<strong>逐层 adapter 锚点、标定敏感度、累积漂移与可执行的重启边界</strong>，在"直接复用 / 有界重算 / 完整受影响后缀恢复"三者间选择；并区分<strong>依赖深度</strong>与<strong>功能重算视野</strong>，用<strong>累积尾部影响</strong>刻画有界恢复何时能保住当前模型行为。Qwen2.5-1.5B 与 7B、持续 LoRA 更新、16K HotpotQA 与 2WikiMQA 上：相对陈旧复用把<strong>平均 KL 散度降低 92.4%</strong>，而只重算 <strong>5.44% 的层</strong>，缓存维护时间相对全新全 prefill 减少 <strong>93.2%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>跨域的"版本漂移"与 adapter 漂移是同一类问题</strong>：远端缓存来自旧版本时，既不能直接用也不能全丢。CacheReforge 的"逐层锚点 + 累积漂移 + 重启边界"给出了<strong>有界恢复</strong>的可执行框架：只重算 5.44% 的层就能把 KL 降 92.4%。</p>
+<h3 id="9-bridging-the-modality-gap-in-kv-cache-communication-via-visually-conditioned-planning">9. Bridging the Modality Gap in KV-Cache Communication via Visually Conditioned Planning</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.40679">https://arxiv.org/abs/2611.40679</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：跨模态 KV 通信 · 注意力衰减 · 规划前缀</li>
+</ul>
+<p><strong>摘要</strong>：agent 间通信已成为多 agent 系统效率的关键因素；<strong>KV-cache 通信</strong>近来成为有前景的替代方案，因为它避免了重复 prefill 的计算开销、并支持逐层信息传播。但论文发现 <strong>KV-cache 通信在 VLM→LLM 场景下会严重损害跨模态性能</strong>。他们把失败追溯到<strong>传输缓存中持续存在的视觉-语言分布差距</strong>，表现为<strong>跨模态注意力衰减</strong>：接收方因<strong>自己的 query 与发送方的 key 不匹配</strong>而<strong>对发送方提供的视觉状态关注不足</strong>。据此提出 <strong>Civil-Relay（Conditioned-on Visual Language Cache Relay）</strong>：在视觉上下文下<strong>引出一次简短的规划阶段</strong>，把额外信息编码进 KV cache，再由<strong>轻量投影器</strong>映射到接收方的解码前缀。五个多模态基准、两个模型规模上，Civil-Relay 稳定优于现有方法，相对朴素 KV-cache 投影在 <strong>4B 与 8B 上分别提升平均准确率 7.21 与 4.82 个百分点</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"缓存传过去≠对端会用"</strong>——跨模态/跨模型时，接收方的 query 与发送方的 key 分布不匹配会导致<strong>注意力衰减</strong>。这与此前 Chasm（跨模型 KV 交接破坏安全对齐）、Baton（小→大 VLM 交接需方向对齐而非忠实复现）是同一条脉络：<strong>跨域 KV 交接的核心是"对齐"，不是"保真"</strong>。</p>
+<hr />
+<h2 id="1">四、系统模拟（1 篇）</h2>
+<h3 id="10-tokensimv3-full-stack-simulation-for-agentic-llm-serving-and-hardware-software-co-design">10. TokenSimV3: Full-Stack Simulation for Agentic LLM Serving and Hardware-Software Co-Design</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.35704">https://arxiv.org/abs/2611.35704</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：多节点模拟 · 三层 KV 层级 · 协同设计</li>
+</ul>
+<p><strong>摘要</strong>：直接在物理多节点集群上评估 LLM 服务策略与新兴硬件架构<strong>又慢又贵</strong>。仿真提供了快速替代，但现有模拟器多面向<strong>单节点、扁平内存、独立请求</strong>，对由<strong>分布式通信、多级 KV cache 管理、有状态 agent 工作流</strong>主导的真实部署帮助不大。论文提出 <strong>TokenSimV3</strong>：面向<strong>多节点 agentic 与分离式 LLM 服务</strong>的快速、可扩展全栈模拟器。①复现<strong>跨异构注意力模型</strong>的分布式 agent 服务环境，以及覆盖 <strong>GPU 显存 / 主机 DRAM / 共享集群存储的三层 KV cache 层级</strong>；②为避免穷举剖析，<strong>把稀疏局部测量与物理缩放律统一起来</strong>，从而外推到<strong>百万 token 上下文与多节点集合通信</strong>。在生产 <strong>GB200/GB300</strong> 集群上验证：多节点 agent 吞吐预测误差 <strong>7.1%–9.9%</strong>、单节点 TTFT 误差 <strong>0.20%–7.47%</strong>（最高 1M 上下文），比现有服务模拟器<strong>快最多 57×</strong>、比包级网络模拟器<strong>快 553×</strong>。作者用它揭示了可编程 KV cache 策略、PD 与 Attention-FFN 分离、Groq LPX 加速器、HBF 存储等方向的设计洞见，代码已开源。</p>
+<p><strong>对广域的启示</strong>：<strong>跨域方案最缺的就是"能快速试"的沙盒</strong>——TokenSimV3 的三层 KV 层级（GPU/DRAM/集群存储）正好对应跨域的三级存储，且把<strong>网络集体通信</strong>纳入了模型。对广域研究来说，这类模拟器可以在不搭真实跨机房集群的前提下评估策略。</p>
+<hr />
+<h2 id="_2">补注：清单里其余四项（不重复计数）</h2>
+<h3 id="1-an-optical-kv-cache-network-for-disaggregated-llm-serving">① An Optical KV Cache Network for Disaggregated LLM Serving（已入库）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2610.18444">https://arxiv.org/abs/2610.18444</a> ｜ <strong>收录于 2026-11-14 期</strong></li>
+<li><strong>动的那一层</strong>：<strong>网络介质</strong>——以 OCS 为每个请求的 KV 传输提供全光路径，把几十毫秒重配置延迟<strong>藏进 prefill 内</strong>；在真实 trace 模拟中达到 400G 分组交换 + 自适应路由的水平，成本仅 <strong>0.55–0.78×</strong>，可容忍 384 端口机械 OCS 的 50 ms 重配置延迟。</li>
+</ul>
+<h3 id="2-comixkv-coordinated-mixed-precision-kv-cache-quantization">② CoMixKV: Coordinated Mixed-Precision KV Cache Quantization（已入库）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.10096">https://arxiv.org/abs/2611.10096</a> ｜ <strong>收录于 2026-11-14 期</strong></li>
+<li><strong>动的那一层</strong>：<strong>KV 本体 / 位宽分配</strong>——面向多 agent 系统，把在线敏感度估计与<strong>共享内存预算下 agent-层联合位宽分配</strong>结合；3-bit 下 Gemma-4-31B 平均 68.35%，Qwen3-32B 峰值 KV 内存 −32.08%，加速 1.38×。</li>
+</ul>
+<h3 id="3-sglang-unified-memory-one-arena-for-every-token-lifetime">③ SGLang Unified Memory: One Arena for Every Token Lifetime（工程实现，非论文）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://www.lmsys.org/blog/2026-11-11-unified-memory（2026-11-11）">https://www.lmsys.org/blog/2026-11-11-unified-memory（2026-11-11）</a></li>
+<li><strong>动的那一层</strong>：<strong>内存模型</strong>——混合模型的三种状态（全注意力 KV / 滑窗 KV / 循环状态）<strong>共用一个 arena</strong>：全 KV 从高地址向下长、有界状态从低向上长，惰性压实把活数据推向两端，中间留出<strong>谁需要谁用</strong>的空闲区；比例参数退化为启动目标而非运行期墙。新布局是<strong>"一个 token 一条 entry"</strong>（所有层 KV 行打包，投机草稿与 DSA indexer key 可作为额外车道）；页生命周期规则是<strong>"逻辑释放立即、物理复用等待"</strong>。结果：默认配置无回退，<strong>比例猜错代价大</strong>（ratio 0.1 丢 12% 吞吐），不猜时<strong>并发 1,000 vs 618、TTFT 43s→6s</strong>。限制：目前只支持混合模型，<strong>DeepSeek-V4 不支持</strong>。</li>
+</ul>
+<h3 id="4-octave-kv-a-3-bit-kv-cache-for-rocm">④ Octave KV: a 3-bit KV cache for ROCm（工程实现，非论文）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://docs.vllm.ai/en/stable/design/rocm_octave/">https://docs.vllm.ai/en/stable/design/rocm_octave/</a> ｜ RFC：vllm-project/vllm#59773（2026-11）</li>
+<li><strong>动的那一层</strong>：<strong>KV 本体 / 位宽</strong>——AMD GPU 的 <code>ROCM_OCTAVE</code> 后端把全注意力层 KV 保持在<strong>每值 3–4 bit</strong>，原生 HIP kernel；格式含 <code>octave_k3v3_compact</code>（整 head 旋转后 3-bit，每 slot 196 字节 @head=256）、<code>octave_k3v3</code>（4 个 64 块：<strong>RoPE 块 4-bit、其余 3-bit</strong>，216 字节）、<code>octave_k3v4</code>。覆盖写入/prefill/decode/CUDA graph/MTP 验证。</li>
+<li><strong>对跨域的一个提醒</strong>：<strong>位置相关部分（RoPE 块）单独用高比特</strong>是必要设计——跨域做位置重定位时，位置精度不能被一起降下去。</li>
+</ul>
+<hr />
+<h2 id="_3">今日观察</h2>
+<ol>
+<li><strong>"首 token 快"是个会骗人的指标</strong>：8 种 PIC 方法在 20% 重算下多数精度输给全 prefill 且生成更多 token，2 种端到端更慢。跨域复用若只看 TTFT，会得出错误结论——<strong>必须看任务完成时间与 token 数</strong>。</li>
+<li><strong>PIC 的两类误差需要不同手段</strong>：几何误差靠<strong>位置对齐</strong>（Transition Overlap 的 G），动态误差靠<strong>构建期条件化 + 在线重算</strong>（D）。跨域同样：位置错配可对齐解决，上下文差异必须重算或条件化。</li>
+<li><strong>"前缀不变性"是最干净的跨模型共享</strong>：Prefix-LM 让小子模型表示成为大模型的<strong>前缀</strong>，KV 可直接共享，不需要映射或重算。</li>
+<li><strong>跨域 KV 交接的核心是"对齐"而非"保真"</strong>：Civil-Relay 的跨模态注意力衰减、Chasm 的安全对齐破坏、Baton 的方向对齐，三篇指向同一结论。</li>
+</ol>
+<blockquote>
+<p>注：本期为用户要求的常规日报；清单中 2 篇已入库、2 项为工程文档，统一放入补注不重复计数。摘要依据 arXiv 官方摘要页与 ACL Anthology 官方摘要整理，具体实验设置与数字以原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-01.html"><span class="dir">← 上一期</span><span class="d">12月1日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

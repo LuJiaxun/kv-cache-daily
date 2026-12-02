@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-03</title>
+<meta name="description" content="2026-12-03 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月3日 · 周四</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-03">KV Cache 论文日报 · 2026-12-03</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合注意力与循环架构的缓存 3 篇（重点方向）· 跨广域与边缘传输 3 篇 · 复用修复与无损压缩 2 篇 · 压缩的请求级风险 2 篇</p>
+<p><strong>本期主线</strong>：<strong>混合模型的"状态 checkpoint"开销被两种思路同时攻击</strong>——PrefixChain 借用<strong>视频编码的 I/P 帧</strong>思想把循环状态 checkpoint 压 <strong>31.3–55.7×</strong>；TALA 则从架构上把 KV 拆成"每 token 一个跨层跨递归共享的 base latent + 紧凑 stage latent"，在<strong>同 token 预算下拿到约 12× 压缩</strong>。而传输侧出现了两个极端场景：<strong>轨道数据中心</strong>（KV 持有卫星会漂移）与<strong>带宽受限的边缘 VLM 多轮会话</strong>。</p>
+<p><strong>说明</strong>：「混合注意力 + 非前缀复用」本期<strong>有进展</strong>（PrefixChain 处理混合模型前缀复用的状态侧、TALA 处理循环模型的递归维度、RNN/Transformer 分工分析解释了状态里到底存了什么）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>PrefixChain: Compact Prefix Caching for Hybrid LLMs</td>
+<td>混合模型状态 checkpoint 压缩</td>
+<td>arXiv:2611.40264</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Breaking the KV Cache Bottleneck in Looped Transformers with Shared Token Latents</td>
+<td>循环模型共享 latent</td>
+<td>arXiv:2611.39694</td>
+</tr>
+<tr>
+<td>3</td>
+<td>How Do RNNs and Transformers Divide Labor in Hybrid Language Models?</td>
+<td>混合模型分工机制</td>
+<td>arXiv:2612.01267</td>
+</tr>
+<tr>
+<td>4</td>
+<td>AstraLLM: Serving Multi-Turn LLM Sessions Across Orbital Data-Center Satellites</td>
+<td>轨道数据中心调度</td>
+<td>arXiv:2611.40049</td>
+</tr>
+<tr>
+<td>5</td>
+<td>CAR-KV: Conditional Visual KV Incremental Delivery for Disaggregated Edge VLM Serving</td>
+<td>边缘增量投递</td>
+<td>arXiv:2612.01105</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Glimpse: Exploiting Draft Attention for Bandwidth-Efficient Verification in Mobile Edge Speculative Decoding</td>
+<td>边缘投机验证带宽</td>
+<td>arXiv:2611.39994</td>
+</tr>
+<tr>
+<td>7</td>
+<td>CARVE: Efficient Cache-Fused RAG with Task-Aware Recomputation and KV-Scaling</td>
+<td>块对级复用修复</td>
+<td>arXiv:2612.01288</td>
+</tr>
+<tr>
+<td>8</td>
+<td>KVSeal: Serving Long-Context LLMs with Losslessly Compressed KV Caches</td>
+<td>无损压缩常驻化</td>
+<td>arXiv:2611.40469</td>
+</tr>
+<tr>
+<td>9</td>
+<td>RAVEL-KV: Request-Level Analysis of Violation Events in KV-Cache Compression</td>
+<td>压缩的请求级失败</td>
+<td>arXiv:2611.39925</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Evaluating KV-Cache Eviction Policies for LLM Agents: The Effect on the Shared System Prompt</td>
+<td>共享前缀被误驱逐</td>
+<td>arXiv:2612.00909</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">一、重点方向：混合注意力与循环架构的缓存（3 篇）</h2>
+<h3 id="1-prefixchain-compact-prefix-caching-for-hybrid-llms">1. PrefixChain: Compact Prefix Caching for Hybrid LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.40264">https://arxiv.org/abs/2611.40264</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：混合模型 · 状态 checkpoint 压缩 · 前缀缓存</li>
+</ul>
+<p><strong>摘要</strong>：混合 LLM 把线性注意力与全注意力结合以约束长上下文推理的内存增长，每个线性注意力层用<strong>固定大小循环状态</strong>概括历史而非增长 KV。但这一设计给<strong>前缀缓存造成严重容量瓶颈</strong>：<strong>循环状态是原地覆写的，回滚到前缀需要反复保存臃肿的状态 checkpoint</strong>。PrefixChain 的关键洞察是：<strong>循环状态在 token 间演化时存在强"状态间冗余"</strong>——每个线性注意力步先衰减先前状态、再施加增量更新。<strong>受帧间视频编码启发</strong>，PrefixChain 把 checkpoint 组织成<strong>闭环链</strong>：<strong>锚点 I-state + 低秩残差 P-state</strong>，并通过<strong>离线读出误差剖析</strong>为每个 head 分配秩。为高效在线服务，它把<strong>按层分组的编码异步流水到前向路径之外</strong>、在<strong>单个融合 GPU kernel 里重建多步链</strong>，并将<strong>依赖感知的驱逐与 KV cache 协同</strong>。三个混合 LLM、四类负载上：checkpoint 缩小 <strong>31.3×–55.7×</strong> 且质量损失可忽略，平均 TTFT 相对 SOTA 服务系统（SGLang、vLLM、Marconi）降低最多 <strong>5.03×</strong>，在线编码开销低。</p>
+<p><strong>对广域的启示</strong>：这是 HYPIC / WEAVE 之后<strong>混合模型状态 "怎么存"的又一个关键拼图</strong>，而且<strong>对跨域特别友好</strong>：状态被拆成 I 帧 + 低秩残差，<strong>跨节点只需同步锚点 + 残差</strong>，接收端用融合 kernel 重建；31–56× 的压缩比意味着原先<strong>传不动的状态现在可以传</strong>。三个问题都能回答：能传、传 1/50 左右、<strong>不能直接用</strong>（需按链重建，但重建是单 kernel）。</p>
+<h3 id="2-breaking-the-kv-cache-bottleneck-in-looped-transformers-with-shared-token-latents">2. Breaking the KV Cache Bottleneck in Looped Transformers with Shared Token Latents</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.39694">https://arxiv.org/abs/2611.39694</a></li>
+<li><strong>时间</strong>：2026-11-29</li>
+<li><strong>方向</strong>：循环模型 · 共享 token latent · 架构级压缩</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 在固定参数下扩大计算深度，但在标准注意力下<strong>其 KV cache 随递归深度线性增长</strong>。由于各次递归处理的是<strong>同一序列</strong>，它们的 KV 表示可能编码了<strong>共享信息与递归特异信息</strong>。通过在预训练中<strong>学习内存共享策略</strong>，作者发现在模拟存储压力下<strong>早期 KV 表示被广泛复用，而中间表示仍然有用</strong>。这促使他们把 KV 表示<strong>分离成共享基座（base）与紧凑的阶段特异 latent</strong>；把 base 跨物理层共享还能<strong>提升质量同时降低 KV 存储</strong>。据此提出 <strong>TALA（Token-Anchored Latent Attention）</strong>：<strong>每个 token 从其初始表示导出一个 base latent，跨所有层与递归共享</strong>，再用紧凑的 stage latent 补充；每个物理层把 base 与当前 stage 解码成 key/value 后相加再做注意力。与 vanilla 循环 Transformer 在等 token 预算预训练下相比，TALA 取得约 <strong>12× 的 KV cache 压缩</strong>、训练 FLOPs 少 <strong>28.4%</strong>，同时验证 NLL 更低、常识与 RULER-NIAH 平均分更高。IsoFLOPs 扩展实验中在所有预算上一致优于三个基线；在匹配训练 NLL 时达到 vanilla 的 <strong>1.92×</strong> 训练计算效率，且优势在更激进 KV 压缩下更大，并可扩展到常规 Transformer。机制分析表明<strong>共享 token latent 吸收了可复用的 token 特异匹配函数</strong>，减少表示冗余、为 stage latent 腾出容量。</p>
+<p><strong>对广域的启示</strong>：<strong>"每 token 一个 base + 每阶段小 latent"是循环模型 KV 的正确拆法</strong>——它同时解释了为什么之前"只留最深平面"会崩（丢了 base 之外的 stage 信息）。跨域只需传 <strong>base（每 token 一份）+ 需要的那几个 stage latent</strong>，而不是 R 份完整平面。</p>
+<h3 id="3-how-do-rnns-and-transformers-divide-labor-in-hybrid-language-models">3. How Do RNNs and Transformers Divide Labor in Hybrid Language Models?</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01267">https://arxiv.org/abs/2612.01267</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：混合模型机理 · 状态里存什么 · 状态压缩</li>
+</ul>
+<p><strong>摘要</strong>：混合语言模型把线性 RNN 与全局注意力交错以减少 KV 内存。论文通过<strong>受控预训练与 Qwen3.5 检索探针</strong>发现：<strong>上游 RNN 通过把局部移位（lag-1）与跨块状态传输（lag-0）链接起来、组合出"消歧后的 key"，而全局注意力读取对应的 value</strong>。一个约简的优化模型表明：<strong>快速的循环捷径会削弱通往跨层电路的训练信号</strong>，并提高让未成形电路失稳所需的局部移位强度。五个种子的比较中，带 query 分裂的 <strong>Scalar-gated ShortConv-2</strong> 取得最低的远距离代码困惑度，状态探针把<strong>低能量循环模式</strong>与多跳检索联系起来。<strong>HybridGDN-FLA</strong> 把<strong>双边 Ruiz 均衡</strong>与<strong>单遍更新</strong>配对，将循环状态存储从 <strong>48.0 MiB 降到 12.4 MiB</strong>，同时在五个领域的固定输入上保留与未压缩的 Qwen3.5-4B / 9B 分别 <strong>98.78% / 98.80%</strong> 的宏观 top-1 下一 token 一致率。代码已开源。</p>
+<p><strong>对广域的启示</strong>：<strong>状态里存的是"消歧后的 key"而不是答案值</strong>——这解释了为什么跨域传状态后"能不能直接用"取决于接收端是否有匹配的全局注意力层来读。同时"循环状态可以做 4× 压缩而保留 98.8% 一致"给跨域状态传输定了一个实用下限。</p>
+<hr />
+<h2 id="3_1">二、跨广域与边缘传输（3 篇）</h2>
+<h3 id="4-astrallm-serving-multi-turn-llm-sessions-across-orbital-data-center-satellites">4. AstraLLM: Serving Multi-Turn LLM Sessions Across Orbital Data-Center Satellites</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.40049">https://arxiv.org/abs/2611.40049</a></li>
+<li><strong>时间</strong>：2026-11-29</li>
+<li><strong>方向</strong>：极广域 · 漂移的缓存持有者 · 联合调度</li>
+</ul>
+<p><strong>摘要</strong>：随着 LLM 电力需求激增，数据中心正<strong>迁入太空</strong>以利用充沛太阳能。但<strong>在轨服务多轮 LLM 对话会打破地面服务系统的基础假设</strong>——后者依赖<strong>静止服务器</strong>来复用每个会话的 KV cache。在太空中，<strong>持有会话 KV 缓存的那颗卫星会在用户轮次之间持续漂移</strong>，成为一个<strong>"漂移的持有者"（drifting holder）</strong>。虽然漂移只给单轮增加微小延迟，但<strong>朴素的调度决策会严重过载稀缺的在轨 GPU、并拥塞星间链路</strong>，从而恶化后续请求的性能。AstraLLM 是<strong>首个为跨轨道数据中心的多轮 LLM 服务设计的调度器</strong>：它<strong>联合选择服务卫星与 KV-cache 动作</strong>，对"该轮的 GPU 工作与缓存传输给后续请求造成的拥塞"<strong>定价</strong>，同时<strong>在独立网关间按概率分散流量</strong>。基于真实 Starlink 轨道与生产 LLM trace 的 ns-3 包级模拟中，AstraLLM 相对最强服务系统把平均 TTFT 降 <strong>2.5×</strong>，每秒服务请求数比 SGLang 与 Mooncake 高 <strong>1.7× 与 2.3×</strong>。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>缓存持有者会移动</strong>"最极端的例子——而我们的跨域场景（多机房、边缘、卫星）本质相同，只是漂移速度不同。它的核心方法值得直接借用：<strong>把"缓存传输给后续请求造成的拥塞"显式定价</strong>，而不是只优化当前请求。</p>
+<h3 id="5-car-kv-conditional-visual-kv-incremental-delivery-for-disaggregated-edge-vlm-serving">5. CAR-KV: Conditional Visual KV Incremental Delivery for Disaggregated Edge VLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01105">https://arxiv.org/abs/2612.01105</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：边缘分离式 VLM · 增量投递 · 跨轮复用</li>
+</ul>
+<p><strong>摘要</strong>：在带宽受限的边缘网络上做<strong>分离式 VLM 服务</strong>，会因<strong>巨大的视觉 KV cache</strong>产生可观的节点间 KV 传输开销与解码节点内存压力。现有视觉 KV 驱逐方法按<strong>静态重要性分数</strong>排序条目，<strong>忽略了保留条目之间的语义冗余</strong>；在多轮对话中，这迫使系统在"<strong>重复 KV 重传</strong>"与"<strong>粗粒度缓存保留</strong>"之间做僵化取舍。CAR-KV 从"静态逐请求驱逐"转向"<strong>状态感知的 KV 选择与跨轮复用</strong>"：请求内，<strong>条件注意力重建（CAR）</strong>基于<strong>在已保留状态条件下</strong>的<strong>边际注意力重建增益</strong>迭代选择视觉 KV 条目，随保留集增长动态调整候选优先级；跨多轮共享视觉前缀时，<strong>任务条件 KV 复用（TCR）</strong>直接复用解码节点已缓存的<strong>有效 KV 状态</strong>、<strong>只传缺失的任务相关条目</strong>，在不引入额外近似的前提下重建任务特定的精确 KV 视图。Qwen2.5-VL-7B 与 LLaVA-NeXT-7B、四个 VQA 基准上：紧 KV 预算下准确率比 TGV-KV 高最多 <strong>3.26 分</strong>；共享视觉上下文的多轮查询上，TCR 把<strong>累计逻辑 KV 传输降低最多 40.74%</strong> 且保持精确解码输出；系统原型相对独立稀疏 KV 投递把中位后续延迟降低最多 <strong>973 ms</strong>，相对稠密前缀复用把持久 KV 内存降低 <strong>89.3%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"只传缺失的那部分"是跨域增量投递的正确形态</strong>——TCR 复用接收端已缓存的 KV、只补任务相关条目，且<strong>保持精确输出</strong>。这比"每次重传前缀"省 40.74% 逻辑传输，是跨域多轮会话（客服、agent）的直接模板。</p>
+<h3 id="6-glimpse-exploiting-draft-attention-for-bandwidth-efficient-verification-in-mobile-edge-speculative-decoding">6. Glimpse: Exploiting Draft Attention for Bandwidth-Efficient Verification in Mobile Edge Speculative Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.39994">https://arxiv.org/abs/2611.39994</a></li>
+<li><strong>时间</strong>：2026-11-29</li>
+<li><strong>方向</strong>：移动边缘 · 投机验证省带宽 · 免费重要性</li>
+</ul>
+<p><strong>摘要</strong>：部署在边缘设备上的 LLM 在自回归解码时面临严重<strong>内存带宽瓶颈</strong>，而新兴 agent 负载中不断增长的 KV cache 进一步加剧它。<strong>树式投机解码（SD）只把这个瓶颈转移到验证阶段</strong>——验证时<strong>每一步都要重新加载完整前缀 KV cache</strong>。作者观察到：<strong>大多数前缀 token 对验证贡献可忽略却花费同样的加载代价</strong>，而<strong>draft 模型的注意力分数提供了一个免费的重要性代理</strong>，可用于选择性加载 KV。Glimpse 因此是算法-硬件协同设计：算法上引入<strong>两趟验证</strong>——一次<strong>有损趟</strong>只加载由累积 draft 分数排序的前缀 chunk，一次<strong>周期性无损趟</strong>把有损接受的链与缩减后的草稿树合并成一次全注意力重验证，从而<strong>恢复目标模型的贪心输出</strong>并把带宽成本摊到许多被接受的 token 上；硬件上给常规边缘 NPU 加一个轻量的 <strong>Importance Selection Unit</strong>，以可忽略开销做片上分数累积与 top-K chunk 选择。六个目标模型、三个基准上相对 SOTA EAGLE-3：<strong>1.33–1.74× 加速、1.40–1.76× 能效</strong>（2K–64K 上下文），面积开销仅 <strong>2.7%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"用 draft 注意力当免费的重要性信号"</strong> 对跨域取 KV 极有价值——不需要额外探测或元数据，草稿阶段已经算出了"哪些前缀值得读"。跨域预取可以照此选择要拉取的 chunk，把带宽花在真正影响验证的 token 上。</p>
+<hr />
+<h2 id="2">三、复用修复与无损压缩（2 篇）</h2>
+<h3 id="7-carve-efficient-cache-fused-rag-with-task-aware-recomputation-and-kv-scaling">7. CARVE: Efficient Cache-Fused RAG with Task-Aware Recomputation and KV-Scaling</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01288">https://arxiv.org/abs/2612.01288</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：块对级修复 · 任务感知 · KV 缩放</li>
+</ul>
+<p><strong>摘要</strong>：RAG 通过把检索到的上下文并入 prompt 提升生成质量，但<strong>全 prompt prefill</strong> 随检索上下文增长而变贵，抬升 TTFT。现有系统通过<strong>独立 prefill 各检索块、请求时拼接缓存 KV</strong> 来降成本，但<strong>丢掉了块间交互</strong>；近期系统用<strong>token 级选择性重算</strong>部分修复，但<strong>按位置选择可能错过任务相关的块间交互</strong>、<strong>割裂连贯上下文</strong>，而<strong>被复用的内容还可能分散生成注意力</strong>。CARVE 因此在<strong>块对（chunk-pair）粒度</strong>上做<strong>任务感知的块间修复</strong>：<strong>Entity-Linked Planner</strong>（离线实体-chunk 图 + 在线查询条件规划器）识别并重算任务相关的修复对；<strong>Position-Aware KV Scaling</strong> 对复用的 VALUE 向量做缩放，降低复用内容对生成的干扰；块重排与流水执行进一步降低服务开销。三个数据集、五个模型上：在可比重算比例下 F1 比 CacheBlend 平均高 <strong>4.1 分</strong>，相对全 prompt prefill 的 TTFT 加速 <strong>8.71–62.31×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>修复粒度从 token 升到"块对"</strong> 更贴合跨域复用：跨域拼装的是整段 chunk，<strong>该修的是块与块之间的关系</strong>，而不是零散 token。KV Scaling 那一步也很关键——<strong>复用的旧内容会"分散注意力"</strong>，跨域拼接缓存时同样需要抑制这种干扰。</p>
+<h3 id="8-kvseal-serving-long-context-llms-with-losslessly-compressed-kv-caches">8. KVSeal: Serving Long-Context LLMs with Losslessly Compressed KV Caches</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.40469">https://arxiv.org/abs/2611.40469</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：无损压缩常驻化 · 页格式 · 位精确</li>
+</ul>
+<p><strong>摘要</strong>：长上下文是 LLM 服务真实负载的前提，但也让 <strong>KV cache（而非模型权重）成为主要服务成本</strong>，因为缓存随上下文线性增长、且每个解码步都要重读全部。驱逐、稀疏注意力与低比特量化通过<strong>改变注意力看到哪些 K/V</strong> 或<strong>它们携带什么值</strong>来降成本，于是<strong>在短 prompt 上成立的精度可能在它们瞄准的长上下文任务上崩塌</strong>。<strong>无损压缩</strong>能在<strong>保证每一位 K/V 原样</strong>的前提下减少 KV 存储；以往无损压缩用于压缩静态权重或减少 worker 间 KV 传输，但<strong>要用于常驻 KV</strong>，服务系统必须<strong>在页填满时在线压缩</strong>、<strong>随请求推进独立管理它们</strong>、并<strong>让解码注意力仍能访问</strong>。KVSeal 让<strong>无损压缩成为 KV cache 的常驻形态</strong>：利用 <strong>BF16 KV 指数的强集中性</strong>设计<strong>定长码 + 有界逃逸存储</strong>的页格式；每个压缩页自带编码值与逃逸记录，从而能<strong>独立存储、逐位重建、被注意力消费</strong>；<strong>压缩感知的页生命周期</strong>管理原始页与压缩页；解码时注意力<strong>同时读两种格式</strong>并在消费时重建压缩值。结果：常驻 KV 压缩约 <strong>1.3×</strong>、解码注意力相对 FlashAttention-2 快最多 <strong>1.27×</strong>、端到端相对原生 vLLM 快最多 <strong>1.19×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>无损 = 跨域传输不会改变结果</strong>，而"页级独立可重建"意味着<strong>接收端可以边取边解压</strong>、不必整段缓冲。1.3× 不算激进，但<strong>位精确</strong>这一点在跨域（尤其多租户/合规）场景里价值很高。</p>
+<hr />
+<h2 id="2_1">四、压缩的请求级风险（2 篇）</h2>
+<h3 id="9-ravel-kv-request-level-analysis-of-violation-events-in-kv-cache-compression">9. RAVEL-KV: Request-Level Analysis of Violation Events in KV-Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.39925">https://arxiv.org/abs/2611.39925</a></li>
+<li><strong>时间</strong>：2026-11-29</li>
+<li><strong>方向</strong>：请求级失败 · 违规预测 · 自适应执行</li>
+</ul>
+<p><strong>摘要</strong>：KV 压缩降低长上下文推理的内存成本，但<strong>平均任务分数会掩盖请求级失败</strong>。RAVEL-KV 给出<strong>受控的请求级刻画</strong>：在 <strong>1,331 个 LongBench 请求、九个任务、四种压缩机制、五种保留 token 预算</strong>上评估 <strong>27,951 次</strong> Mistral-7B-Instruct v0.2 生成。以相对 FullKV 的<strong>质量损失容差 0.10</strong> 计，<strong>16.26% 的"请求-配置"对违反该阈值</strong>，且失败<strong>强烈依赖机制与预算</strong>。一个轻量预测器在压缩执行<strong>之前</strong>识别这些违规，跨五次重复的请求分组评估取得 <strong>AUROC 0.8719±0.0026 / AUPRC 0.5941±0.0098</strong>；一个<strong>请求级 oracle</strong> 实现 <strong>94.17%</strong> 的平均名义保留 token 节省且<strong>零违规</strong>，揭示出可观的<strong>自适应执行空间</strong>。作者据此主张：<strong>应把 KV 压缩当作请求级风险问题，而不只是平均质量问题</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"平均分不错"完全可能掩盖六分之一的请求被毁掉</strong>——跨域方案若按平均指标验收，会踩同样的坑。RAVEL-KV 的"压缩前预测违规"给出了可操作的兜底：<strong>风险高的请求不压缩</strong>（或少压），这种逐请求决策正是跨域传输该有的形态。</p>
+<h3 id="10-evaluating-kv-cache-eviction-policies-for-llm-agents-the-effect-on-the-shared-system-prompt">10. Evaluating KV-Cache Eviction Policies for LLM Agents: The Effect on the Shared System Prompt</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.00909">https://arxiv.org/abs/2612.00909</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：共享前缀 · 驱逐误伤 · agent 工具调用</li>
+</ul>
+<p><strong>摘要</strong>：LLM agent 的长会话都以<strong>同一个 system prompt</strong> 开头，其中是 agent 的指令与<strong>工具文档</strong>。服务引擎为所有会话只存一份该共享前缀，因此<strong>把它从某个会话的 KV cache 里移除并不释放内存，但该会话会失去调用工具所需的文档</strong>。已发表的 KV 驱逐策略<strong>对所有缓存 token 一视同仁</strong>，于是像其他文本一样把共享前缀也驱逐掉。论文在 <strong>SWE-agent 的录制会话</strong>上测量<strong>七种已发表驱逐策略</strong>，并按服务引擎的方式统计每个会话的内存（<strong>共享前缀只算一次</strong>）。四个 Qwen2.5 / Llama-3.1 模型、1.5B–14B：当会话只保留其缓存的 <strong>1/8</strong> 时，<strong>四种按注意力或按位置选择的策略最多只保住 14% 的共享前缀</strong>，模型<strong>几乎记不起如何调用工具</strong>。在启用<strong>前缀缓存</strong>时，<strong>保留整个前缀不增加每会话额外内存</strong>，且模型几乎每次都能回忆起工具文档；保留前缀还把 agent 后续命令<strong>遵循 system prompt 中命令格式的比例提高 10–22 个百分点</strong>（三个模型）。在召回测试的六种策略中，有五种<strong>从未显著降低</strong>会话自身历史（共享前缀之后的部分）的事实召回。</p>
+<p><strong>对广域的启示</strong>：<strong>共享前缀被驱逐是"零收益的损失"</strong>——不省内存却毁掉工具使用能力。跨域缓存池同样应把<strong>跨会话共享的 system prompt 列为不可驱逐</strong>，并把它计为一次共享成本而非逐会话成本。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>混合模型状态的压缩比已经到 30–56×</strong>：PrefixChain 用 I/P 帧 + 低秩残差把 checkpoint 压到 1/50 左右，TTFT 降 5.03×。跨域传状态的门槛正在快速下降。</li>
+<li><strong>循环模型的 KV 拆分有了原理性答案</strong>：TALA 证明"每 token 一个共享 base + 每阶段小 latent"能拿到 12× 压缩且质量更好——<strong>只留最深平面之所以失败，是因为丢了 base 之外的 stage 信息</strong>。</li>
+<li><strong>"缓存持有者会漂移"从科幻变成论文</strong>：AstraLLM 给卫星漂移场景设计调度，核心是<strong>给缓存传输的拥塞定价</strong>——这对所有跨域调度都适用。</li>
+<li><strong>平均指标继续被拆穿</strong>：RAVEL-KV 显示 16.26% 的请求-配置对违反质量容差；共享前缀被驱逐则在<strong>零内存收益</strong>下毁掉工具调用。</li>
+<li><strong>跨域增量投递有了完整范式</strong>：CAR-KV 的"接收端复用 + 只传缺失任务相关条目"把逻辑传输降 40.74% 且保持精确输出。</li>
+</ol>
+<blockquote>
+<p>注：本期「混合注意力」方向有实质进展（PrefixChain / TALA / RNN-Transformer 分工）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-02.html"><span class="dir">← 上一期</span><span class="d">12月2日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

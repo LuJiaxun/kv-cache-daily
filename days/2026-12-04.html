@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-04</title>
+<meta name="description" content="2026-12-04 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月4日 · 周五</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-04">KV Cache 论文日报 · 2026-12-04</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：跨 agent 复用的保真度与潜在通信 2 篇（重点方向）· 混合/循环架构缓存 3 篇 · 量化 3 篇 · 压缩与索引 2 篇</p>
+<p><strong>本期主线</strong>：<strong>复用的收益与代价被同时量化，结论很不客气</strong>。<em>Fast but Forgetful</em> 发现跨上下文 KV 复用让验证器调用省下 2.52× 的 TTFT，<strong>却静默掉了 21.7–89.5% 的真实漏洞发现</strong>，且失败是<strong>方向性的</strong>（FAIL → NOT APPLICABLE）；<em>LatentCommBench</em> 则在受控基准上发现<strong>没有任何潜在通信方法能超过单模型或文本基线</strong>，最强学习式接口<strong>比文本通信低 11.81 分、却传了约 12,700 倍载荷</strong>。</p>
+<p><strong>说明</strong>：「混合注意力 + 非前缀复用」本期<strong>有进展</strong>：AutoCache 把压缩从 KV 扩展到混合模型的<strong>循环状态</strong>（总缓存 222.6×），LinearSpec 让草稿模型<strong>直接读目标的 GDN 状态与注意力 KV</strong>（不再自建缓存），DLA 给出循环模型 KV 的"均值+对比码"分解。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Fast but Forgetful: Cross-Agent KV Reuse Breaks Decision Fidelity in LLM Security Review</td>
+<td>跨 agent 复用保真度</td>
+<td>arXiv:2612.03697</td>
+</tr>
+<tr>
+<td>2</td>
+<td>LatentCommBench: Benchmarking and Diagnosing Latent Communication in Multi-Agent LLM Systems</td>
+<td>潜在通信统一评测</td>
+<td>arXiv:2612.03355</td>
+</tr>
+<tr>
+<td>3</td>
+<td>AutoCache: Agentic Search for LLM Prefix Cache Compression</td>
+<td>混合缓存自动压缩</td>
+<td>arXiv:2612.03651</td>
+</tr>
+<tr>
+<td>4</td>
+<td>LinearSpec: Drafting from the Target's Memory for Long-Context Speculative Decoding in Hybrid Vision-Language Models</td>
+<td>复用目标记忆的草稿</td>
+<td>arXiv:2612.02985</td>
+</tr>
+<tr>
+<td>5</td>
+<td>DLA: Decomposed Latent Attention for Looped Language Models</td>
+<td>循环 KV 分解存储</td>
+<td>arXiv:2612.02990</td>
+</tr>
+<tr>
+<td>6</td>
+<td>SealKV: Accurate Low-Bit KV Compression for Faster LLM Inference</td>
+<td>trellis 量化</td>
+<td>arXiv:2612.02036</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Who Should Share a Scale? Correction-Aware Token Regrouping for Multimodal KV Cache Quantization</td>
+<td>分组共享 scale</td>
+<td>arXiv:2612.04275</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Local Affine Quantization for KV Caches: From Shared Ranges to Prediction Error</td>
+<td>通道偏移与量化</td>
+<td>arXiv:2612.03029</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Anchor: Amortized KV-Cache Compaction for Procedural Skills</td>
+<td>技能前缀压缩</td>
+<td>arXiv:2612.02283</td>
+</tr>
+<tr>
+<td>10</td>
+<td>AttnEx: Sparse-Attention Indexing with Per-Layer Head Allocation and Streaming Top-k</td>
+<td>分层索引头分配</td>
+<td>arXiv:2612.01233</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="agent-2">一、重点方向：跨 agent 复用的保真度与潜在通信的真实收益（2 篇）</h2>
+<h3 id="1-fast-but-forgetful-cross-agent-kv-reuse-breaks-decision-fidelity-in-llm-security-review">1. Fast but Forgetful: Cross-Agent KV Reuse Breaks Decision Fidelity in LLM Security Review</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03697">https://arxiv.org/abs/2612.03697</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：跨 agent 复用 · 决策保真 · 安全审计</li>
+</ul>
+<p><strong>摘要</strong>：多 agent 软件工程越来越多地用<strong>专门化的 agent</strong> 来生成、审查与验证代码，同一程序在不同上下文中被反复处理，产生冗余。<strong>跨上下文的 KV cache 复用</strong>能降低这一成本，但<strong>它是否保住安全关键决策仍不清楚</strong>。论文把它当作<strong>推理保真度问题</strong>来研究：<strong>固定模型、代码、prompt 与解码配置</strong>，把近似复用与"相同输入的精确稠密推理"对比。<strong>533 次成对 gate-hit 执行、三个开源权重模型</strong>上：<strong>KVCOMM 允许 65.8% 的验证器调用走复用，平均 TTFT 加速 2.52×</strong>；然而<strong>近似执行改变了 40.6%–85.7% 的安全报告</strong>，并<strong>静默掉了 21.7%–89.5% 的稠密漏洞发现</strong>，同时最多只<strong>新增 5.3%</strong> 的发现。多数被抑制的发现<strong>从 FAIL 变成 NOT APPLICABLE</strong>，揭示出<strong>强方向性的保真失效</strong>。结构上不同的另一种复用方法 <strong>CacheBlend 复现了同样的决策偏移模式</strong>。PrimeVul 实验进一步表明两种机制都能<strong>抑制与外部标注漏洞相对应的稠密检测</strong>。结论：<strong>跨上下文 KV 复用能在提升推理效率的同时静默改变下游安全行为</strong>。</p>
+<p><strong>对广域的启示</strong>：这篇把"<strong>跨域传缓存值不值</strong>"推到了最尖锐的位置——<strong>能传（65.8% 命中）、传得省（2.52× TTFT）、但传过去不能直接用（40–86% 决策被改）</strong>。尤其危险的是失败<strong>有方向性</strong>：它们让"本应 FAIL 的发现变成 NOT APPLICABLE"，即<strong>系统性偏乐观</strong>。跨域安全审计、合规审查类 agent 若复用远端缓存，必须做<strong>决策一致性校验</strong>，而不是只看 TTFT。</p>
+<h3 id="2-latentcommbench-benchmarking-and-diagnosing-latent-communication-in-multi-agent-llm-systems">2. LatentCommBench: Benchmarking and Diagnosing Latent Communication in Multi-Agent LLM Systems</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03355">https://arxiv.org/abs/2612.03355</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：潜在通信 · 统一计费 · 机制诊断</li>
+</ul>
+<p><strong>摘要</strong>：潜在通信让基于 LLM 的 agent 交换<strong>隐状态或 KV cache</strong>（而非解码后的文本），但它相对<strong>单模型推理</strong>与<strong>文本通信</strong>的优势仍不清楚。已有研究报告了准确率提升与加速，但这些收益<strong>难以解读</strong>，主要因为评测<strong>缺乏一致的参考基线、统一的成本核算与对消息内容的因果归因</strong>。论文提出 <strong>LatentCommBench</strong>：一个评测基准，配针对性机制分析，比较<strong>七种代表性的免训练与学习式潜在通信方法</strong>。实验在两个不同设定下进行：<strong>共享输入协作</strong>与<strong>私有证据传递</strong>；报告任务表现的同时也报告<strong>端到端延迟与通信载荷</strong>，从而把准确率与效率放在统一核算下。在这些受控比较中：<strong>没有任何潜在方法在任一设定下的平均分超过单模型或文本基线</strong>；<strong>表现最好的学习式接口比同样两个 agent 之间的文本通信低 11.81 分，却传了约 12,700 倍的载荷</strong>。针对性的机制分析进一步识别出<strong>四个部分解释这些差距的因素</strong>：①接收方<strong>基本忽略样本特定的消息内容</strong>；②<strong>传输缓存带来的上下文污染</strong>；③连续递归的<strong>数值脆弱性</strong>；④传输证据的<strong>信噪比低</strong>。作者据此呼吁：<strong>在多 agent 协作本身有益的场景下，应采用"文本锚定 + 因果验证"的评测方式</strong>。</p>
+<p><strong>对广域的启示</strong>：这是对我们项目最直接的一记警钟。<strong>"传 KV/KV 传得更多信息"这个直觉在受控评测下不成立</strong>：传了 12,700 倍载荷却低 11.81 分，原因是接收方忽略内容、缓存污染、数值脆弱、信噪比低。跨域方案若以"比文本通信更省"为卖点，必须先在<strong>统一计费 + 因果归因</strong>的框架下证明自己——否则很可能只是在传噪声。</p>
+<hr />
+<h2 id="3">二、混合 / 循环架构的缓存（3 篇）</h2>
+<h3 id="3-autocache-agentic-search-for-llm-prefix-cache-compression">3. AutoCache: Agentic Search for LLM Prefix Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03651">https://arxiv.org/abs/2612.03651</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：混合缓存自动压缩 · 循环状态 · 智能体搜索</li>
+</ul>
+<p><strong>摘要</strong>：存储并复用已算状态让服务系统避免重复 prefill、降低 TTFT；但随着上下文长度与可复用前缀数量增长，<strong>有限的缓存容量迫使驱逐与昂贵重算</strong>，存储效率成为关键。这一挑战又被<strong>现代混合架构</strong>进一步复杂化——它们除了 KV cache 还维护<strong>循环状态与滑窗状态</strong>，因此需要<strong>同时考虑模型架构、负载特征与重建成本</strong>的压缩策略。AutoCache 是<strong>智能体驱动的框架</strong>，自动为前缀缓存<strong>发现压缩与重建程序</strong>：给定模型、数据集与精度目标，它在一个巨大的组合空间中探索压缩技术，<strong>组合出有效的缓存压缩配方、改进已有方法、并发现数据与架构特定的压缩机会</strong>。RULER 32K 上下文、Qwen3.5-9B 上：AutoCache 达到 <strong>291.1× 的 KV 压缩</strong>（对比的最强基线为 16.0×），方式是组合<strong>因式分解、量化、熵编码与高显著性条目保护</strong>——这种组合手工很难设计。更重要的是，AutoCache 能<strong>无缝把压缩扩展到混合模型的循环状态</strong>：通过发现并利用这些状态中<strong>此前未被利用的低秩结构</strong>，实现<strong>总缓存内存 222.6× 压缩</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>循环状态里存在"此前未被利用的低秩结构"</strong>——这句话对跨域状态传输极其关键：如果能自动发现低秩结构并压 200× 以上，跨域传状态的带宽门槛几乎消失。同时"智能体搜索压缩配方"提示：<strong>没有单一压缩算法普适</strong>，跨域方案可以按"模型 + 负载"在线搜索配方。</p>
+<h3 id="4-linearspec-drafting-from-the-targets-memory-for-long-context-speculative-decoding-in-hybrid-vision-language-models">4. LinearSpec: Drafting from the Target's Memory for Long-Context Speculative Decoding in Hybrid Vision-Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02985">https://arxiv.org/abs/2612.02985</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：混合 VLM · 复用目标记忆 · 免自建缓存</li>
+</ul>
+<p><strong>摘要</strong>：投机解码能加速视觉语言模型而不改变输出，但 DFlash 这类块式草稿器<strong>随上下文扩展性差</strong>：每个都保留自己的 prompt KV cache，既占显存又要 prefill，且<strong>接受率随文档增长而下降</strong>。<strong>混合 VLM 本身已持有上下文的记忆</strong>：其 <strong>Gated DeltaNet（GDN）层的固定大小状态</strong>与<strong>少数全注意力层的 KV cache</strong>。LinearSpec 提出一个<strong>就地读取这份记忆、而不自建缓存</strong>的草稿器：它的四层<strong>从目标 VLM 的顶部四层出发</strong>（三个 GDN 层 + 最后一个注意力层），<strong>延续目标的 GDN 状态、并关注该注意力层的 KV cache</strong>，因此<strong>既不需要 KV cache 也不需要 prefill</strong>。一个入口投影估计这些层的输入，一个<strong>顺序 GDN 头</strong>让每个草稿以前面的草稿为条件。与 DFlash/DSpark 同数据训练、在 SGLang 上跑 Qwen3.5-4B：短 prompt 上与 DFlash 持平；在<strong>以页面图像给出的 128K token 文档</strong>上，比 DFlash / DSpark 分别快 <strong>17% / 9%</strong>；对表格、图表与图形的文档问题同样有效，无字幕视频上增益小。<strong>由于不需要草稿 KV cache，显存里能装下更多并发请求</strong>；增益可迁移到 Qwen3.5-2B 与 9B。</p>
+<p><strong>对广域的启示</strong>：<strong>"不复制、就地读"</strong> 是跨域最有价值的一种复用形态：LinearSpec 完全不搬 KV，而是<strong>读目标端已有的 GDN 状态与注意力 KV</strong>。跨域版本就是"<strong>不要让草稿/辅助模型跨网自建缓存，而是让它读目标节点已有的状态</strong>"——省下的不只是带宽，还有接收端的缓存容量。</p>
+<h3 id="5-dla-decomposed-latent-attention-for-looped-language-models">5. DLA: Decomposed Latent Attention for Looped Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02990">https://arxiv.org/abs/2612.02990</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：循环模型 · KV 分解存储 · 对比码</li>
+</ul>
+<p><strong>摘要</strong>：循环语言模型通过重复施加共享 Transformer 层提升测试时计算，但<strong>存储多个 loop 的 KV 状态带来可观推理内存开销</strong>。论文提出 <strong>Decomposed Latent Attention（DLA）</strong>：<strong>存储跨 loop 的全维均值，并把剩余变化压成低维"对比码"</strong>；<strong>每个 loop 按需重建自己的历史 KV</strong>。为处理<strong>并行训练与 token 序贯推理之间的差异</strong>，又提出 <strong>DLA-SW</strong>：一个滑窗变体，<strong>对近期 token 保留精确 KV、对远距离历史保留已完成的压缩码</strong>；当训练块落在窗口内时，块并行训练能保住与逐 token 解码相同的缓存依赖。DLA 与 DLA-SW <strong>只用任务损失训练</strong>，无需额外的重建监督。在 Ouro-1.4B-Thinking 与 Huginn-3.5B 上、跨 MATH-500 / MBPP+ / QASPER 六个设置：DLA 相对 LLA 把常驻内存降 <strong>23.5%</strong>，DLA-SW 相对 HLA 降 <strong>15.2%</strong>；全部十二组配对比较中，DLA 变体<strong>平均提升任务分 2.29 分</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"均值 + 对比码"正是循环 KV 跨域传输的正确表示</strong>——传均值（每 token 一份，跨 loop 共享）+ 某几个 loop 的低维对比码，接收端按需重建。这与此前 TALA（base + stage latent）、PrefixChain（I/P 帧）构成同一条技术路线：<strong>把 R 份平面拆成"共享基座 + 小增量"</strong>。</p>
+<hr />
+<h2 id="3_1">三、量化（3 篇）</h2>
+<h3 id="6-sealkv-accurate-low-bit-kv-compression-for-faster-llm-inference">6. SealKV: Accurate Low-Bit KV Compression for Faster LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02036">https://arxiv.org/abs/2612.02036</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：trellis 量化 · 免校准 · 端到端加速</li>
+</ul>
+<p><strong>摘要</strong>：长上下文推理与 agent 负载使 KV cache 成为 LLM 服务的主导成本：<strong>每个解码步都要重读、并随每个生成 token 增长</strong>，同时约束解码速度与并发。压缩只有同时具备<strong>高质量、低内存、快服务</strong>才划算，而现有量化方法至少牺牲一项：需要离线校准、低比特掉精度、或省了内存却没有实测加速。<strong>SealKV</strong> 声称是首个三项兼得的 KV 压缩方法，做法是把 <strong>trellis 编码量化</strong>引入一个<strong>持续增长</strong>的缓存。关键洞察是：<strong>量化可以在"密封块"中进行</strong>——每个块等其所有 token 到齐后只编码一次；<strong>密封把 trellis 编码与最新 token 解耦</strong>，并暴露出一个<strong>可减去的逐通道偏移</strong>（相邻 token 共享），这是<strong>仅靠旋转无法移除</strong>的；减去它还能把三个已有量化器在 GPT-OSS-120B 检索上<strong>最多提升 32 分</strong>。作者还观察到<strong>在线用更短的 trellis 代价很小</strong>：码的质量对窗口大小的依赖远小于其编码成本。协同设计的<strong>融合反量化-注意力 kernel 直接读码、在寄存器中重建值</strong>而不写回内存。免校准下，<strong>SealKV 在 3 bit 及以上基本无损</strong>、2 bit 时达到 SOTA：<strong>KV 内存缩 6.6×</strong>，Qwen3-14B 上只掉 <strong>0.37 分</strong>且优于所有对比基线。端到端集成进 vLLM 后，64K 上下文峰值解码吞吐在 4 bit 时达 BF16 的 <strong>2.81×</strong>、2 bit 时 <strong>3.44×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"省内存不等于加速"</strong> 是跨域必须警惕的：SealKV 强调自己三项兼得，反过来说明很多方法只省了内存。对跨域而言，<strong>2-bit 下 6.6× 内存压缩 + 3.44× 吞吐</strong>意味着"每 token 字节"可以再降一档，且免校准（跨节点无需各自标定）。</p>
+<h3 id="7-who-should-share-a-scale-correction-aware-token-regrouping-for-multimodal-kv-cache-quantization">7. Who Should Share a Scale? Correction-Aware Token Regrouping for Multimodal KV Cache Quantization</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04275">https://arxiv.org/abs/2612.04275</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：共享 scale 分组 · 多模态 · 修正感知</li>
+</ul>
+<p><strong>摘要</strong>：在显存受限 GPU 上部署 VLM 推动<strong>极低比特 KV 量化</strong>。块量化中<strong>同一块内的 token 共享一个 scale</strong>，因此<strong>单个 token 就能放大整块的量化步长</strong>，同一个 key 的重建精度<strong>取决于它和哪些 token 分到同一块</strong>。于是核心问题是：<strong>谁应该共享一个 scale？</strong> 按序列位置或 key 相似度分组<strong>没有考虑量化后施加的注意力偏置修正</strong>；由于<strong>重新分组会改变共享 scale</strong>，它同时影响 key 重建与该修正，所以<strong>更低的 key 重建误差并不必然意味着修正后更低的注意力输出误差</strong>。为此提出 <strong>Correction-Aware Token Regrouping（CATR）</strong>：通过<strong>块间 token 交换</strong>优化 scale 共享，引导信号是<strong>它们对 Jensen 修正后注意力层输出误差的估计影响</strong>。CATR <strong>无需训练或标定数据</strong>，且<strong>不改变量化位宽与 KV 存储</strong>。五个多模态基准、Qwen3-VL-2B/4B 与 InternVL3.5-4B：CATR 在对比方法中取得<strong>最低有效 KV 位宽</strong>（少用 <strong>14.0–24.9%</strong> 的比特）而平均准确率相当或更高；在匹配的 2-bit 配置下，<strong>三个模型上都取得最高平均准确率</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"谁和谁共享 scale"是一个可以在传输前优化的自由度</strong>——跨域打包传输时，把"会被同一请求一起使用/注意力相关的 token"分到同一量化块，能显著降低同样位宽下的误差。而且 CATR 免训练、不改位宽，跨域侧可以直接落地。</p>
+<h3 id="8-local-affine-quantization-for-kv-caches-from-shared-ranges-to-prediction-error">8. Local Affine Quantization for KV Caches: From Shared Ranges to Prediction Error</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03029">https://arxiv.org/abs/2612.03029</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：通道偏移 · 4-bit 失效机理 · 位置分量</li>
+</ul>
+<p><strong>摘要</strong>：<strong>局部 4-bit KV 量化在有些模型上保住质量、在另一些模型上严重失效</strong>。跨八个模型，作者发现<strong>小的 value 惩罚但差异巨大的 key 敏感度</strong>。他们研究这种差异的一个来源：<strong>持续存在的通道偏移占用了共享的 key 量程</strong>。<strong>固定偏移在精确 softmax 注意力中会抵消</strong>，但<strong>舍入可能把它变成随位置变化的误差、从而改变相对 logits</strong>。原生 key 测量显示<strong>少量舍入码变化就贡献了相当一部分时间误差能量</strong>。在两种有偏架构中，<strong>旋转后的 key 投影偏置几乎解释了所有测量的首层 key 能量</strong>；在量化前减去它、量化后再加回，<strong>修复了严重的 4-bit 退化</strong>；StableLM 还需要追踪其<strong>位置轨迹</strong>而不只是移除固定均值。为定位预测效应，作者在替换重建输出前<strong>同时拟合完整基线与中心化网格</strong>：<strong>移位坐标输出足以恢复 Qwen2.5 几乎全部 4-bit 精度</strong>；在 2 bit 时<strong>相邻输出变得重要</strong>，归因取决于所选坐标。<strong>局部重建误差与注意力散度可以改善，而预测损失反而恶化</strong>。整体对比确立一个实践界限：<strong>中心化修复的是保留通道分组布局</strong>，而<strong>token 分组在 2-bit key 上跨测试面板给出更低损失</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"量化误差会经 softmax 中的偏移抵消机制变成位置相关误差"</strong>——这提醒跨域方案：<strong>位置相关的偏置必须在正确的坐标系里处理</strong>（先去除、后加回），尤其在跨域做位置重定位（RoPE 旋转）时，顺序错了就会把固定偏移变成随位置漂移的误差。</p>
+<hr />
+<h2 id="2">四、压缩与索引（2 篇）</h2>
+<h3 id="9-anchor-amortized-kv-cache-compaction-for-procedural-skills">9. Anchor: Amortized KV-Cache Compaction for Procedural Skills</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02283">https://arxiv.org/abs/2612.02283</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：技能前缀压缩 · 锚定效应 · 工具调用保真</li>
+</ul>
+<p><strong>摘要</strong>：LLM agent 越来越依赖<strong>长过程性技能</strong>——打包工具 schema 与调用说明的 prompt，每次请求都要消耗大量上下文。<strong>KV-cache 压缩</strong>承诺通过在<strong>单次前向</strong>中为未见技能生成<strong>紧凑的 KV 前缀</strong>来回收这份预算，但现有方法在过程性技能上表现差，<strong>产生缺失或错误的工具调用</strong>。论文识别出背后的关键训练机制——<strong>锚定效应（anchoring effect）</strong>：当<strong>知识保留（重建）</strong>与<strong>指令遵循（工具调用）</strong>两个目标<strong>被顺序训练</strong>时，第二阶段<strong>抹掉了第一阶段存入的大部分内容</strong>，导致最终工具调用精度次优。为此提出 <strong>ANCHOR（Amortized Neural KV Compaction with Held-On Reconstruction）</strong>：一个 emitter 网络，用<strong>以低权重重建目标为锚的 on-policy 蒸馏</strong>训练，在提升工具调用保真度的同时<strong>保住已存知识</strong>。他们还发现<strong>如何评测技能压缩本身仍是开放问题</strong>：在某些现有 agent 基准上，强基座模型<strong>不带技能在上下文里也能接近同样分数</strong>，留不出空间测量压缩前缀保住了什么。因此提出 <strong>DomainBench</strong>：来自 100 个过程性技能的 <strong>716 个任务</strong>，<strong>只有把技能放进上下文才能答对</strong>，并按<strong>工具名、参数键、参数值</strong>三个嵌套粒度打分。<strong>4× 压缩</strong>下，ANCHOR 在两个 LLM 骨架上分别<strong>恢复 65.1% 与 58.9%</strong> 的全上下文工具使用保真度，而四个基线为 <strong>5.5%–45.0%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"顺序训练会抹掉前一阶段学到的内容"</strong> 这条机制提醒：跨域缓存若来自"先压缩知识、再微调指令"的流水线，<strong>压缩前缀可能已被覆盖</strong>。另外 DomainBench 的构造原则（<strong>不带技能就答不对</strong>）正是我们评估方法论需要的"meaningful subset"思路。</p>
+<h3 id="10-attnex-sparse-attention-indexing-with-per-layer-head-allocation-and-streaming-top-k">10. AttnEx: Sparse-Attention Indexing with Per-Layer Head Allocation and Streaming Top-k</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01233">https://arxiv.org/abs/2612.01233</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：分层索引头分配 · 流式 top-k · 显存竞争</li>
+</ul>
+<p><strong>摘要</strong>：可训练稀疏注意力用<strong>多头 indexer</strong> 为每个 query 在每层选固定数量 k 个 key，从而降低长上下文推理成本。但 <strong>indexer 仍以统一头数给每个前序 key 打分</strong>，使长 prefill 计算密集，且其<strong>分数矩阵还与 KV cache 争夺显存</strong>。现有方法通过<strong>跨层复用</strong>或<strong>粗块过滤</strong>降低打分，但<strong>都可能漏掉相关 key</strong>。<strong>Attention Express（AttnEx）</strong> 按<strong>每层的注意力覆盖率</strong>（被选 key 捕获的注意力概率质量占比）<strong>为该层 indexer 定尺寸</strong>；它还把 <strong>key 打分与精确 top-k 选择融合</strong>、<strong>只写入存活候选</strong>。在 DeepSeek-V3.2 与 GLM-5.1 中，用<strong>每层约 15 个头</strong>（而非 64 / 32），AttnEx 在八个 128K-token 基准上<strong>质量与原 indexer 相当</strong>。在八张 H200 的 vLLM 中，AttnEx 把 TTFT 加速最多 <strong>1.52×</strong>（原生上下文窗口内）、<strong>1.76×</strong>（1M token、默认 512MB 分数矩阵预算下）。</p>
+<p><strong>对广域的启示</strong>：<strong>"每层该用多少头去选 key"应按覆盖率定，而不是统一</strong>——这直接减少索引计算与分数矩阵显存。跨域侧的含义是：<strong>索引元数据本身可以按层裁剪</strong>，从而减少需要跨节点同步的选择结果。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>复用的"方向性失效"是最危险的发现</strong>：Fast but Forgetful 显示跨上下文复用让 21.7–89.5% 的真漏洞<strong>从 FAIL 变 NOT APPLICABLE</strong>——不是随机噪声，而是<strong>系统性偏乐观</strong>。跨域审计类场景必须校验决策一致性。</li>
+<li><strong>潜在通信在受控评测下全面落后</strong>：LatentCommBench 里没有一种方法超过单模型或文本基线；最强接口低 11.81 分却多传约 12,700 倍载荷。<strong>"传 KV 比传文本更省"这个默认假设需要逐案证明</strong>。</li>
+<li><strong>循环/混合模型的压缩进入"状态侧"</strong>：AutoCache 发现循环状态的<strong>低秩结构</strong>（总缓存 222.6×）、DLA 用"均值 + 对比码"（内存 −23.5% 且分数 +2.29）、LinearSpec <strong>不复制而就地读目标记忆</strong>。</li>
+<li><strong>量化的失效机理越来越清楚</strong>：共享 scale 的分组方式（CATR）、通道偏移在 softmax 中抵消却在舍入后变成位置误差（Local Affine）、trellis 密封块（SealKV 2-bit 6.6×）。</li>
+<li><strong>"省内存≠加速"</strong>：SealKV 特意强调三项兼得，反证了很多方法只省内存。</li>
+</ol>
+<blockquote>
+<p>注：本期「混合/循环」方向有实质进展（AutoCache / LinearSpec / DLA）；摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-03.html"><span class="dir">← 上一期</span><span class="d">12月3日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

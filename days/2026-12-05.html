@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-05</title>
+<meta name="description" content="2026-12-05 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月5日 · 周六</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-05">KV Cache 论文日报 · 2026-12-05</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合注意力的"每 token 选择"与循环架构 3 篇（重点方向）· KV 池化与传输 2 篇 · 视频生成缓存策略 3 篇 · 存储与系统 2 篇</p>
+<p><strong>本期主线</strong>：混合注意力出现了<strong>粒度更细的形态</strong>——<em>Ark</em> 不再按"层"分配 softmax 或线性注意力，而是<strong>为每个 token、每一层、每个 KV 组单独选核</strong>：需要指数核的 token 留在 KV cache，其余折进固定大小循环状态；400M–2B 上与 Transformer 竞争而<strong>内存少约 90%</strong>，比"层间交错"的混合架构还少 <strong>25–53%</strong>。另一条线上，<em>XPool</em> 把 KV 池化从"GPU 当缓存"改成 <strong>"GPU 当容量"</strong>（每个主 KV 条目在稳态只存一份），在多级存储与 RDMA 之间做成近乎零冗余、零开销。</p>
+<p><strong>说明</strong>：「混合注意力 + 非前缀复用」本期<strong>有进展但不完全对齐</strong>：Ark 是混合注意力的<strong>架构级新形态</strong>（可视为"逐 token 的混合"），MURL 明确指出"传统 KV 剪枝不适用于混合骨架的线性注意力层"并改用强化学习学记忆更新，XPool 在 HY4（混合模型）上验证多级池化。严格意义的「混合 + 片段复用」仍无新作。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Not Every Token Deserves Softmax</td>
+<td>逐 token 选核的混合注意力</td>
+<td>arXiv:2612.06276</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Learning Memory Update Policies for Streaming Video Understanding through Reinforcement Learning</td>
+<td>混合骨架的记忆更新策略</td>
+<td>arXiv:2612.04928</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Loop Deeper or Branch Wider? Final-Loop Mixtures for Looped Language Models</td>
+<td>循环模型的宽度换深度</td>
+<td>arXiv:2612.04683</td>
+</tr>
+<tr>
+<td>4</td>
+<td>XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving</td>
+<td>零冗余多级 KV 池</td>
+<td>arXiv:2612.05921</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Layer-first Prefix KV Cache Loading for Low-latency Inference on Huawei CloudMatrix</td>
+<td>层优先的 KV 加载</td>
+<td>arXiv:2612.05370</td>
+</tr>
+<tr>
+<td>6</td>
+<td>What to Cache for Consistent Autoregressive Video Generation</td>
+<td>中间 KV 该不该留</td>
+<td>arXiv:2612.04959</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Policy Forcing: Learning KV Cache Masking Policy for AR Video Generation</td>
+<td>学习式 KV 遮蔽策略</td>
+<td>arXiv:2612.03240</td>
+</tr>
+<tr>
+<td>8</td>
+<td>CoTAC: Codec-Prior-Guided Token Triage and Compression for Streaming Video Understanding</td>
+<td>编解码先验引导的压缩</td>
+<td>arXiv:2612.05248</td>
+</tr>
+<tr>
+<td>9</td>
+<td>PACER: Accelerating Mixture-of-Experts LLM Inference on High Bandwidth Flash Memory</td>
+<td>HBF 上的专家预取</td>
+<td>arXiv:2612.02987</td>
+</tr>
+<tr>
+<td>10</td>
+<td>A Discrete-Event Simulation Framework for High-Bandwidth Flash</td>
+<td>HBF 离散事件模拟</td>
+<td>arXiv:2612.04793</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="token-3">一、重点方向：混合注意力的"每 token 选择"与循环架构（3 篇）</h2>
+<h3 id="1-not-every-token-deserves-softmax">1. Not Every Token Deserves Softmax</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.06276">https://arxiv.org/abs/2612.06276</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：逐 token 选核 · 混合注意力新形态 · 内存-召回权衡</li>
+</ul>
+<p><strong>摘要</strong>：Softmax 与线性注意力处在内存权衡的两端，因为它们用<strong>不同的核</strong>比较 token：前者用指数核、缓存每个 token，内存随长度线性增长；后者用线性核、可因式分解，于是过去被压进<strong>固定大小循环状态</strong>，代价是召回受限。<strong>两种情况下核都是固定的</strong>，因此都不根据输入调整计算与内存。论文提出 <strong>Attention Routing Kernels（Ark）</strong>：在<strong>每一层、每个 KV 组</strong>里<strong>为每个 token 单独选择核</strong>。一个学习到的 router 把每个 token 送到两块记忆之一：<strong>需要指数核的 token 留在 KV cache</strong>，<strong>其余折进固定大小的循环状态</strong>；<strong>每个 query 同时读两块记忆</strong>。路由比例直接决定成本：训练时把<strong>线性时间的循环 pass</strong> 与<strong>对保留 key 的成对注意力</strong>结合起来，推理时携带<strong>固定大小循环状态 + KV cache 中的保留条目</strong>。400M–2B 参数上，Ark 与 Transformer 以及"softmax 层与线性层交错"的混合架构都有竞争力，而<strong>内存分别少约 90% 与 25–53%</strong>；更小的内存直接加速长上下文解码：<strong>64K 时 2B 模型比 GLA 混合快 1.8×、比 FlashAttention-4 快 3.8×</strong>。代码已开源。</p>
+<p><strong>对广域的启示</strong>：<strong>"逐 token 决定进 KV 还是进状态"是混合注意力的最细粒度</strong>，而且对跨域极有价值：<strong>进入循环状态的那部分 token 天然可整体搬运</strong>（固定大小），只有"留在 KV cache"的那部分需要按 token 传。这等价于在模型内部就完成了"哪些内容值得跨节点传"的决策——比任何外部压缩策略都更贴合语义。</p>
+<h3 id="2-learning-memory-update-policies-for-streaming-video-understanding-through-reinforcement-learning">2. Learning Memory Update Policies for Streaming Video Understanding through Reinforcement Learning</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04928">https://arxiv.org/abs/2612.04928</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：混合骨架 · 记忆更新策略 · 强化学习</li>
+</ul>
+<p><strong>摘要</strong>：流式视频理解需要一个<strong>紧凑记忆</strong>，在新观测到来时保住有用信息。现有免训练方法多用<strong>启发式准则</strong>压缩视觉记忆，而<strong>传统 KV-cache 剪枝对混合骨架的线性注意力层适用性有限</strong>。论文提出 <strong>MURL（Memory Update Reinforcement Learning）</strong>：一个通过<strong>强化学习</strong>学习<strong>递归记忆更新</strong>的视觉 token 保留策略的框架。<strong>视觉-语言骨架保持冻结</strong>，一个轻量 selector 对<strong>保留的历史</strong>与<strong>新到达的观测</strong>中的 token 打分；一个<strong>history gate</strong> 把当前上下文分数与已存重要性估计结合，指导反复压缩。策略用<strong>来自冻结骨架的视频级 caption 反馈</strong>训练。Qwen3.5-4B 与 Qwen3.5-9B 上，在流式协议下的 StreamingBench、OVO-Bench、Video-MME 验证了学习式记忆更新的有效性。</p>
+<p><strong>对广域的启示</strong>：这篇把一句关键判断写进了摘要——<strong>"传统 KV 剪枝对混合骨架的线性注意力层适用性有限"</strong>，这和我们梳理的"线性层没有逐 token 句柄"完全一致。它的解法不碰 KV，而是<strong>学"往状态里写什么、留什么"</strong>——跨域版本就是<strong>学一个"该把哪些内容写进可搬运状态"的策略</strong>，从源头减少需要跨网的 KV。</p>
+<h3 id="3-loop-deeper-or-branch-wider-final-loop-mixtures-for-looped-language-models">3. Loop Deeper or Branch Wider? Final-Loop Mixtures for Looped Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04683">https://arxiv.org/abs/2612.04683</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：循环模型 · 宽度换深度 · KV 不变</li>
+</ul>
+<p><strong>摘要</strong>：循环语言模型每个 token 把同一组层复用若干次，因此<strong>给它更多算力的常规做法是再跑一轮 loop</strong>。遗憾的是<strong>模型越深，每多一轮的收益越小</strong>：在他们 150M 参数的模型上从 2 轮加到 3 轮让困惑度降 <strong>4.9%</strong>，但 500M 上只降 <strong>1.1%</strong>。论文问：这份算力<strong>花在"更宽地分支"上是否更好</strong>。他们的 <strong>final-loop mixture</strong> 把<strong>最后一轮 loop 并行跑两次</strong>——一次从常规隐状态、一次从它的<strong>学习偏移</strong>，再用<strong>学习门</strong>混合两个 next-token 预测。带 L 轮 loop 的 mixture <strong>每 token 训练成本等同于 L+1 轮的普通模型</strong>，因此可在同样 10B FineWeb-Edu token 上直接对比。150M–500M 参数上，mixture 在 <strong>6 个分布内设置中的 5 个、以及全部 6 个分布外设置</strong>更好，且<strong>优势随深度增长</strong>。在 150M/250M 的对照中，它还胜过"从同一 checkpoint 长出来的普通 (L+1) 轮模型"（最终预测权重相同）。因为两个分支并行，<strong>mixture 在 batch=1 时每生成 token 少用 14–29% 时间，且 KV cache 相同</strong>。增益主要来自<strong>罕见、难以预测的词</strong>，从而提升语言建模与完形填空准确率。</p>
+<p><strong>对广域的启示</strong>：<strong>"分支不加深"意味着 KV cache 不增长</strong>——这是一个<strong>在同等算力下不增加缓存</strong>的结构选择。对跨域的意义：如果模型演进方向是"宽度换深度"，那么<strong>每 token 的 KV 足迹不会随算力增长而膨胀</strong>，跨域带宽预算更容易做长期规划。</p>
+<hr />
+<h2 id="kv-2">二、KV 池化与传输（2 篇）</h2>
+<h3 id="4-xpool-a-zero-redundancy-near-zero-overhead-multi-tier-kv-pool-for-sparse-attention-llm-serving">4. XPool: A Zero-Redundancy, Near-Zero-Overhead Multi-Tier KV Pool for Sparse-Attention LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.05921">https://arxiv.org/abs/2612.05921</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：多级 KV 池 · 零冗余 · RDMA</li>
+</ul>
+<p><strong>摘要</strong>：<strong>原生稀疏注意力</strong>降低了每步计算与 KV 读取，但<strong>仍保留完整 KV 历史</strong>，在长上下文解码把算力吃满之前就耗尽 GPU HBM。现有卸载方案采用<strong>主机侧多级 KV 缓存（GPU-as-Cache）</strong>，其中 <strong>GPU 缓存的条目会复制一份主机 DRAM 副本</strong>。随着现代 GPU HBM 容量逼近主机 DRAM，这种范式<strong>无法把增长的 HBM 转成运行时 KV 容量</strong>、<strong>缺乏 HBM 硬件可扩展性</strong>，且卸载开销会侵蚀甚至降低吞吐。论文提出 <strong>XPool</strong>：面向 <strong>PD 分离的稀疏注意力服务</strong>的<strong>零冗余、近零开销多级 KV 池（GPU-as-Capacity）</strong>。<strong>稳态下每个主 KV 条目只存在一个层级</strong>，从而把可用的不同 KV 容量<strong>从 C 扩展到 C + G</strong>，并具有<strong>线性 HBM 可扩展性</strong>。为把由此产生的<strong>双向回写-召回链</strong>移出关键路径，XPool 用一个<strong>图内 Token 级 KV 管理器</strong>（prefill 热度放置、桶式驱逐、<strong>索引共享层上的 MoE 窗口交换</strong>、<strong>索引计算层上的局部分辨率注意力融合</strong>）配一个 <strong>PCIe 管理器</strong>（暂停门控、分块、双流摄取，隔离紧急回写<strong>同时 RDMA 继续</strong>）。八 GPU 单节点上，<strong>HY4 与 DeepSeek-V3.2</strong> 上：相对同引擎纯 GPU 服务，<strong>活跃 decode batch 最高 3.44×、吞吐高 62.6%</strong>；相对 SGLang + HiSparse，<strong>并发 1.46×、吞吐 2.51×</strong>；PCIe 管理器再带来 <strong>14%</strong> 吞吐。</p>
+<p><strong>对广域的启示</strong>：<strong>"零冗余"是跨域多级池的必然要求</strong>——如果每一层都存一份副本，"把容量做大"就变成"把复制做大"。XPool 的"稳态只存一份 + 双向回写召回 + 把链移出关键路径（RDMA 与 PCIe 分治）"几乎就是我们需要的跨域 KV 池架构蓝图，而且它在 <strong>HY4（混合模型）</strong>上验证过。</p>
+<h3 id="5-layer-first-prefix-kv-cache-loading-for-low-latency-inference-on-huawei-cloudmatrix">5. Layer-first Prefix KV Cache Loading for Low-latency Inference on Huawei CloudMatrix</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.05370">https://arxiv.org/abs/2612.05370</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：KV 加载 · 层优先布局 · scale-up 互联</li>
+</ul>
+<p><strong>摘要</strong>：KV cache 管理对高效 LLM 服务至关重要，它支撑自回归解码中的计算削减与请求级复用。但随着上下文长度与模型规模增长，<strong>host-to-device 的 KV 传输已成为延迟关键瓶颈</strong>。常规系统采用<strong>token 优先布局</strong>，为 scale-out 网络中的<strong>批量 RDMA 传输</strong>优化，但要求<strong>所有层都到达后才能开始推理</strong>，显著抬高 TTFT。论文利用 Huawei CloudMatrix384 这类 scale-up 架构中的<strong>高带宽 UnifiedBus（UB）互联</strong>来突破：①把 KV cache 重设计为<strong>层优先（layer-first）布局</strong>，从而<strong>可以独立取每一层</strong>；②用<strong>细粒度 AIV load/store 操作</strong>替代批量 SDMA 传输，对小传输有显著更低延迟。该设计支持<strong>早层 KV 的预取</strong>，并让后续层的传输与计算重叠。8-NPU CloudMatrix 实例、Qwen3-32B、6,912 token 前缀上：相对常规批量 SDMA，<strong>P50 热启动 TTFT 降低 11.4%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"布局决定能不能流水线"</strong>——同样的字节数，token-first 必须等全部到齐，layer-first 则可以<strong>边到边算</strong>。跨域取 KV 时应优先按"层"或"块"组织传输，使<strong>接收端在第一批数据到达时就能开始计算</strong>，把传输隐藏在计算里。</p>
+<hr />
+<h2 id="3">三、视频生成的缓存策略（3 篇）</h2>
+<h3 id="6-what-to-cache-for-consistent-autoregressive-video-generation">6. What to Cache for Consistent Autoregressive Video Generation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04959">https://arxiv.org/abs/2612.04959</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：中间 KV · 误差传播 · 免训练策略</li>
+</ul>
+<p><strong>摘要</strong>：自回归视频生成中，<strong>历史 KV cache 对长期视觉一致性至关重要</strong>，但显存与实时约束要求它保持有界。在<strong>初始 sink</strong> 与<strong>近期窗口</strong>之间是<strong>中间 KV</strong>，它覆盖长 rollout 中的大部分历史，却<strong>研究不足</strong>，通常被丢弃或用在线注意力/相似度选择。论文通过跨多种视频生成骨架的大量实证分析确立：<strong>保留中间 KV 能因果地改善长程一致性</strong>，并给出两个关键发现：①<strong>对中间 KV 的注意力是广泛分布的</strong>，而不是集中在特定历史帧或 prompt 转换边界上；②<strong>中间 KV 充当连续的视觉参照</strong>，其<strong>缓存误差也会传播到后续帧</strong>，因此<strong>按与最新生成状态的相似度选择历史，会强化已累积的视觉漂移</strong>。据此提出 <strong>SedimentKV</strong>：一个<strong>免训练、内容无关</strong>的 KV 缓存策略，在未知长度的视频 rollout 中在线维持<strong>有界 KV 缓存</strong>，<strong>保留对中间历史的广泛覆盖</strong>、并<strong>偏向漂移更少的较早视觉参照</strong>。跨多种骨架、最长 240 秒的图生视频与文生视频评测中，SedimentKV 一致改善长程视觉一致性，同时保住视觉质量、运动平滑度与指令遵循。</p>
+<p><strong>对广域的启示</strong>：<strong>"按与最新状态的相似度选择历史"会放大漂移</strong>——这条结论对跨域缓存选择同样适用：如果总是同步"和当前最新请求最像"的缓存，会<strong>强化已有的偏差</strong>。跨域应当<strong>保留对历史区间的广泛覆盖、并偏向更早、漂移更少的版本</strong>。</p>
+<h3 id="7-policy-forcing-learning-kv-cache-masking-policy-for-ar-video-generation">7. Policy Forcing: Learning KV Cache Masking Policy for AR Video Generation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03240">https://arxiv.org/abs/2612.03240</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：学习式 KV 遮蔽 · MDP · 免重训迁移</li>
+</ul>
+<p><strong>摘要</strong>：现有 forcing 策略通过<strong>保留选定的历史 KV cache 条目</strong>来缓解自回归视频扩散模型的漂移。但这类<strong>基于规则的保留</strong>会<strong>限制动态场景演化</strong>、<strong>引入视觉伪影</strong>、并在 prompt 变化时<strong>传播误差</strong>。这些限制源于<strong>未能区分有用历史与冲突历史</strong>、也未考虑其<strong>在不同去噪步与 prompt 变化下效用不同</strong>。为此提出 <strong>Policy Forcing</strong>：<strong>学习一个轻量策略</strong>，在<strong>每个去噪步</strong>从冻结生成器的注意力中<strong>选择性遮蔽缓存帧</strong>。由于<strong>每个缓存条目的效用取决于还有哪些条目留下</strong>，单个视频级奖励<strong>不足以监督单个遮蔽决策</strong>，因此他们把缓存遮蔽建模成 <strong>MDP</strong>，在共享条件下通过<strong>反事实比较</strong>顺序丢弃缓存帧。分钟级视频上，策略改善了时间一致性与视觉质量、<strong>无需重训练即可迁移到其他生成器</strong>，并能与另一个任务专属策略组合用于多 prompt 生成。</p>
+<p><strong>对广域的启示</strong>：<strong>"缓存条目的效用取决于还有哪些条目在场"</strong>——这是选择/驱逐问题里常被忽略的<strong>组合性</strong>。跨域缓存淘汰若按独立打分逐个删，会系统性高估收益；应像 Policy Forcing 那样用<strong>反事实比较</strong>评估一组删除动作的联合效果。</p>
+<h3 id="8-cotac-codec-prior-guided-token-triage-and-compression-for-streaming-video-understanding">8. CoTAC: Codec-Prior-Guided Token Triage and Compression for Streaming Video Understanding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.05248">https://arxiv.org/abs/2612.05248</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：编解码先验 · 因果流式 · 类型感知压缩</li>
+</ul>
+<p><strong>摘要</strong>：MLLM 在视频理解上进步显著，但<strong>流式输入中持续累积的视觉 token 造成不断增长的计算与内存成本</strong>。多数现有流式方法只在<strong>视觉编码或 prefill 之后</strong>才选择/压缩 token，<strong>在线推理期间仍有大量前端开销</strong>。近期研究探索<strong>编解码先验</strong>（它天然编码了视频的时空冗余），但这些方法常常需要昂贵训练，且<strong>很少为因果流式场景设计</strong>。论文提出 <strong>CoTAC</strong>：一个<strong>严格因果、免训练、即插即用</strong>的框架，用<strong>编解码先验</strong>指导<strong>采样、token 分流与 KV cache 压缩</strong>。具体地：按<strong>编码代价</strong>自适应采样帧——<strong>所有 I 帧作为场景锚点保留</strong>，P 帧在快速变化段密集采样、静态段稀疏采样；然后用<strong>宏块级运动矢量</strong>把视觉 token 分为动态、静态细节与背景三类；最后施加<strong>类型感知的 KV cache 压缩</strong>，从静态与动态记忆中移除时空冗余。该设计让任意长度视频流的<strong>内存保持有界</strong>。同等 6K KV 预算下，相对最省竞品<strong>峰值显存降最多 8.3%、TTFT 降最多 26.4%</strong>；稳态实时因子 0.429，StreamingBench 81.96%、OVO-Bench 62.32%。</p>
+<p><strong>对广域的启示</strong>：<strong>"用数据自带的先验做分流"</strong>（I/P 帧、运动矢量）比学一个选择器便宜得多。跨域场景可以借用同样的思路：<strong>按内容类型（静态参照 / 动态证据 / 背景）决定传输优先级</strong>，静态锚点值得优先传、可高压缩，动态证据则需要更高保真。</p>
+<hr />
+<h2 id="2">四、存储与系统（2 篇）</h2>
+<h3 id="9-pacer-accelerating-mixture-of-experts-llm-inference-on-high-bandwidth-flash-memory">9. PACER: Accelerating Mixture-of-Experts LLM Inference on High Bandwidth Flash Memory</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02987">https://arxiv.org/abs/2612.02987</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：HBF 专家预取 · KV 占用边界 · 资源感知</li>
+</ul>
+<p><strong>摘要</strong>：前沿 <strong>MoE</strong> LLM 的权重<strong>超过现代加速器的封装内存容量</strong>。<strong>高带宽闪存（HBF）</strong>通过把 NAND 闪存裸片按 HBM 形态堆叠来填补容量缺口，但 MoE 模型<strong>稀疏且动态的专家选择</strong>限制了<strong>需求驱动的 HBF 控制器</strong>性能。一种可能解法是像 MoE 卸载系统那样<strong>提前预取专家</strong>。论文目标是提升 HBF 加速器上 MoE 推理的解码吞吐，方式是<strong>高效地把专家从 HBF 预取进 HBM</strong>。据此提出 <strong>PACER</strong>：核心思想是让<strong>专家预取资源感知</strong>——<strong>只使用推理加速器闲置的 HBM 带宽、KV cache 未占用的 HBM 容量、以及把专家放进 HBM 所节省的闪存读取</strong>。软件上，运行时管理一个 HBM 专家缓存，配<strong>提示保护的替换策略</strong>（保护已预取专家直到其层的内核完成）；硬件上，控制器含<strong>保复制读单元</strong>（用预取的专家服务需求读取而非回读 HBF）、<strong>HBM 写限流引擎</strong>、以及<strong>寿命控制引擎</strong>（把无用预取的闪存读取限制为"存进 HBM 所节省的读取"）。</p>
+<p><strong>对广域的启示</strong>：<strong>预取必须使用"别人不用的资源"</strong>——PACER 只用<strong>KV 未占用的 HBM 容量</strong>与闲置带宽。跨域预取同理：应只在链路与接收端缓存<strong>有空闲余量</strong>时预取，否则会和正常流量互相伤害。另外它把<strong>闪存寿命</strong>纳入决策，提示跨域多级存储在写放大上也要设边界。</p>
+<h3 id="10-a-discrete-event-simulation-framework-for-high-bandwidth-flash">10. A Discrete-Event Simulation Framework for High-Bandwidth Flash</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04793">https://arxiv.org/abs/2612.04793</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：HBF 模拟 · 干扰敏感性 · 放置决策</li>
+</ul>
+<p><strong>摘要</strong>：评估 <strong>HBF</strong> 一直不现实，因为<strong>硬件与忠实的架构模型都不普及</strong>。HBF 是一种<strong>基于 NAND 的设备</strong>，为 AI 负载提供<strong>类 DRAM 的并行接口</strong>与<strong>TB 级容量</strong>。因此作者构建了一个<strong>离散事件模拟器</strong>，实现 <strong>OCP HBF v0.7.0 规范</strong>直到单个硬件资源及其在并发请求间的共享。模拟器在<strong>全部三个速度档位</strong>上与规范峰值用户带宽<strong>误差 0.32% 以内</strong>。实验揭示 <strong>HBF 对干扰高度敏感</strong>：<strong>仅占流量 0.3% 的写流就把 p99 读延迟恶化 15 倍</strong>、<strong>仅主机侧排队就能达到毫秒级</strong>、<strong>程序挂起必须保证写进度</strong>。把框架应用到 <strong>17 个稠密、MoE 与多模态 LLM</strong>后进一步表明：<strong>推理吞吐取决于模型权重与 KV cache 各放在哪一层</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"少量写流就能毁掉 p99 读延迟"</strong> 对跨域多级存储是硬约束：跨域回写（远端→本地）若与读取抢占同一介质/链路，会显著伤害长尾延迟。跨域设计需要<strong>读写路径隔离或限流</strong>，而不是假设介质是"无损中继"。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>混合注意力进入"逐 token 选核"阶段</strong>：Ark 让每个 token 自己决定进 KV cache 还是进循环状态，内存比层间交错的混合架构还少 25–53%。对跨域来说，这等于<strong>在模型内部就分好了"哪些内容必须按 token 传、哪些可以整块搬"</strong>。</li>
+<li><strong>"传统 KV 剪枝不适用于线性层"被正式写进论文</strong>：MURL 因此改用 RL 学记忆更新策略——这是我们梳理的"逐 token 句柄缺失"结论的又一独立印证。</li>
+<li><strong>零冗余多级池是跨域池化的正确形态</strong>：XPool 稳态只存一份、双向回写召回、RDMA 与 PCIe 分治，把链移出关键路径。</li>
+<li><strong>布局决定流水线能力</strong>：layer-first 布局让接收端边到边算，避免 token-first 的"等全部到齐"。</li>
+<li><strong>历史选择不能只看"像不像最新状态"</strong>：SedimentKV 证明按最新状态相似度选历史会放大漂移——跨域缓存同步策略应保留对历史区间的广泛覆盖。</li>
+</ol>
+<blockquote>
+<p>注：本期「混合注意力」方向有实质进展（Ark / MURL / XPool on HY4）；严格意义的「混合 + 片段复用」仍无新作。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-04.html"><span class="dir">← 上一期</span><span class="d">12月4日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

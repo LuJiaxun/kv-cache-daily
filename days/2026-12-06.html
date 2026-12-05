@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-06</title>
+<meta name="description" content="2026-12-06 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月6日 · 周日</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-06">KV Cache 论文日报 · 2026-12-06</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合架构里的"状态与参照" 3 篇（重点方向）· 压缩与精确召回 3 篇 · 复用与投机 2 篇 · 系统 2 篇</p>
+<p><strong>本期主线</strong>：两个"重新定义缓存是什么"的观察。①<strong>Attention sink 不是闲置出口，而是模型"回读自己过去"的地方</strong>——在下一尺度视觉自回归里，随尺度变细，每个冻结缓存会从"合成新内容"逐步转为"当粗参照"；②<strong>token 推理可以被形式化成 KV 前缀上的状态转移</strong>——把 KV 空间压进 VAE 后，标准自回归 LLM 的轨迹看起来像在误差盆地上做梯度下降。</p>
+<p><strong>说明</strong>：<strong>本期为周末存量批次</strong>——arXiv 最新公告日仍为 12-03（12-04/05 为周末，无新公告），因此收录 12-01 至 12-03 期间未入库的 10 篇。<strong>「混合注意力 + 非前缀复用」本期无新作</strong>；但重点方向有两条强相关：P'ePITE 在<strong>混合注意力 Qwen3.5</strong> 上给出机制解释，Anchored and Aging 证明<strong>缓存是模型的"过去参照"</strong>。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>P'ePITE: Position-Preserving Image Token Exclusion for Efficient GUI Grounding</td>
+<td>混合架构机制 · 位置保持剪枝</td>
+<td>arXiv:2612.01720</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Anchored and Aging: A Deep Dive into What Attention Sinks Do in Next-Scale Visual Autoregression</td>
+<td>缓存作为"过去参照"</td>
+<td>arXiv:2612.01437</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Characterizing Latent Reasoning Dynamics in LLMs</td>
+<td>KV 前缀作为状态空间</td>
+<td>arXiv:2612.02425</td>
+</tr>
+<tr>
+<td>4</td>
+<td>AlignKV: Exact Evidence Recovery via Future-Use Distillation and Block-Aligned KV Selection</td>
+<td>保留碎片化 · 块对齐</td>
+<td>arXiv:2612.01782</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Less Random, More Incoherent: Greedy Hadamard Alignment for LLM Quantization</td>
+<td>量化预处理 · KV 收益最大</td>
+<td>arXiv:2612.01389</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Shorter Sequences, Faster Models: Sequence Length Compression as a Stackable Primitive</td>
+<td>序列长度可训练压缩</td>
+<td>arXiv:2612.02368</td>
+</tr>
+<tr>
+<td>7</td>
+<td>DStreamer: Acceptance-Aligned Diffusion Streaming for High-Throughput Serving and Online RLVR</td>
+<td>无草稿 KV · 复用目标缓存</td>
+<td>arXiv:2612.04814</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Look Again, Then Trust: Question-Conditioned Zooming for Low-Resolution VLM Inference</td>
+<td>二次看追加同一缓存</td>
+<td>arXiv:2612.05322</td>
+</tr>
+<tr>
+<td>9</td>
+<td>xInfer: Elastic Parallelism and Load Balancing for Long-Tail Offline LLM Inference</td>
+<td>弹性并行切换</td>
+<td>arXiv:2612.05145</td>
+</tr>
+<tr>
+<td>10</td>
+<td>FastCWM: Streaming Code World Models That Learn from Their Own Renders</td>
+<td>滑窗 KV 上的可分支编辑</td>
+<td>arXiv:2612.01144</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">一、重点方向：混合架构里的"状态与参照"（3 篇）</h2>
+<h3 id="1-pepite-position-preserving-image-token-exclusion-for-efficient-gui-grounding">1. P'ePITE: Position-Preserving Image Token Exclusion for Efficient GUI Grounding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01720">https://arxiv.org/abs/2612.01720</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：混合注意力机制 · 位置保持剪枝 · 缓存复用</li>
+</ul>
+<p><strong>摘要</strong>：GUI 定位模型把自然语言指令与截图映射到点击位置，是 computer-use agent 的核心，而<strong>图像 token 占其服务成本的大头</strong>：prefill 计算、KV-cache 内存与图像嵌入缓存容量。论文提出 <strong>P'ePITE</strong>：一个<strong>免训练</strong>方法，用视觉编码器嵌入的<strong>平均成对余弦相似度</strong>给每个图像 token 的冗余度打分，丢掉最冗余的 ρ 比例。多数 token 缩减方法会<strong>合并 token 或重新编号剩余 token</strong>，从而<strong>丢弃定位所依赖的空间身份</strong>；同期 GUI 专用方法虽保位置，却从像素统计或<strong>与指令条件化的训练 scorer</strong> 里选 token，<strong>这使缓存失效</strong>。P'ePITE <strong>让每个剩余 token 留在原 2D 位置</strong>、且<strong>只对图像本身打分</strong>，所以<strong>一张剪枝后的图像只编码一次、可在多个请求间复用</strong>。七个开源定位模型、ScreenSpot-v2 与 ScreenSpot-Pro 上对比同预算随机剪枝与降采样：ρ=0.5 时五个模型中位掉 1.2 / 3.0 分，另两个严重退化（逐案给了原因）。模拟 agent 负载中服务吞吐平均提升 <strong>29%</strong>（无 vLLM 嵌入缓存）与 <strong>44%</strong>（有）。<strong>对混合注意力 Qwen3.5 的机制分析</strong>给出了分数为何选得准的可能解释：<strong>该模型的循环更新门本身就在降权高冗余 token，且剪枝并未减少落在定位目标上的注意力质量</strong>。作者发布 vLLM 实现与代码。</p>
+<p><strong>对广域的启示</strong>：<strong>"只对内容打分、与查询无关"才能让缓存跨请求复用</strong>——这一条对跨域是硬约束：如果选择依赖查询，选择结果就无法预先计算和同步。另外它给了一个混合架构上的实证：<strong>循环状态的门控已经在做"冗余降权"</strong>，意味着跨域传状态时，<strong>被门控压掉的那部分本就不值得传</strong>。</p>
+<h3 id="2-anchored-and-aging-a-deep-dive-into-what-attention-sinks-do-in-next-scale-visual-autoregression">2. Anchored and Aging: A Deep Dive into What Attention Sinks Do in Next-Scale Visual Autoregression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01437">https://arxiv.org/abs/2612.01437</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：attention sink · 缓存作为参照 · 下一尺度生成</li>
+</ul>
+<p><strong>摘要</strong>：<strong>attention sink</strong> 是吸引不成比例注意力的 token，前沿 LLM 已通过设计处理它们。<strong>下一尺度视觉自回归</strong>（图像生成的主流路线之一）需要同样的基础工作，而且它让 sink <strong>更容易被隔离</strong>：一维序列把位置、写入时间与内容绑在一起，而下一尺度预测把它们分开——每个尺度占据一张 2D 网格、格子里可以放不同内容，且<strong>它的 KV cache 只写一次、被所有更细尺度读取</strong>。既有研究定位 sink 并测试扰动反应，但<strong>缓存方法保留最早尺度</strong>为何有效仍是开放问题；为 LLM sink 造的工具在这里可能误导，因为<strong>一个 softmax 是在尺寸差异极大的多个尺度上做归一化</strong>。作者构建了一个<strong>分别控制位置、写入时间与内容</strong>的分析透镜：在 Infinity-2B 的<strong>全部 512 个头</strong>上显示 sink 是<strong>"被锚定且在老化"（anchored and aging）</strong>的——早期 sink 会随图像内容移动而<strong>跟随模型的网格</strong>，且<strong>仍承载图像内容</strong>；随着更细尺度加入，<strong>它们跟踪的每个冻结缓存（4×4 到 24×24）会一步步从"合成新内容"转为"当图像已有内容的粗参照"</strong>。同一模式在另外四个下一尺度模型（Infinity-8B、STAR、Switti，以及<strong>自回归-扩散混合的 HART</strong>）上成立，只是各有<strong>一个模型特有的网格尺度</strong>，超过它后 sink 不再主导承载参照。结论：<strong>下一尺度模型里的 sink 不是闲置出口，而是模型"回读自己过去"的地方</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>缓存不只是"待复用的计算"，它还是模型的"过去参照"</strong>。这条对跨域的启示很直接：当我们把缓存搬到别处或压缩时，<strong>改变的可能是模型对"过去"的读取方式</strong>，而不仅是精度。尤其在混合架构（如 HART）上，"哪些 token 当参照"是结构性的。</p>
+<h3 id="3-characterizing-latent-reasoning-dynamics-in-llms">3. Characterizing Latent Reasoning Dynamics in LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02425">https://arxiv.org/abs/2612.02425</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：KV 前缀作为状态空间 · 潜空间推理 · KV-VAE</li>
+</ul>
+<p><strong>摘要</strong>：LLM 的推理通常用两种机制解释：<strong>离散 token 的自回归生成</strong>，以及<strong>连续潜状态的循环精炼</strong>。两者都通过增加推理时计算来提升表现，但<strong>一个现成的、基于 token 的模型，其推理背后的连续计算动力学从未被直接观察</strong>。论文通过把 <strong>token 推理形式化为 KV-cache 前缀上的状态转移</strong>来补上这个缺口，并用 <strong>KV-cache VAE</strong> 压缩这个高维空间。分析得到的<strong>状态空间动力学</strong>显示：<strong>标准自回归 LLM 隐式地执行潜推理</strong>——其轨迹<strong>紧密模仿误差盆地上的下降</strong>。特定 token 驱动这种下降：一些快速利用误差梯度，另一些则<strong>逃离局部极小以探索</strong>。轨迹相对稳定，<strong>在离策略扰动后能快速恢复其下降路径</strong>。基于这些机制洞察，作者<strong>因果地改进推理时扩展</strong>：优化<strong>轨迹深度与广度之间的 token 预算权衡</strong>；具体证明<strong>初始化多样的潜"随机种子"</strong>（很像原始梯度下降）会把轨迹引向不同局部极小，从而让正确答案更多样。最后发现 <strong>RL 后训练重塑潜空间使其盆地更少</strong>，并更快更可能收敛到与性能提升相关的盆地。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV 前缀就是状态"</strong> 给了跨域一个更本质的视角：跨节点传的不是"缓存字节"，而是<strong>推理轨迹的状态</strong>。如果轨迹在扰动后能快速恢复（论文证实），那么<strong>跨域引入的近似/陈旧状态或许可以被"拉回"</strong>——这为"传个大概、后续自愈"提供了理论依据。</p>
+<hr />
+<h2 id="3_1">二、压缩与精确召回（3 篇）</h2>
+<h3 id="4-alignkv-exact-evidence-recovery-via-future-use-distillation-and-block-aligned-kv-selection">4. AlignKV: Exact Evidence Recovery via Future-Use Distillation and Block-Aligned KV Selection</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01782">https://arxiv.org/abs/2612.01782</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：保留碎片化 · 块对齐选择 · 精确召回</li>
+</ul>
+<p><strong>摘要</strong>：KV 压缩降低长上下文 LLM 的内存占用与访存开销，且常常<strong>保住聚合推理质量</strong>。多数现有方法用手工启发式（累积注意力分数、固定位置规则）估计 token 重要性并驱逐低价值 token。但作者的经验分析显示：<strong>token 级保留决策会破坏关键证据的连续性</strong>，让<strong>低冗余跨度变得不完整且常被切碎</strong>，这与<strong>糟糕的精确召回</strong>表现一致。他们把这种结构化失效称为 <strong>retention fragmentation（保留碎片化）</strong>，并构造 <strong>Flag-in-Haystack</strong>——一个<strong>在连续低冗余跨度（UUID、Base64 串）上测量驱逐后精确恢复</strong>的诊断基准。据此提出 <strong>AlignKV</strong>：<strong>以连续块为基本保留单位</strong>，并把 <strong>FullKV 的未来使用注意力蒸馏进一个仅 75,778 参数的块对齐 scorer</strong>，配<strong>固定预算的结构化选择</strong>。Llama-3.1-8B-Instruct、B=512 时：AlignKV <strong>精确跨度恢复 90.6%（116/128）</strong>，接近 FullKV 的 95.3%，<strong>远超同预算启发式对照的 14.8%（19/128；SnapKV 仅 9.4%）</strong>；确认性 RULER-Test 分割上 <strong>84.89</strong>（对比 72.22–76.03），LongBench 47.70（对比 47.67–47.82，<strong>四方法在聚合 LongBench 上无可检测差异</strong>）。消融显示 prompt 负对数似然对高熵串（如 UUID）特别有用；而"蒸馏未来注意力"相比"用跨度标签"的清晰收益出现在<strong>更广的 RULER 任务组合</strong>上，而非精确恢复本身。</p>
+<p><strong>对广域的启示</strong>：<strong>聚合指标完全看不出碎片化</strong>——LongBench 上四个方法"无可检测差异"，但精确跨度恢复是 <strong>90.6% vs 9.4%</strong>。跨域压缩/分块传输极易造成同样的碎片化（把一段 UUID/密钥切成两半传到不同节点），<strong>必须用 exact-recall 类指标验收</strong>。</p>
+<h3 id="5-less-random-more-incoherent-greedy-hadamard-alignment-for-llm-quantization">5. Less Random, More Incoherent: Greedy Hadamard Alignment for LLM Quantization</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01389">https://arxiv.org/abs/2612.01389</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：量化预处理 · 数据驱动旋转 · KV 量化收益最大</li>
+</ul>
+<p><strong>摘要</strong>：Hadamard 预处理在 LLM 量化中被广泛用于<strong>降低激活相干性、压制峰值</strong>。现有方法通常依赖 <strong>Hadamard 变换前的随机符号翻转</strong>，<strong>不利用目标数据分布的信息</strong>。论文提出 <strong>Greedy Hadamard Alignment（GHA）</strong>：一个<strong>简单、免训练</strong>的方法，从<strong>标定数据</strong>构建<strong>带符号置换预条件器</strong>。GHA 使用<strong>池化的代表性激活</strong>、<strong>在平坦目标上的贪心搜索</strong>，以及一个<strong>一旦目标固定就解析最优的对齐步骤</strong>。他们还研究了<strong>一个共享的 GHA 预条件器何时能跨 LLM 激活迁移</strong>：当激活<strong>方向一致且跨标定源稳定</strong>时 GHA 效果最好。总体而言，GHA 在<strong>量化后模型质量</strong>上优于随机 Hadamard 基线，<strong>在 KV-cache 量化上增益最强</strong>、隐藏状态上次之，推理时计算开销很小。</p>
+<p><strong>对广域的启示</strong>：<strong>"随机旋转"可以换成"按数据分布对齐的旋转"</strong>，而且<strong>KV 量化收益最大</strong>。跨域侧的意义：旋转矩阵很小、可离线分发，<strong>各节点可以用同一份对齐旋转</strong>，从而在相同位宽下拿到一致的精度——比每个节点各自随机旋转更可控。</p>
+<h3 id="6-shorter-sequences-faster-models-sequence-length-compression-as-a-stackable-primitive-for-llm-training-and-inference">6. Shorter Sequences, Faster Models: Sequence Length Compression as a Stackable Primitive for LLM Training and Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.02368">https://arxiv.org/abs/2612.02368</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：序列长度压缩 · 可训练属性 · 与 GQA 相乘</li>
+</ul>
+<p><strong>摘要</strong>：decoder-only LLM 的效率通常通过<strong>让每个 token 的注意力更便宜</strong>来改善：缩小 KV cache、限制感受野、替换注意力算子。这些做法<strong>都不改变流经网络的 token 数量</strong>，于是 <strong>FFN 与逐 token 投影仍随完整序列长度扩展</strong>，多数情况下注意力成本也如此。现有能真正缩短序列的方法要在别处付出代价：重构生成、独立解码器，或对冻结模型做事后压缩。论文证明两者都不必要：<strong>在嵌入层与其余不变的 transformer 主干之间加一个归一化-投影模块</strong>，就足以预训练一个<strong>原生在压缩序列上工作（包括它生成的 token）</strong>的 decoder-only LLM。一个<strong>恰好覆盖每一种自回归解码状态的训练构造</strong>消除了<strong>训练-推理错配</strong>，且除压缩因子 X 外无需额外超参数。79M–537M 规模的受控实验中（吞吐测到 7B）：质量随模型增大接近未压缩基线（<strong>537M、2× 压缩时接近持平</strong>），而序列长度压缩<strong>同时加速 prefill、decode 与训练</strong>，并与 <strong>GQA 相乘叠加</strong>，1M 上下文下 prefill 加速接近 <strong>X²</strong>，且不需要新推理 kernel。因此<strong>序列长度是模型的一个可训练属性</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>把"序列长度"本身当可训练属性</strong>，是比压缩 KV 更彻底的一步：token 数少了，<strong>KV、FFN、投影全部等比例缩小</strong>。对跨域的意义是：如果模型原生在 2× 压缩序列上工作，那么<strong>每 token 的传输字节与计算量同时减半</strong>，而不是只减缓存。</p>
+<hr />
+<h2 id="2">三、复用与投机（2 篇）</h2>
+<h3 id="7-dstreamer-acceptance-aligned-diffusion-streaming-for-high-throughput-serving-and-online-rlvr">7. DStreamer: Acceptance-Aligned Diffusion Streaming for High-Throughput Serving and Online RLVR</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04814">https://arxiv.org/abs/2612.04814</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：无草稿 KV · 复用目标缓存 · 在线 RL</li>
+</ul>
+<p><strong>摘要</strong>：长文本生成正成为高吞吐 LLM 服务与<strong>可验证奖励在线强化学习（RLVR）</strong>的主导成本。投机解码通过在目标模型一次调用中并行验证多个提案来提高每步 token 进展，但在<strong>面向吞吐的 batch size</strong> 下，其有效性取决于<strong>在并发与上下文增长时把提案与状态开销保持在低位</strong>。在线 RLVR 还带来一个独特挑战：<strong>目标策略在训练中变化，一次标定的 drafter 会逐渐陈旧</strong>。论文提出 <strong>DStreamer</strong>：一个<strong>无损</strong>投机解码框架，带一个<strong>单趟、基于扩散的模型内适配器</strong>，它<strong>复用目标模型已缓存的 KV 状态，且不需要单独的 draft KV cache</strong>。DStreamer 用<strong>一致性蒸馏</strong>热启动适配器，然后以<strong>对齐接受率的强化学习目标</strong>在自回归验证下优化提案路径，直接针对决定投机效用的<strong>前缀敏感判据</strong>。在投机解码最受提案/状态开销约束的吞吐型场景（连续批处理服务、长文本生成、同步在线 RLVR）中评测：Qwen 与 GPT-OSS 模型上，在并发 64–1024 区间扩张服务前沿、全程优于 DFlash 与 EAGLE-3，<strong>在匹配每请求速率下聚合吞吐最高达自回归的 3.8×</strong>，且<strong>无需单独 draft KV cache</strong>。<strong>DStreamer++</strong> 把面向接受率的训练扩展到<strong>演进中的策略</strong>，同时保持精确的 on-policy rollout，在同步 8×H100 训练下对 Qwen3-4B/8B/14B 取得 <strong>1.93–2.15×</strong> 的端到端 RLVR 加速，并保住最终策略质量。</p>
+<p><strong>对广域的启示</strong>：<strong>"草稿不建自己的 KV cache，而是读目标的"</strong> 是本季第二次出现（此前是 LinearSpec）。对跨域的启示很直接：<strong>辅助/草稿模型不应在异地自建缓存</strong>——读目标节点已有状态即可，这样跨域只同步一份缓存而不是两份。</p>
+<h3 id="8-look-again-then-trust-question-conditioned-zooming-for-low-resolution-vlm-inference">8. Look Again, Then Trust: Question-Conditioned Zooming for Low-Resolution VLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.05322">https://arxiv.org/abs/2612.05322</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：二次看 · 追加同一缓存 · 保真度信号</li>
+</ul>
+<p><strong>摘要</strong>：VLM 的推理成本大部分花在视觉 token 上，因此一个自然策略是<strong>先从低分辨率视角回答、需要时再看一次</strong>。论文研究一种免训练的"<strong>第二眼</strong>"：<strong>问题-图像注意力</strong>（低分辨率那一趟已算出的）选定一个区域，把该区域的<strong>全分辨率 token 追加到同一个 KV cache 中</strong>，耗时约为全图时间 <strong>0.45×</strong>。在匹配实测时间下，它与"重编码该区域的 ViCrop 式裁剪"相当，而 <strong>prefill 的视觉 token 约为其一半</strong>；只有在给裁剪更多时间时才更准。论文的主要发现关于<strong>第二眼揭示了什么</strong>：<strong>second-look stability（答案能否在放大后存活）</strong> 比 confidence <strong>更好地预测了与全图推理的一致性</strong>（六个模型四个家族、预先登记，也有例外），且优于随机放大、重提问、采样一致性、P(True) 与语义熵（在测过的地方）；<strong>擦掉该区域的像素</strong>会消除这一优势。作为一个动作，缩放在图像远超全图上限时才划算：V* 与 HR-Bench 4K/8K 上，在匹配时间下优于统一提高分辨率（Qwen2.5-VL-3B/7B），加门控后在两个模型之一上优于 confidence 级联，但<strong>门控本身增益很小</strong>。作者<strong>逐条报告了"再看一次不划算"的情形，包括全部失败</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把高分辨率证据追加到已有 KV cache"</strong> 就是跨域增量投递的理想形态——<strong>基础上下文只算/传一次，后续按需追加小段</strong>。而 <strong>second-look stability 作为比 confidence 更好的正确性信号</strong>，可以当作跨域"要不要再取一次数据"的判据。</p>
+<hr />
+<h2 id="2_1">四、系统（2 篇）</h2>
+<h3 id="9-xinfer-elastic-parallelism-and-load-balancing-for-long-tail-offline-llm-inference">9. xInfer: Elastic Parallelism and Load Balancing for Long-Tail Offline LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.05145">https://arxiv.org/abs/2612.05145</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：弹性并行 · 算术强度 · 长尾负载</li>
+</ul>
+<p><strong>摘要</strong>：离线 LLM 推理一次性发出固定批次、优化<strong>整批完成时间</strong>而非单请求延迟，它支撑数据整理、模型评测、RL rollout 等应用。这些负载<strong>高度偏斜、输出长度呈长尾</strong>，暴露了<strong>启动时固定 TP/DP 布局</strong>的引擎的两个弱点：①<strong>算术强度低</strong>——<strong>不断增长的 KV cache 压缩可运行 batch</strong>，使其低于硬件脊点，解码变成内存受限；②<strong>负载不均衡</strong>——少数长请求在其同伴结束后继续跑，而生成长度不可预测，<strong>任何静态调度都无法避免</strong>。xInfer 在运行时同时调整<strong>并行布局</strong>与<strong>请求放置</strong>。为提升算术强度，<strong>Flexible Parallelism Switching</strong> 把数据并行副本<strong>合并成更大的张量并行组</strong>，代价是额外的节点内 all-reduce 通信；这个权衡是否值得取决于演进中的负载，因此一个<strong>提前拟合的性能模型</strong>（五折交叉验证 <strong>R² ≥ 0.96</strong>）让运行时协调器<strong>预测候选布局的 makespan</strong>，只在<strong>预期收益超过重配置成本</strong>时切换；专门的<strong>重分片优化又把该成本缩小 2.6×</strong>。仅靠布局自适应无法解决<strong>跨实例</strong>的负载不均衡，因此一个<strong>两级 Distributed Overflow Queue</strong> 在<strong>关键解码路径之外</strong>于节点内与跨节点重分配请求。据作者所知，xInfer 是<strong>第一个用"基于算术强度的性能模型"驱动运行时并行度切换</strong>的推理系统。三个长尾离线负载、Qwen3-8B/14B/32B、最多 32 张 H100：端到端相对 vLLM 最高 <strong>1.46×</strong>、相对 SGLang 最高 <strong>1.49×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"并行度应当随负载在线切换"</strong>——在跨域场景里这一条更重要：链路带宽与远端容量都在变，固定分工必然错配。xInfer 的"预拟合性能模型 + 只在收益超成本时切换"是跨域重配置的通用范式（切换本身有代价，不能频繁做）。</p>
+<h3 id="10-fastcwm-streaming-code-world-models-that-learn-from-their-own-renders">10. FastCWM: Streaming Code World Models That Learn from Their Own Renders</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.01144">https://arxiv.org/abs/2612.01144</a></li>
+<li><strong>时间</strong>：2026-12-01</li>
+<li><strong>方向</strong>：滑窗 KV 上的编辑 · 免前缀重算 · 渲染循环学习</li>
+</ul>
+<p><strong>摘要</strong>：代码世界模型把可执行场景程序与视频扩散结合，得到物理结构化的仿真，但现有流水线<strong>先编译完整脚本再离线渲染</strong>。于是<strong>流中用户的编辑要等数分钟</strong>、并<strong>强制完整前缀重算</strong>，而<strong>开环执行又让代码策略无法从渲染帧中学习</strong>。论文提出 <strong>FastCWM</strong>：一个<strong>块同步</strong>的代码世界模型，让用户能在<strong>数秒内</strong>操控仿真而<strong>无需重新渲染前缀历史</strong>，并从<strong>自己的渲染反馈</strong>中学习。在每个 <strong>17 帧因果块</strong>上，一个 code agent 在显式 <strong>3D 代理</strong>上产出<strong>紧凑的状态转移补丁 Δc_t</strong>，同时一个 <strong>4 步流式渲染器</strong>在<strong>滑动 KV cache</strong> 上合成匹配的视频帧，于是<strong>编辑可以立即从缓存记忆中分支</strong>。一对一的分块对齐还让<strong>渲染在环学习</strong>成为可能：物理与视觉验证器把错误定位到单个补丁、从<strong>缓存状态重采样后缀</strong>，再把修复蒸馏进单趟推理。FastCWM-Bench（五个刚体/关节域 + 留出分割）上：以 <strong>0.38× 实时播放节奏</strong>运行（五张 H100 上每 0.71 秒块耗 1.85 秒），交互编辑延迟 <strong>3.73 秒</strong>（热启动 4.3 秒），任务成功率 <strong>83.1%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"编辑从缓存分支、不重算前缀"就是跨域交互式仿真的关键</strong>——用户改动只影响从该点往后的后缀，<strong>前缀缓存可以直接复用</strong>。这与我们此前收录的"编辑后复用未改动后缀的 KV"（Letting Models Manage Their Own Context）是同一原语的两种场景。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>缓存的语义被重新定义</strong>：Anchored and Aging 证明 attention sink 是<strong>模型回读自己过去的地方</strong>；Characterizing Latent Reasoning 证明 <strong>KV 前缀就是推理轨迹的状态</strong>。跨域搬运的不只是数据，而是<strong>模型对历史的读取结构</strong>。</li>
+<li><strong>聚合指标继续失效</strong>：AlignKV 在 LongBench 上四个方法"无可检测差异"，但精确跨度恢复是 <strong>90.6% vs 9.4%</strong>。跨域分块传输必须用 exact-recall 验收。</li>
+<li><strong>"不建第二份缓存"成为设计共识</strong>：DStreamer 的适配器复用目标 KV（此前 LinearSpec 同样思路），对跨域意味着<strong>辅助模型不该异地自建缓存</strong>。</li>
+<li><strong>增量投递的正确形态</strong>：Look Again 把全分辨率证据追加进同一 KV cache，基础上下文只算一次——与 CAR-KV 的"只传缺失条目"同构。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>周末存量批次</strong>（arXiv 12-04/05 无新公告）；「混合注意力 + 非前缀复用」本期无新作。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-05.html"><span class="dir">← 上一期</span><span class="d">12月5日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-07</title>
+<meta name="description" content="2026-12-07 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月7日 · 周一</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-07">KV Cache 论文日报 · 2026-12-07</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合注意力"两套记忆"的分配 3 篇（重点方向）· 低比特与紧凑记忆 2 篇 · 分页/刷新/漂移评估 3 篇 · 系统 2 篇</p>
+<p><strong>本期主线</strong>：<strong>混合模型的两种记忆第一次被放到同一个预算下研究</strong>。<em>Joint KV-Cache and Recurrent-State Quantization</em> 在 Qwen3.5（GDN 混合，0.8B–9B）与 Falcon-H1（Mamba-2 混合）上做了免标定联合量化：<strong>4-bit KV 最多只掉 0.03 nats，而 4-bit 状态要掉约 1 nat</strong>；更有意思的是 <strong>Mamba-2 混合里 4-bit 状态几乎无损</strong>——作者归因于 delta rule。这给出了一个可以量化回答的问题：<strong>跨域要传的两类状态，谁的位宽更敏感</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为存量批次</strong>——arXiv 最新公告日仍为 12-03（周末 + 周一公告按美国东部时间发布，北京时间要等到 12-07 上午），因此收录 11-26 至 12-01 期间未入库的 10 篇。<strong>「混合注意力 + 非前缀复用」本期有强相关但不完全对齐</strong>：两篇直接在混合模型上做量化/压缩（#1、#3），一篇给出滑窗与 KV 头的实测代价（#2）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs</td>
+<td>两套记忆联合量化</td>
+<td>arXiv:2611.38968</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Shared KV Heads, Sliding Windows, and Vocabulary Size: Measured Memory and Retrieval Trade-offs</td>
+<td>设计选择的实测代价</td>
+<td>arXiv:2611.37273</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Native Compressed Attention: Trainable Attention with Non-Uniform KV Compression</td>
+<td>混合模型可训练压缩</td>
+<td>arXiv:2612.00550</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Dovetail: Enabling FP4 KV Cache for Efficient LLM Serving on FP8-Capable GPUs</td>
+<td>FP4 存储 + FP8 计算</td>
+<td>arXiv:2612.04377</td>
+</tr>
+<tr>
+<td>5</td>
+<td>HeadMem: Turning an LLM's Retrieval Heads into a Compact Memory</td>
+<td>检索头即压缩记忆</td>
+<td>arXiv:2611.41395</td>
+</tr>
+<tr>
+<td>6</td>
+<td>TesseraKV: KV Paging via Co-retrieval</td>
+<td>共检索驱动的分页</td>
+<td>arXiv:2611.38220</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Sparse Attention with Entropy-Triggered KV Refresh</td>
+<td>熵触发的 KV 刷新</td>
+<td>arXiv:2611.38285</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Generic, Not Wrong: Behavioural Drift under Visual KV-Cache Pruning</td>
+<td>剪枝的行为漂移</td>
+<td>arXiv:2611.37419</td>
+</tr>
+<tr>
+<td>9</td>
+<td>SplitVerify: CPU-GPU Speculative Verification for Exact Long-Context Decoding</td>
+<td>CPU-GPU 分工验证</td>
+<td>arXiv:2611.39543</td>
+</tr>
+<tr>
+<td>10</td>
+<td>HBFWeave: Coordinating DRAM and High Bandwidth Flash for Sparse LLM Inference</td>
+<td>DRAM+HBF 协同</td>
+<td>arXiv:2611.39751</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">一、重点方向：混合注意力"两套记忆"的分配（3 篇）</h2>
+<h3 id="1-joint-kv-cache-and-recurrent-state-quantization-in-hybrid-linear-attention-llms">1. Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.38968">https://arxiv.org/abs/2611.38968</a></li>
+<li><strong>时间</strong>：2026-11-28</li>
+<li><strong>方向</strong>：混合模型 · 两套记忆联合量化 · 位宽分配</li>
+</ul>
+<p><strong>摘要</strong>：把线性注意力层与 softmax 注意力层交错的<strong>混合语言模型</strong>维护<strong>两种推理记忆</strong>：<strong>随上下文增长的 KV cache</strong> 与<strong>固定大小的循环状态</strong>。训练后量化（PTQ）此前只孤立地研究二者，但<strong>服务引擎必须把同一份预算分给它们</strong>。论文首次对 <strong>Gated DeltaNet 混合（Qwen3.5，0.8B 到 9B）</strong> 的两种记忆做<strong>免标定联合 PTQ</strong>，并用 <strong>Mamba-2 混合（Falcon-H1）</strong> 作对照。不对称性很大：<strong>4-bit KV 最多只掉 0.03 nats，而 4-bit 状态要掉约 1 nat</strong>；在 <strong>Mamba-2 混合里同样的 4-bit 状态几乎无损</strong>，作者指出这与 <strong>delta rule</strong> 有关。两种误差<strong>仅弱超可加</strong>，因此两种记忆<strong>几乎可以独立分配预算</strong>。一个噪声匹配对照显示 <strong>round-to-nearest 是幂等的</strong>，这使状态误差远低于最坏界；而<strong>逐层敏感度集中在第 1 层</strong>，并不跟随衰减半衰期。<strong>受限记忆随任务而异</strong>：检索受 KV cache 限制，推理受状态限制——在那里 <strong>8-bit 状态会把 GSM8K 从 0.600 降到 0.345</strong>，除非使用误差反馈。Qwen3.5-4B 上：<strong>4-bit KV + 6-bit 状态 + 误差反馈</strong>用 <strong>32% 的 bf16 缓存</strong>换 0.04 nats、GSM8K 0.555；<strong>4-bit KV + 8-bit 状态 + 误差反馈</strong>在 <strong>40%</strong> 下<strong>无损</strong>。</p>
+<p><strong>对广域的启示</strong>：这篇直接回答了"<strong>跨域传状态要多少位</strong>"：①<strong>KV 可以压得很狠</strong>（4-bit 几乎无损），<strong>状态不能</strong>（4-bit 掉 1 nat，除非误差反馈）；②但<strong>架构相关</strong>——GDN 混合里状态敏感、Mamba-2 混合里几乎不敏感，<strong>跨域选型时不能一概而论</strong>；③两种误差弱超可加，意味着<strong>可以分别定预算</strong>，这对"KV 走一条链路、状态走另一条"的跨域设计是好消息。</p>
+<h3 id="2-shared-kv-heads-sliding-windows-and-vocabulary-size-measured-memory-and-retrieval-trade-offs">2. Shared KV Heads, Sliding Windows, and Vocabulary Size: Measured Memory and Retrieval Trade-offs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.37273">https://arxiv.org/abs/2611.37273</a></li>
+<li><strong>时间</strong>：2026-11-27</li>
+<li><strong>方向</strong>：滑窗 · KV 头数 · 实测代价</li>
+</ul>
+<p><strong>摘要</strong>：三个广泛使用的 7B 级模型——原版 <strong>LLaMA 7B</strong>、<strong>Mistral 7B v0.1</strong>、<strong>Qwen2.5-7B</strong>——在<strong>决定小 GPU 能装下什么</strong>的三个设计选择上不同：注意力层保留多少 <strong>KV 头</strong>（32 / 8 / 4）、注意力是否限制在<strong>滑窗</strong>（Mistral 为 4,096 token）、<strong>词表</strong>多大（32,000 对 151,643）。论文在<strong>单张 16GB T4</strong> 上测量每个选择的后果。①<strong>Mistral 的 passkey 检索止于窗口</strong>：134 次试验中 key 置于距 prompt 末尾 3,600–4,600 token 处，<strong>在 4,089 token 内的 72 次全部检索成功、在 4,098 及以外的 62 次全部失败</strong>；同一权重<strong>关掉窗口</strong>后，8K prompt 下每个位置都成功，说明是<strong>掩码造成限制</strong>；16K/32K 下无窗模型完全失败，而有窗模型仍能检索近处 key；<strong>Qwen2.5 在 32K 内的 60 次试验全部成功</strong>。②<strong>每 token KV 内存为 512 / 128 / 56 KiB</strong>：LLaMA 在 32K 耗尽、<strong>Qwen2.5 用 3.5 GiB 装下 64K</strong>、Mistral 的缓存止于 512 MiB。③在 <strong>15 种语言的 1,997 个平行句</strong>上，<strong>Qwen2.5 的分词器为五种语言减少 38–58% token</strong>、其余十种减少 3–11%；<strong>结合 KV 共享，LLaMA 对同句需要 9.5–22.0 倍的缓存内存</strong>。④<strong>解码延迟随缓存尺寸增长</strong>，而在同一 runtime 里<strong>单独测"复制缓存"的成本，约等于这一增长量</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"缓存复制"的成本约等于缓存增长带来的延迟增量</strong>——这对跨域是直接警告：<strong>传输/复制一份 KV 的代价，可能和它带来的收益同量级</strong>。另外三个具体数字（512/128/56 KiB per token、滑窗的硬边界）可以直接用于跨域带宽估算：同一段文本在不同架构上<strong>差 9.5–22 倍</strong>。</p>
+<h3 id="3-native-compressed-attention-trainable-attention-with-non-uniform-kv-compression">3. Native Compressed Attention: Trainable Attention with Non-Uniform KV Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.00550">https://arxiv.org/abs/2612.00550</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：可训练压缩 · 非均匀 · 混合模型验证</li>
+</ul>
+<p><strong>摘要</strong>：随着 agent 负载要求更长上下文，<strong>KV cache 成为服务的主要瓶颈</strong>：它的内存限制了 GPU 能服务多少请求、以及多少先前 prompt 能留在缓存里复用。<strong>免训练 KV 压缩</strong>在不改变模型的情况下缩小现有模型的 KV，而 <strong>DeepSeek 的 Compressed Sparse Attention</strong> 是在<strong>用压缩注意力预训练</strong>的模型里引入的。论文提出 <strong>Native Compressed Attention（NCA）</strong>：一个<strong>可训练的注意力机制</strong>，通过<strong>短时间微调</strong>让现有模型在 <strong>prefill 与 decode 两阶段都关注 chunkwise 压缩的 KV cache</strong>。基于"<strong>少数 KV token 与少数注意力头承载了大部分重要性</strong>"的观察，NCA 采用两种<strong>非均匀压缩</strong>：<strong>跨 token</strong>，一个学习到的 scorer <strong>逐 chunk 保留重要 token 作为锚点</strong>、把其余合并成块摘要；<strong>跨注意力头</strong>，<strong>每个头按实测压缩敏感度获得各自的锚点预算</strong>。NCA 应用于三个 4B 模型：<strong>Qwen3-4B-Instruct-2507（全注意力）</strong>、<strong>Qwen3.5-4B（Gated DeltaNet 混合）</strong>、<strong>Nemotron-3-Nano-4B（Mamba2 混合）</strong>，各训练 2,000 步、<strong>只增加 0.2–1.4% 参数</strong>。在长上下文与长推理基准上平均：<strong>三个模型在 4–8× 压缩下都达到与未压缩模型相当</strong>，且在多数设置上显著优于现有 KV 压缩方法。<strong>Qwen3.5-4B、4× 压缩</strong>下，实测 prefill/decode 时序给出静态批处理下<strong>最高 3.5× 吞吐增益</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"短微调让模型适配压缩缓存"</strong> 是一条被低估的路：免训练压缩不必改模型，但<strong>允许模型适配</strong>后可以压到 4–8× 仍持平。跨域若要长期在不同节点间传压缩缓存，<strong>让模型适配压缩形式</strong>比每次在传输侧硬压更划算——代价是 0.2–1.4% 的参数和 2,000 步微调。</p>
+<hr />
+<h2 id="2">二、低比特与紧凑记忆（2 篇）</h2>
+<h3 id="4-dovetail-enabling-fp4-kv-cache-for-efficient-llm-serving-on-fp8-capable-gpus">4. Dovetail: Enabling FP4 KV Cache for Efficient LLM Serving on FP8-Capable GPUs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.04377">https://arxiv.org/abs/2612.04377</a></li>
+<li><strong>时间</strong>：2026-11-26</li>
+<li><strong>方向</strong>：FP4 存储 · FP8 计算 · 表示-内核-运行时协同</li>
+</ul>
+<p><strong>摘要</strong>：KV 量化降低服务的内存占用，但<strong>仅靠 4-bit 压缩并不保证更快执行</strong>，因为<strong>反量化开销会抵消减少内存流量带来的收益</strong>。Dovetail 是<strong>表示-内核-运行时协同设计</strong>，实现<strong>持久 FP4 KV 存储上的高效 FP8 注意力</strong>：通过<strong>保持精度的 Key 变换</strong>、<strong>硬件对齐的量化</strong>与<strong>融合注意力内核</strong>，把低比特压缩与高效矩阵执行之间的鸿沟填上。其运行时支持在<strong>统一压缩 KV cache</strong> 上做 decode 与 append 注意力。H100 上：峰值解码注意力相对 <strong>FP8 KV 的 FlashAttention-3 快 1.69×</strong>、相对<strong>最快的先前 4-bit 内核快 2.02×</strong>。7B–70B 五个模型上，服务并发与解码步吞吐分别达 <strong>FP8 KV 的 1.91× 与 1.77×</strong>，同时<strong>质量与 BF16 KV 相当</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"位宽更低的存储 + 更高精度的计算"</strong> 是当前低比特落地的主流配比（FP4 存、FP8 算）。跨域可以把"存储/传输用 FP4、计算在接收端还原到 FP8"作为默认假设——但要注意 Dovetail 强调的<strong>Key 变换必须保持精度</strong>，否则位置/检索会坏。</p>
+<h3 id="5-headmem-turning-an-llms-retrieval-heads-into-a-compact-memory-for-later-question">5. HeadMem: Turning an LLM's Retrieval Heads into a Compact Memory for Later Question</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.41395">https://arxiv.org/abs/2611.41395</a></li>
+<li><strong>时间</strong>：2026-11-30</li>
+<li><strong>方向</strong>：检索头 · 紧凑记忆 · 免训练</li>
+</ul>
+<p><strong>摘要</strong>：文档、代码库与 agent 历史常常在<strong>问题到来之前很久</strong>就被读完，之后被<strong>反复查询</strong>；这份记忆可能要服务任何后续问题。<strong>在问题之前压缩 KV cache</strong> 能让记忆变小但<strong>丢掉证据</strong>；<strong>存完整缓存</strong>能保住证据但<strong>每个文档要几 GB</strong>；<strong>稠密检索器</strong>又自带嵌入模型与索引。论文指出：<strong>LLM 内部本来就有检索器</strong>，它既让记忆小、又能找到证据——<strong>检索头（retrieval heads）</strong>，每模型检测一次，<strong>即便只读问题也能找到证据</strong>。它们是<strong>token 匹配头</strong>，<strong>掩掉它们对模型自身长上下文阅读的伤害远大于掩掉随机头</strong>。HeadMem <strong>只存这些头的压缩 key</strong>，相对 Llama-3.1-8B 的 KV cache <strong>省 290× 内存</strong>；对每个问题，<strong>这些头自己的 softmax 选出模型要重读的 token</strong>。它<strong>无需训练、无需除 LLM 外的模型、也无需每个问题都过一遍上下文</strong>。多问题 RULER 式上下文上，HeadMem <strong>单独就大幅超过四种 KV 压缩方法</strong>；因为它只<strong>提议重读哪些 token</strong>，所以能<strong>与现有记忆机制组合</strong>：在 Llama-3.1-8B 上可与 StreamingLLM 或 SnapKV 压缩的 KV 共享 token 预算，并在各长度下保住其全预算分数的 <strong>90%+</strong>；与 BM25 或稠密检索器融合后，在 128k token 上<strong>同时超过 BM25 与重排后的稠密 RAG</strong>（该模型与 Qwen2.5-7B）。它也适用于<strong>问题与证据不共享词汇</strong>的情形、长对话历史、以及<strong>超出模型上下文窗口</strong>的情况。</p>
+<p><strong>对广域的启示</strong>：<strong>"只存检索头的压缩 key"</strong> 是跨域长期记忆的一个廉价形态：290× 压缩、<strong>免训练、无需每问题重扫上下文</strong>。对跨域尤其重要的一点：它<strong>只提议重读哪些 token</strong>，因此可以<strong>与既有缓存/检索共存</strong>——跨域架构不必二选一，可以把它当作"索引层"叠在远端缓存上。</p>
+<hr />
+<h2 id="3_1">三、分页/刷新/漂移评估（3 篇）</h2>
+<h3 id="6-tesserakv-kv-paging-via-co-retrieval">6. TesseraKV: KV Paging via Co-retrieval</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.38220">https://arxiv.org/abs/2611.38220</a></li>
+<li><strong>时间</strong>：2026-11-27</li>
+<li><strong>方向</strong>：KV 分页 · 共检索 · 查询分布</li>
+</ul>
+<p><strong>摘要</strong>：agent 负载越来越多地运行在长上下文上，导致 KV cache 快速膨胀、<strong>生成期间内存带宽成为主要瓶颈</strong>。<strong>KV 分页</strong>通过保留缓存、每解码步只取所需页来缓解这一成本。KV 分页有两个关键挑战：<strong>如何把 key 组织成页</strong>、以及<strong>如何给页打分以检索</strong>。现有方法用<strong>启发式构造页</strong>、再用<strong>另一套准则给页打分</strong>。论文认为这两个决定应当<strong>从同一个目标导出</strong>：<strong>这一页里的 key 是否倾向于被一起检索到</strong>。TesseraKV 因此从<strong>共检索（co-retrieval）</strong> 同时导出页构造与页打分：<strong>当两个 key 的注意力 logits 在某个头的查询分布下倾向于一起变化时，它们应共享一页</strong>。这一共同原则给出<strong>协方差加权的几何</strong>用于划分 key，以及<strong>考虑离散度的分数</strong>用于估计每页的注意力质量。由于<strong>构造缓存时拿不到解码查询分布</strong>，他们进一步研究如何从<strong>事先可得的查询</strong>估计这一几何：<strong>prefill 查询提供了有用但依任务的信号</strong>，而<strong>把下游指令的查询纳入</strong>会<strong>显著改善与划分相关的共检索结构</strong>。跨多种 LLM（含 <strong>NoPE</strong>）、长上下文任务与 agent 负载，<strong>在匹配 KV 预算下</strong>一致优于 SOTA KV 检索方法；例如 <strong>Claw-Eval</strong> agent 任务上总体成功率 <strong>70.32</strong>，比先前 SOTA 的 <strong>42.58</strong> 高 <strong>27.74 分</strong>。论文还报告了在 <strong>RoPE 模型</strong>上的实证以及与 <strong>KV CPU offload</strong> 的集成。</p>
+<p><strong>对广域的启示</strong>：<strong>"页的划分应当与检索同源"</strong>——跨域分块传输同理：<strong>块边界决定跨域取数的命中率</strong>。如果块按"会被一起需要"来切，跨域只需取一块；否则要取多块、多付 RTT。TesseraKV 用"查询分布下的 logits 协方差"来切块，是跨域分块的可借鉴准则。</p>
+<h3 id="7-sparse-attention-with-entropy-triggered-kv-refresh">7. Sparse Attention with Entropy-Triggered KV Refresh</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.38285">https://arxiv.org/abs/2611.38285</a></li>
+<li><strong>时间</strong>：2026-11-27</li>
+<li><strong>方向</strong>：稀疏注意力 · 熵触发刷新 · 误差累积</li>
+</ul>
+<p><strong>摘要</strong>：稀疏注意力降低用全注意力训练的模型的每步解码成本，但它<strong>可能拉长生成长度并降低准确率</strong>，从而<strong>用更多 token 抵消每步节省</strong>。论文发现<strong>稀疏注意力的错误在高熵步最有害</strong>：<strong>只在这些步应用稀疏注意力</strong>，比在<strong>同样数量的随机步</strong>应用造成的精度下降大得多。他们进一步发现，在<strong>这些高熵步</strong>，大部分退化来自<strong>更早的稀疏解码中累积进 KV cache 的错误</strong>，因此<strong>即便在这些步关注整个缓存，性能仍会退化</strong>。据此提出 <strong>SparseRepairer</strong>：用<strong>稀疏 next-token 熵触发 KV 刷新</strong>——一次<strong>全注意力 pass</strong> <strong>重算并替换缓存的 KV 状态</strong>，从而给出<strong>稠密的 next-token 分布</strong>用于采样。三个推理模型、四个基准上：相对 Quest <strong>准确率最多提升 18.0 个百分点、生成长度最多减少 49.1%</strong>，并在准确率-效率权衡上<strong>优于 Quest 与 TidalDecode 的周期性刷新</strong>；优化 GPU 实现下，<strong>与稠密解码准确率持平而墙钟时间少 23.6%</strong>，在 87 道长生成 MATH-500 题上<strong>比周期刷新快 7.9%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"错误会累积进缓存，之后再怎么看全缓存也救不回来"</strong>——这是跨域最该记住的一条：<strong>跨域近似造成的污染是写进缓存的</strong>，事后拿到完整数据也无法修正。因此跨域方案必须<strong>在写入侧控制精度</strong>，而不是指望接收端"多读一点"来补。</p>
+<h3 id="8-generic-not-wrong-behavioural-drift-under-visual-kv-cache-pruning">8. Generic, Not Wrong: Behavioural Drift under Visual KV-Cache Pruning</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.37419">https://arxiv.org/abs/2611.37419</a></li>
+<li><strong>时间</strong>：2026-11-27</li>
+<li><strong>方向</strong>：行为漂移 · 剪枝评估 · 指标失效</li>
+</ul>
+<p><strong>摘要</strong>：视觉 token 主导 Video-LLM 的 KV cache，使其剪枝成为常见效率策略，而其有效性通常用"<strong>任务准确率保持</strong>"来证明。论文指出<strong>平坦的准确率曲线并不意味着行为保持</strong>：在 NExT-QA 的<strong>十二种剪枝配置</strong>中，<strong>最多 27% 的预测发生改变，而准确率只轻微移动</strong>。准确率也<strong>无法区分"均匀随机选择"与"注意力准则"</strong>，而一个<strong>成对的、无标签的、相对模型自身全缓存生成的散度度量</strong>能以清晰差距把它们分开。在 <strong>MSR-VTT 字幕</strong>任务上，被剪枝的字幕<strong>远不能辨认它描述的是哪段视频（R@1 从 33.0% 掉到 15.4%）且用词更泛化</strong>，而<strong>把全缓存字幕截断到同样长度并不能复现这种损失</strong>。他们报告的<strong>基于参考的指标没有一致退化，而是跟随字幕长度而非内容</strong>。作者建议：<strong>剪枝评估应报告"均匀随机对照"</strong>，并<strong>至少给出一个成对的、对长度鲁棒的行为度量</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>这是本季第四次"聚合指标掩盖失效"</strong>。跨域压缩/分块/近似传输<strong>必须报告随机对照 + 行为级度量</strong>，否则"准确率没掉"完全可能掩盖 <strong>27% 的预测漂移</strong>与<strong>R@1 腰斩</strong>。</p>
+<hr />
+<h2 id="2_1">四、系统（2 篇）</h2>
+<h3 id="9-splitverify-cpu-gpu-speculative-verification-for-exact-long-context-decoding">9. SplitVerify: CPU-GPU Speculative Verification for Exact Long-Context Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.39543">https://arxiv.org/abs/2611.39543</a></li>
+<li><strong>时间</strong>：2026-11-29</li>
+<li><strong>方向</strong>：CPU-GPU 分工 · 投机验证 · 精确</li>
+</ul>
+<p><strong>摘要</strong>：当长上下文的 KV cache <strong>超过 GPU 显存容量</strong>时，必须卸载到主机内存并<strong>经 PCIe 传输</strong>，这常成为性能瓶颈。投机解码把传输成本<strong>摊到多个草稿 token</strong> 上。但现有系统要么<strong>每步验证都把整个卸载缓存搬到 GPU</strong>（使 CPU 闲置，尽管 <strong>CPU 读 KV cache 比 PCIe 快 6–12 倍</strong>），要么<strong>在 CPU 上做近似注意力</strong>（损害精度）。论文观察到投机解码的<strong>验证阶段创造了高效 CPU 注意力的机会</strong>：验证一次处理 <strong>γ+1 个 token</strong>，让 <strong>CPU 能在多个 query token 间复用每个取到的 KV 块</strong>。<strong>SplitVerify</strong> 因此把<strong>每层验证注意力在主机 CPU 与 GPU 之间划分</strong>，让 CPU <strong>就地</strong>关注一部分卸载缓存。他们给出<strong>简单成本模型</strong>判断 CPU-GPU 分工何时有益、以及如何最优划分注意力计算。由于<strong>只改验证阶段</strong>，它与任何 drafter 兼容，并<strong>通过在整个 KV cache 上计算完整注意力来保住精确性</strong>。A100 与 H100、128K token 上下文下：相对其重实现的 <strong>SpecStream</strong> 最高 <strong>2.5×</strong> 解码吞吐，相对 <strong>TriForce</strong>（用其自身评测模型）最高 <strong>4.3×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"让读得快的本地设备就地算"</strong> 是跨域/跨层架构的通用原则：CPU 读卸载 KV 比 PCIe 快 6–12 倍，所以<strong>不要让数据流动到算力，而让算力靠近数据</strong>。跨域版本就是"<strong>远端能算的就在远端算</strong>"（与 ANOR 的 GPU-PNM 分工同构）。</p>
+<h3 id="10-hbfweave-coordinating-dram-and-high-bandwidth-flash-for-sparse-llm-inference">10. HBFWeave: Coordinating DRAM and High Bandwidth Flash for Sparse LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2611.39751">https://arxiv.org/abs/2611.39751</a></li>
+<li><strong>时间</strong>：2026-11-29</li>
+<li><strong>方向</strong>：DRAM+HBF · 稀疏访问 · 写干扰</li>
+</ul>
+<p><strong>摘要</strong>：长上下文稀疏注意力降低计算与读流量，但<strong>完整 KV cache 仍必须存下来</strong>。<strong>高带宽闪存（HBF）</strong> 提供了所需容量，但<strong>不规则的稀疏 KV 访问会在 Flash 页读取中浪费数据并造成平面不均衡</strong>；<strong>连续 KV 写入会在 Flash 编程期阻塞读取并加速磨损</strong>。为此提出 <strong>HBFWeave</strong>：用<strong>少量 DRAM 替代若干 Flash 裸片</strong>，<strong>缓存频繁复用的 KV 页</strong>，同时保留大部分 Flash 容量与读带宽。HBFWeave 用<strong>复用感知的准入</strong>在该缓存预算内减少 Flash 读，并用<strong>就绪平面调度</strong>让残余 miss <strong>不必等在忙平面后面</strong>；<strong>读优先的编程波</strong>与<strong>按请求分组的块</strong>进一步限制写干扰与 GC 复制。四个稀疏模型、16 种负载上，相对纯 HBF <strong>吞吐平均 2.65×</strong>、<strong>P50/P90 TPOT 加速 2.55× / 3.81×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"读写干扰"是多级/跨域存储的隐藏成本</strong>：连续写入会阻塞读取。跨域回写（远端→本地）若与正常读取共用介质，会显著伤害尾延迟——这与昨天 HBF 模拟器的"0.3% 写流使 p99 读延迟恶化 15 倍"互相印证。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>混合模型的两套记忆可以分别定预算</strong>：4-bit KV ≈ 无损（≤0.03 nats），4-bit 状态掉约 1 nat（除非误差反馈），且两种误差弱超可加。跨域应为 KV 与状态<strong>分别设传输位宽</strong>。</li>
+<li><strong>状态敏感度依架构而异</strong>：GDN 混合里状态敏感、Mamba-2 混合里 4-bit 状态几乎无损——<strong>不能一概而论</strong>。</li>
+<li><strong>"缓存复制"的成本与收益同量级</strong>：7B 级模型上，单独测缓存复制 ≈ 缓存增长带来的延迟增量。跨域传输的收益必须显著大于复制成本才成立。</li>
+<li><strong>近似污染写进缓存后不可逆</strong>：SparseRepairer 证明高熵步的退化来自更早累积进 KV 的错误，事后关注全缓存也救不回。跨域必须在写入侧控精度。</li>
+<li><strong>聚合指标第四次被打脸</strong>：视觉剪枝下<strong>最多 27% 预测改变而准确率几乎不动</strong>，R@1 从 33.0 掉到 15.4。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>存量批次</strong>（arXiv 最新公告仍为 12-03）；「混合注意力 + 非前缀复用」有强相关（#1/#3 直接在混合模型上做量化与压缩）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-06.html"><span class="dir">← 上一期</span><span class="d">12月6日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

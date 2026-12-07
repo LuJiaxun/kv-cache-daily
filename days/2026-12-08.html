@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-08</title>
+<meta name="description" content="2026-12-08 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月8日 · 周二</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-08">KV Cache 论文日报 · 2026-12-08</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合模型循环状态的分级精度 2 篇（重点方向）· MSA2 架构与回放可复现性 2 篇 · PD 边界与存内计算 2 篇 · 压缩的选择与精度解耦 2 篇 · 循环深度与蒸馏 2 篇</p>
+<p><strong>本期主线</strong>：<strong>MSA2 正式发表</strong>（arXiv:2612.07395）——这是我们昨天解析的 MFlashKV 的<strong>配套架构论文</strong>，终于把「为什么每 token 只有 256 B」讲清楚了：shared-KV MQA + 扩大 query 头与大 head 维度提升算术强度，Index Branch 只用低精度矩阵乘与 max 归约打分并用学习式 softmax 池化压键，<strong>2 层 lookahead 把索引打分与 KV 加载移出关键路径</strong>。另一条线上，<strong>StateTier 给出了一个很漂亮的观察</strong>：同一个循环状态有两种用途，<strong>运行态</strong>每 token 都被重写（舍入误差按 head 记忆长度累积），<strong>静息态</strong>只舍入一次——所以「运行用 fp32、静息用 int8」是精确的分工。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-04），重点方向有实质进展（StateTier / CED-Loop）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving</td>
+<td>循环状态分级精度</td>
+<td>arXiv:2612.07603</td>
+</tr>
+<tr>
+<td>2</td>
+<td>CED-Loop: Depth Looping for Memory-Bound Decoder Inference</td>
+<td>循环深度 + CED</td>
+<td>arXiv:2612.07005</td>
+</tr>
+<tr>
+<td>3</td>
+<td>MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale</td>
+<td>MSA2 架构</td>
+<td>arXiv:2612.07395</td>
+</tr>
+<tr>
+<td>4</td>
+<td>What a KV-Cache Trace Must Preserve for Replay</td>
+<td>trace 可复现性</td>
+<td>arXiv:2612.07778</td>
+</tr>
+<tr>
+<td>5</td>
+<td>DepthPivot: Moving the Prefill-Decode Boundary in LLM Serving</td>
+<td>PD 边界按层移动</td>
+<td>arXiv:2612.07221</td>
+</tr>
+<tr>
+<td>6</td>
+<td>RIHA: An RRAM-in-HBM Architecture for Capacity and Bandwidth Scaling</td>
+<td>RRAM 存内计算</td>
+<td>arXiv:2612.07388</td>
+</tr>
+<tr>
+<td>7</td>
+<td>How Far Can We Compress? On the Limits of KV Caching for Vision-and-Language Navigation</td>
+<td>删除与精度解耦</td>
+<td>arXiv:2612.06975</td>
+</tr>
+<tr>
+<td>8</td>
+<td>PACE: Predicting Action-Critical Evidence for KV Cache Compression in GUI Agents</td>
+<td>定位信号保护</td>
+<td>arXiv:2612.07418</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Rider: Effective Acceleration of Rollback-Capable Diffusion Language Models</td>
+<td>可回滚 KV 缓存</td>
+<td>arXiv:2612.07680</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Distillation Without Completion: Decoupling On-Policy Distillation</td>
+<td>蒸馏中的 KV 重建</td>
+<td>arXiv:2612.07748</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：混合模型循环状态的分级精度（2 篇）</h2>
+<h3 id="1-run-exact-rest-compressed-slot-efficient-recurrent-state-caching-for-hybrid-llm-serving">1. Run Exact, Rest Compressed: Slot-Efficient Recurrent State Caching for Hybrid LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07603">https://arxiv.org/abs/2612.07603</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：混合模型 · 循环状态分级精度 · 弹性内存池</li>
+</ul>
+<p><strong>摘要</strong>：混合语言模型用线性注意力或状态空间层替换了大部分注意力层，每层携带一个<strong>固定大小的循环状态</strong>。在服务中这个状态是<strong>稀缺资源</strong>：前缀缓存需要它的副本，而引擎要么<strong>为每个请求预留若干全精度状态槽</strong>（这会压住并发、而内存却闲置），要么<strong>压缩运行中的状态</strong>（这要付出最多 <strong>11 个百分点</strong>的推理精度）。论文指出这个两难源于<strong>给状态的两种不同用途分配了同一种精度</strong>：<strong>运行态（running state）每 token 都被重写</strong>，因此其舍入误差<strong>按 head 的记忆长度成比例累积</strong>；<strong>静息态（resting state）</strong>作为快照或缓存前缀被持有，<strong>只舍入一次</strong>，而他们<strong>证明递归会收缩该误差</strong>、并在<strong>沿 value 轴量化时按输出通道给出界</strong>。<strong>StateTier</strong> 因此「<strong>运行用精确、静息用压缩</strong>」：每个请求拥有<strong>唯一一个 fp32 运行状态</strong>，每个静息副本是<strong>按需分配的 int8 checkpoint</strong>，并且<strong>一个弹性内存池</strong>由运行状态、checkpoint 与 KV cache 共享。在两个架构族的生产混合模型上，StateTier <strong>保住 fp32 精度</strong>，并达到 <strong>SGLang 最佳精确配置 2.2× 的服务吞吐</strong>，<strong>无需标定数据、也无需调内存切分</strong>。</p>
+<p><strong>对广域的启示</strong>：这篇给了一个可以直接搬的原则——<strong>"运行态 vs 静息态"是两种不同的存储需求</strong>。跨域传循环状态时，传的是<strong>静息副本</strong>，它可以压到 int8 而<strong>误差被递归收缩</strong>；而接收端接手后要<strong>跑</strong>，就需要还原成 fp32。所以<strong>跨域传输用低精度、接收端解码时升精度</strong>是有理论依据的，而不是权宜之计。这与我们此前收录的 Joint KV-Cache and Recurrent-State Quantization（4-bit 状态掉 1 nat）形成互补：那篇说「状态对位宽敏感」，这篇说<strong>「敏感的是运行态，静息态不敏感」</strong>。</p>
+<h3 id="2-ced-loop-depth-looping-for-memory-bound-decoder-inference">2. CED-Loop: Depth Looping for Memory-Bound Decoder Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07005">https://arxiv.org/abs/2612.07005</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：循环深度 · CED 架构 · KV 内存与 r 无关</li>
+</ul>
+<p><strong>摘要</strong>：长上下文 agent 推理越来越依赖 <strong>PD 分离</strong>来把计算受限的 prefill 与内存受限的 decode 分开。<strong>Causal Encoder-Decoder（CED）</strong>架构通过把模型分成编码器与<strong>复用编码器全局 KV cache</strong> 的解码器，把 prefill 计算<strong>减半</strong>，但它引入了一段<strong>带宽受限的 prefill 尾部</strong>：为了很少的 token 要读<strong>完整模型权重</strong>。反过来，<strong>循环 Transformer</strong> 通过<strong>原地复用权重</strong>把参数存储压缩 r 倍而不改变逻辑 FLOPs，缩小常驻权重足迹、缓解内存搬运瓶颈。论文认为两者天然互补。<strong>CED-Loop</strong> 是一个混合架构，<strong>用解码器参数换递归迭代</strong>：把独立的解码器层<strong>合并成更少的物理块、原地执行 r 次</strong>，把不同解码器参数<strong>削减约 r 倍</strong>，同时<strong>保住逻辑深度与每 token FLOPs</strong>。为防止迭代退化成均匀重复，每一步都整合了<strong>专用归一化、残差缩放器与共享 loop embedding</strong>。更进一步，<strong>一个在编码器-解码器边界处计算的全局 KV 投影被所有块与所有迭代复用</strong>——这把 KV cache 从「稠密的、与层数成正比的状态」<strong>坍缩成单个全局 cache 加有界局部窗口</strong>，使 <strong>KV 内存与 r 无关</strong>。在显著降低 KV cache 与内存足迹的同时，训练行为与评测结果与基线持平，模型质量与收敛性无可察觉的退化。</p>
+<p><strong>对广域的启示</strong>：<strong>"一个全局 KV 投影被所有块与所有迭代复用"</strong> 是我们见过的最彻底的「减少需要存/传的状态数量」——它让 KV 内存<strong>与循环次数 r 解耦</strong>。对跨域的意义：循环深度换来的算力提升<strong>不再伴随 KV 传输量的增长</strong>，跨域带宽预算可以做长期规划。这与我们此前收录的 TALA（base + stage latent）、DLA（均值 + 对比码）是同一条路线的不同实现。</p>
+<hr />
+<h2 id="msa2-2">二、MSA2 架构与回放可复现性（2 篇）</h2>
+<h3 id="3-minimax-sparse-attention-2-hardware-efficient-long-context-modeling-at-frontier-scale">3. MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07395">https://arxiv.org/abs/2612.07395</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：MSA2 · 硬件协同 · 2 层 lookahead</li>
+</ul>
+<p><strong>摘要</strong>：稀疏注意力限制了每个 query 关注的 token 数，但<strong>降低理论 FLOPs 并不会自动转化为端到端加速</strong>。在现代 GPU 上，实际效率由<strong>矩阵单元的算术强度、特殊函数硬件吞吐，以及计算/通信/访存的编排</strong>决定。<strong>MSA2</strong> 与这些硬件约束协同设计：<strong>Main Branch</strong> 引入 <strong>shared-KV MQA</strong>（扩大 query 头数与更大的 head 维度），这<strong>提升了算术强度、摊薄 softmax 指数运算成本，并支持细粒度块选择</strong>；<strong>Index Branch</strong> 只用<strong>低精度矩阵乘与 max 归约</strong>对块打分（对多头 logits 取简单最大值），并用<strong>学习式 softmax 池化</strong>压缩其键；<strong>2 层 lookahead</strong> 让每个 indexer 从更早的隐状态取输入，从而<strong>把索引打分与 KV 加载移出关键路径，并使解码期全量 KV cache 卸载成为可能</strong>。系统侧开发了稀疏注意力、Top-k 选择与 KL loss 的高效 kernel。训练侧的上下文并行系统 <strong>MagiSparse</strong> 平衡因果负载，并把<strong>掩码感知的分层 KV 通信</strong>与计算重叠、且计算单元成本很低。MSA2 部署在 <strong>MiniMax-M4 的每一个注意力层</strong>，把<strong>每 token 每层 KV cache 相对 MiniMax-M3 降低 4 倍</strong>，并在 FP8 prefill 与 decoding 上分别达到 MSA 的 <strong>4.48× 与 8.00×</strong> 稀疏注意力 TFLOP/s。</p>
+<p><strong>对广域的启示</strong>：这篇是昨天 MFlashKV 专题的<strong>架构侧答案</strong>——「256 B/token/layer」不是拍脑袋，而是<strong>shared-KV MQA（128 query 头共享 1 个 KV 头）+ 更大 head 维度</strong>的结果，而这么做的动机是<strong>算术强度</strong>（不是省内存）。它也确认了 MFlashKV 的 2 层 lookahead 是 MSA2 的<strong>组成部分</strong>而非外挂：索引打分与 KV 加载移出关键路径是<strong>架构级能力</strong>，SSD 卸载才得以成立。对我们的启示是：<strong>KV 布局与硬件算术强度的耦合，比我们想的更深</strong>——跨域传 KV 的"每 token 字节数"往往由<strong>算力单元的效率约束</strong>决定，而非存储成本。</p>
+<h3 id="4-what-a-kv-cache-trace-must-preserve-for-replay">4. What a KV-Cache Trace Must Preserve for Replay</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07778">https://arxiv.org/abs/2612.07778</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：trace 可复现性 · 身份重建 · 模拟器校验</li>
+</ul>
+<p><strong>摘要</strong>：<strong>每个请求一个父引用加一个新建块计数</strong>，就足以重建哪些完整 prompt 前缀共享 KV-cache 身份。在固定的 touch 序列、对应初始状态与策略输入下，这一关系在<strong>标签等变转移</strong>下保持串行可重放。跨<strong>六个公开 trace</strong>，源与解码版本在 <strong>12 组 x86 PrefixSim 对比</strong>中，聚合计数与解析空洞摘要均一致，每组策略覆盖 <strong>1,113,046 个请求与 1,293,782,180 次完整块出现</strong>。在两个 20,000 请求窗口中，按<strong>时序布局</strong>比精确排序 trie 在匹配编解码下少用 <strong>24.7–26.3%</strong>（TraceB）与 <strong>10.4–10.7%</strong>（Chutes）的压缩身份字节；但在<strong>六请求合成 fixture 上用 zstd 时这个大小排序会反转</strong>。在 8,192 块的<strong>时间戳 LRU 重放</strong>中，把准入从 1 个 worker 放宽到 128 个会<strong>提高已服务块命中率、降低被提供块率</strong>（TraceA、Thinking、FreeInference）。在一项把<strong>单 token SGLang 请求</strong>与短服务模拟器对比的先导实验中，<strong>客户端提交顺序与模拟器准入顺序在 FreeInference 上不同</strong>。在留出窗口上，<strong>末页调整后的聚合误差在 0.36% 以内，而逐请求一致率为 91.13–92.33%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"可复现的缓存 trace"只需要极小的元数据</strong>（父引用 + 新建块计数）——这对跨域调度模拟是重要发现：不必记录完整 KV 布局即可重放缓存行为。但它也暴露了一个陷阱：<strong>客户端提交顺序与模拟器准入顺序不同</strong>、<strong>逐请求一致率只有 91–92%</strong>。跨域方案的仿真评估要特别小心这类"聚合对得上、逐请求对不上"的情况——这与我们反复遇到的"聚合指标掩盖请求级失效"是同一类问题。</p>
+<hr />
+<h2 id="pd-2">三、PD 边界与存内计算（2 篇）</h2>
+<h3 id="5-depthpivot-moving-the-prefill-decode-boundary-in-llm-serving">5. DepthPivot: Moving the Prefill-Decode Boundary in LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07221">https://arxiv.org/abs/2612.07221</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：PD 边界 · 按层切分 · 在线控制</li>
+</ul>
+<p><strong>摘要</strong>：PD 分离把 LLM 服务的两个阶段放在不同 GPU 池上跑，但<strong>每个请求都要等最后一层算完才交给 decode 池</strong>。于是 prompt 计算<strong>全部</strong>在 prefill GPU 上完成，在<strong>突发负载下成为排队瓶颈</strong>，而 decode GPU 却<strong>留有空闲容量</strong>。现有系统会重排请求、重定向请求、或<strong>按 token 切分</strong> prompt，但<strong>没有一个考虑按层把单个请求切到两个池上</strong>。<strong>DepthPivot</strong> 把交接边界<strong>按当前两个池的负载移动到中间某一层</strong>，让 decode GPU <strong>一边继续解码、一边跑剩下的层</strong>。具体地，一个<strong>在线控制器</strong>根据 prefill 与 decode 两池负载调整切分点，一个 <strong>decode 侧调度器</strong>根据活跃解码请求的 <strong>TPOT 余量</strong>为剩余 prompt 计算选择 chunk 大小。在 vLLM 上实现，用生产衍生与合成 trace 在两个 4-GPU 测试床、4B–24B 模型上评测：<strong>19 个设置中，全局 SLO 达成率相对最强基线中位提升 23 个百分点、最高 44 个百分点</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"交接点可以按层移动"</strong> 对跨域极其契合——跨域链路上，把 prefill 的前若干层放本地、后若干层放远端（或反之），交接点由<strong>两端的实时负载与链路状态</strong>决定。DepthPivot 的"按 TPOT 余量选 chunk"给出可复用的判据：<strong>decode 侧的延迟预算决定你能吃掉多少额外计算</strong>。</p>
+<h3 id="6-riha-an-rram-in-hbm-architecture-for-capacity-and-bandwidth-scaling">6. RIHA: An RRAM-in-HBM Architecture for Capacity and Bandwidth Scaling</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07388">https://arxiv.org/abs/2612.07388</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：RRAM 存内计算 · 容量墙与带宽墙 · 单片集成</li>
+</ul>
+<p><strong>摘要</strong>：LLM 推理服务的上下文越来越长。解码时每个新 token 都要读<strong>全部权重</strong>和<strong>所有前序 token 的 KV</strong>。随着 KV cache 增长，HBM 堆栈先<strong>装不下更多请求（容量墙）</strong>，而装得下的请求又<strong>读不够快（带宽墙）</strong>。<strong>两墙之间吞吐几乎不涨，所以新增的容量必须同时能算</strong>。现有设计要么只越过一堵墙、要么替换 GPU 或 DRAM 单元、要么在 GPU 旁加一个设备。作者观察到 <strong>每个 HBM die 的后端金属层（BEOL）只走线，而 RRAM 交叉阵列与 BEOL 兼容</strong>。因此提出 <strong>RIHA</strong>：把 RRAM <strong>单片集成在 Base die 与 DRAM die 上</strong>，<strong>不改 GPU、也不改堆栈高度</strong>。RRAM 存 KV cache 并<strong>就地计算注意力</strong>；一组阵列共享其下方的乘累加单元，因此<strong>一次读取服务一个组的全部 query 头，阵列只被读</strong>。GPU 用<strong>六条命令</strong>驱动 RRAM，运行时把它填入<strong>每次读取中使用最少的数据</strong>，包括 MoE 模型的路由专家。在带八栈 HBM3E 的 B200 上，RIHA 把<strong>每栈容量从 24 GiB 提到 50 GiB</strong>，并把 GPT-3 175B、Llama-3-70B、Qwen3-235B 的<strong>解码吞吐提到 B200 的 4.1–5.3×</strong>、每 token 能耗为其 <strong>21–42%</strong>，是 Duplex 的 <strong>2.7–3.5×</strong>。用已制造交叉点存储的参数可达 <strong>2.7–4.2×</strong>，在 Rubin + HBM4 上 <strong>2.3–4.2×</strong>；而<strong>只加容量只有 1.1–1.3×</strong>。公开请求 trace 上，<strong>一个单元五年内最多需要 1.1×10⁷ 次写入</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"只加容量只有 1.1–1.3×"</strong> 是最该记住的一句——<strong>远端/下级存储若只能存不能算，收益被带宽墙吃掉</strong>。这与我们此前收录的 ANOR（PNM 当计算层而非存储层）、Synapse（HBF 上做注意力）完全同向。对跨域的直接推论：<strong>远端节点必须能就地算一部分</strong>，否则跨域传输的收益上限就是那 1.1–1.3×。</p>
+<hr />
+<h2 id="2_1">四、压缩的选择与精度解耦（2 篇）</h2>
+<h3 id="7-how-far-can-we-compress-on-the-limits-of-kv-caching-for-vision-and-language-navigation">7. How Far Can We Compress? On the Limits of KV Caching for Vision-and-Language Navigation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.06975">https://arxiv.org/abs/2612.06975</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：删除与量化解耦 · 操作感知信号 · 导航 agent</li>
+</ul>
+<p><strong>摘要</strong>：压缩视觉语言导航（VLN）agent 的视觉 KV cache 涉及两个决定：<strong>保留哪些条目</strong>、以及<strong>用什么精度存它们</strong>。混合方法通常<strong>从同一个基于注意力的重要性排序导出这两个决定</strong>，这隐含假设「值得保留的条目也值得更高精度」。论文发现<strong>一个条目可能很难删除、却能容忍低精度存储</strong>。局部分析解释了这个错配：<strong>注意力衡量的是条目被使用的强度，但删除与量化以不同方式改变条目</strong>。在 NaVILA、NaVid、StreamVLN 的受控离线实验中，<strong>把实测排序匹配到对应操作</strong>，在相同操作数与字节数下，比复用实测删除排序<strong>降低参考动作 NLL 2%–11%</strong>；作为 oracle，这些排序比五种改造打分规则中最强者的 NLL 低 <strong>16%–38%</strong>，说明<strong>操作感知信号仍有空间</strong>。据此提出 <strong>OpKV</strong>（免训练）：<strong>注意力分数指导删除</strong>，而<strong>用模型已经产生过的 query 计算的注意力输出重建损失指导精度分配</strong>。在 R2R-CE 与 RxR-CE 上 <strong>18,372 次闭环 episode</strong> 执行中，OpKV 在名义视觉 KV 压缩约 <strong>18×</strong> 下，在三个框架上<strong>保住未压缩 agent 导航成功率的 95.67%–101.97%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"删除"与"降精度"是两个不同的操作，不该共用一个重要性排序</strong>——这条对跨域直接成立：<strong>跨域传输时"传不传"和"传几位"应当分开决策</strong>。OpKV 给出了可操作的分法：<strong>用注意力分数决定传不传，用重建损失决定传几位</strong>。这比单一重要性排序更贴合链路的成本结构。</p>
+<h3 id="8-pace-predicting-action-critical-evidence-for-kv-cache-compression-in-gui-agents">8. PACE: Predicting Action-Critical Evidence for KV Cache Compression in GUI Agents</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07418">https://arxiv.org/abs/2612.07418</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：GUI agent · 定位信号保护 · 教师监督</li>
+</ul>
+<p><strong>摘要</strong>：由视觉语言模型驱动的 GUI agent 用高分辨率截图操作移动、桌面与网页界面。产生的长多模态交互历史<strong>增加 KV cache 存储需求与解码成本</strong>，抬高动作延迟并降低预测准确率。但现有 KV 压缩方法常用 <strong>prefill 注意力与表示</strong>来选条目，这<strong>可能不反映动作生成时精确定位所需的信息</strong>；同时<strong>对所有响应 query 平均注意力会进一步稀释与坐标 query 相关的定位信号</strong>。为此提出 <strong>PACE</strong>：用<strong>冻结教师在完整 KV cache 下生成的响应</strong>作为监督，训练一个 <strong>prefill 重要性预测器</strong>，让 KV 选择能<strong>预判动作生成时需要的信息</strong>。为保住监督中的定位信号，<strong>Localization-focused Supervision（LFS）</strong>在把 Joint-KV 敏感度聚合成教师重要性分数时，<strong>给坐标 query 更高权重</strong>。五个 GUI 基准、两个骨架上，PACE 在低 prompt token 保留率下提升性能：在 <strong>3% 保留率</strong>下，UI-TARS-1.5-7B 在 ScreenSpot-Pro 上达到 <strong>38.01%</strong>，<strong>超过最强基线在 10% 保留率下的 37.19%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"对所有 query 平均注意力会稀释关键信号"</strong> 是选择策略的通用陷阱——跨域缓存选择若按平均重要性裁剪，会<strong>系统性丢掉少数关键 query 依赖的证据</strong>。PACE 的做法（<strong>用教师在完整缓存下的响应做监督，并给坐标类 query 更高权重</strong>）可以搬到跨域：<strong>用"完整上下文下的下游行为"而非"平均注意力"来定义什么值得传</strong>。</p>
+<hr />
+<h2 id="2_2">五、循环深度与蒸馏（2 篇）</h2>
+<h3 id="9-rider-effective-acceleration-of-rollback-capable-diffusion-language-models">9. Rider: Effective Acceleration of Rollback-Capable Diffusion Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07680">https://arxiv.org/abs/2612.07680</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：可回滚 DLM · KV 复用 · 置信度阈值</li>
+</ul>
+<p><strong>摘要</strong>：可回滚的扩散语言模型（DLM）能撤回并纠正错误 token。但<strong>回滚单个 token 可能改变其他位置的隐状态</strong>，这使现有 KV cache <strong>难以直接复用</strong>。局部纠正因此需要<strong>全序列重算</strong>，大幅抬高推理成本。论文提出 <strong>Rider</strong>：识别在<strong>连续重算中预测一致</strong>的位置，缓存并复用它们的 KV 状态与输出；为让这些被缓存的位置<strong>仍可被修订</strong>，Rider <strong>周期性重算它们</strong>，并在 token 变化或回滚后<strong>恢复局部计算</strong>。因为<strong>微小的置信度波动会触发频繁而无效的回滚</strong>，他们只回滚<strong>最大预测概率下降超过阈值</strong>的候选。多个模型与基准上：相对原生解码<strong>最高 7.50× 加速、解码步数少 73.31%</strong>，任务分比 SOTA 基线高最多 <strong>14.23 个百分点</strong>；长 prompt 下加速达 <strong>7.72×</strong>，更严格的后期过滤再砍掉 <strong>39.1%</strong> 的剩余步数。</p>
+<p><strong>对广域的启示</strong>：<strong>"回滚会污染其他位置的缓存"</strong>——这与我们此前收录的 Aborted but Not Forgotten（逻辑回滚 ≠ 缓存回滚）是同一类问题在 DLM 上的表现。Rider 的解法是<strong>只缓存"连续重算中预测一致"的位置</strong>——一个可搬的判据：<strong>跨域缓存只保留"稳定"的部分，不稳定的标记为需重算</strong>。</p>
+<h3 id="10-distillation-without-completion-decoupling-on-policy-distillation-from-full-vocabularies-and-full-rollouts">10. Distillation Without Completion: Decoupling On-Policy Distillation from Full Vocabularies and Full Rollouts</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.07748">https://arxiv.org/abs/2612.07748</a></li>
+<li><strong>时间</strong>：2026-12-04</li>
+<li><strong>方向</strong>：在线策略蒸馏 · KV 重建避免 · 滞后同步</li>
+</ul>
+<p><strong>摘要</strong>：在线策略蒸馏（OPD）让学生模型在自己的 rollout 上受教师监督训练，缓解训练-推理错配。标准 OPD <strong>在每个 token 上算全词表 KL</strong>，并且继承了 RL 的 episode 循环——<strong>要等所有 rollout 完成才更新</strong>。但这两个约束都不是 OPD 固有的：<strong>少量采样候选就足以做教师监督</strong>，而<strong>因果的教师反馈只依赖当前前缀</strong>，因此无需等完成即可更新。<strong>DWC</strong> 把 OPD 更新<strong>从全词表与全 rollout 中解耦</strong>：词表侧，在<strong>学生采样的候选子集</strong>上算受限前向 KL，<strong>消除师生两侧的稠密输出投影</strong>；rollout 侧，<strong>提前提交定长窗口</strong>、用<strong>随机边界停止裁掉长尾</strong>，并<strong>复用重算过的前缀</strong>获取便宜的额外监督。跨多更新窗口，<strong>带同步边界终止的滞后同步</strong>避免<strong>跨版本 KV cache 重建</strong>。单张 H100 上，DWC 把监督 token 吞吐提到 Full OPD 的 <strong>+29.1%</strong>（3,634 vs 2,814 obs/GPU-s），数学推理蒸馏快 <strong>1.61×</strong>（3.32 vs 5.36 h），六基准宏平均准确率从 <strong>53.41% 升到 55.02%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"跨版本 KV cache 重建"是分布式训练的隐性成本</strong>——与我们此前收录的 LiveLoRA（跨 adapter 版本的精确 KV 迁移）是同一问题。DWC 的解法是<strong>让同步边界与终止对齐</strong>，从而避开重建。对跨域训练/推理混合部署的启示：<strong>版本切换的边界设计比版本切换本身更重要</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>MSA2 把「256 B/token」的动机讲清了</strong>：不是为省内存，而是<strong>算术强度</strong>——shared-KV MQA + 更大 head 维度让矩阵单元吃得饱，softmax 指数成本被摊薄。KV 布局与硬件效率的耦合比想象的深。</li>
+<li><strong>"运行态 / 静息态"是循环状态的一等区分</strong>：StateTier 证明运行态每 token 重写（误差按记忆长度累积）、静息态只舍入一次（误差被递归收缩）——所以<strong>跨域传静息副本可以压到 int8，接收端跑的时候升回 fp32</strong>。</li>
+<li><strong>"只加容量只有 1.1–1.3×"</strong>（RIHA）再次确认：<strong>远端/下级存储必须能算</strong>，否则带宽墙吃掉收益。</li>
+<li><strong>"删除"与"降精度"不该共用一个重要性排序</strong>（OpKV）：跨域传输时<strong>传不传</strong>与<strong>传几位</strong>应分开决策。</li>
+<li><strong>按层移动交接点</strong>（DepthPivot）让 SLO 达成率中位提升 23 个百分点——对跨域 PD 分离是可搬的控制维度。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-04）；重点方向有实质进展（StateTier / CED-Loop）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-07.html"><span class="dir">← 上一期</span><span class="d">12月7日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

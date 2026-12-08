@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-09</title>
+<meta name="description" content="2026-12-09 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月9日 · 周三</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-09">KV Cache 论文日报 · 2026-12-09</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合模型的跨模型前缀缓存 2 篇（重点方向）· 跨族 KV 通信与成本模型 2 篇 · 驱逐与压缩 4 篇 · 调度与循环投机 2 篇</p>
+<p><strong>本期主线</strong>：<strong>CrossReplay 正面回答了我们追了大半年的问题</strong>——混合模型的跨模型前缀缓存。它指出既有迁移方法<strong>要求在中间前缀边界上有可用的循环状态</strong>，而这往往不存在；CrossReplay 的做法是<strong>在匹配的前缀边界上按需重建循环缓存、不存 checkpoint</strong>，并且<strong>联合设计"传什么"和"在哪里重建"</strong>两条路径。这是目前离「混合注意力 + 非前缀复用」最近的一篇。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-05 至 12-07）。另外：<strong>MFlashKV 已正式上 arXiv（2612.09588）</strong>，此前我们按 GitHub 收录的专题已同步更新。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>CrossReplay: Prefix Caching Across Hybrid Language Models</td>
+<td>混合模型跨模型前缀缓存</td>
+<td>arXiv:2612.10955</td>
+</tr>
+<tr>
+<td>2</td>
+<td>GALA: Global Amortized Latent Attention for KV Cache Compression</td>
+<td>循环模型全局摊销 latent</td>
+<td>arXiv:2612.10105</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Universal Neuralese: Cross-Family KV-Cache Communication for Multi-Agent LLM Swarms</td>
+<td>跨族 KV 通信</td>
+<td>arXiv:2612.08683</td>
+</tr>
+<tr>
+<td>4</td>
+<td>AI Token Economics: A Cross-Layer Cost Model for LLM Inference</td>
+<td>跨层成本模型</td>
+<td>arXiv:2612.10291</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Residency Is Not Enough: Where Agent Prompts Lose the Prefix Cache</td>
+<td>重写 vs 驱逐</td>
+<td>arXiv:2612.11419</td>
+</tr>
+<tr>
+<td>6</td>
+<td>SALT: Fail-Fast Session Admission for Prefix-Cached LLM Serving under Overload</td>
+<td>会话级准入</td>
+<td>arXiv:2612.11196</td>
+</tr>
+<tr>
+<td>7</td>
+<td>MEMENTO: Query-Agnostic KV Cache Compression in Multi-Turn Inference</td>
+<td>可访问性驱逐</td>
+<td>arXiv:2612.10360</td>
+</tr>
+<tr>
+<td>8</td>
+<td>What Learned KV-Cache Compensation Actually Repairs</td>
+<td>补偿到底修了什么</td>
+<td>arXiv:2612.11620</td>
+</tr>
+<tr>
+<td>9</td>
+<td>QUILL: Query-Induced Readout Leverage for Long-Context Cache Eviction</td>
+<td>读出杠杆分数</td>
+<td>arXiv:2612.08713</td>
+</tr>
+<tr>
+<td>10</td>
+<td>LoopMax: Aggressive Speculative Decoding for Looped Transformers</td>
+<td>循环模型投机解码</td>
+<td>arXiv:2612.11533</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：混合模型的跨模型前缀缓存（2 篇）</h2>
+<h3 id="1-crossreplay-prefix-caching-across-hybrid-language-models">1. CrossReplay: Prefix Caching Across Hybrid Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10955">https://arxiv.org/abs/2612.10955</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：混合模型 · 跨模型前缀缓存 · 状态按需重建</li>
+</ul>
+<p><strong>摘要</strong>：在多 agent 工作流中，跨模型通信时<strong>传递内部状态</strong>可以让接收模型免于对发送方已处理过的上下文重做 prefill。但对<strong>混合模型</strong>，现有迁移方法<strong>要求在中间前缀边界上有可用的循环状态</strong>，而这往往不存在。<strong>CrossReplay</strong> 声称是<strong>首个</strong>面向混合模型的跨模型前缀缓存框架，它在<strong>匹配的前缀边界上按需重建循环缓存、不存 checkpoint</strong>。它利用模型在<strong>计算成本与任务精度上的异质性</strong>，<strong>联合设计"传什么"与"在哪里重建"</strong>两条路径：<strong>Source Replay</strong> 在源模型上<strong>重放稀疏隐状态锚点</strong>，然后传输并映射得到的循环缓存状态；<strong>Target Replay</strong> 传输选中的锚点、把它们映射进目标模型的隐空间、再在目标上重放。Qwen3.5 4B↔9B 上跨七个长上下文任务：两条路径相对<strong>目标全量 prefill</strong> 的效用中位数为 <strong>4B→9B 98.8–99.8%</strong>、<strong>9B→4B 94.5%</strong>。在<strong>源缓存可用</strong>时，重建合成的 64K-token 前缀，缓存就绪延迟相对目标 prefill 分别加速 <strong>91–98×</strong> 与 <strong>68–73×</strong>。</p>
+<p><strong>对广域的启示</strong>：这是本方向目前最直接的一篇。三个问题都能回答：①<strong>能传</strong>——传的是<strong>稀疏隐状态锚点</strong>（不是完整状态，也不是 checkpoint）；②<strong>传多少</strong>——锚点经挑选，不是全量；③<strong>传过去不能直接用</strong>——接收端必须<strong>重放</strong>才能重建循环缓存（Source Replay 在源侧重放、Target Replay 在目标侧重放）。<strong>"不存 checkpoint、按需重建"</strong> 与我们此前收录的 Tail-Replay / SuffixReplay / FrontierReplay 是同一哲学，但<strong>跨到了不同模型之间</strong>。注意 9B→4B 的效用（94.5%）明显低于 4B→9B——<strong>大模型的知识迁到小模型更难</strong>。</p>
+<h3 id="2-gala-global-amortized-latent-attention-for-kv-cache-compression">2. GALA: Global Amortized Latent Attention for KV Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10105">https://arxiv.org/abs/2612.10105</a></li>
+<li><strong>时间</strong>：2026-12-06</li>
+<li><strong>方向</strong>：循环模型 · 全局摊销 latent · FP8 残差</li>
+</ul>
+<p><strong>摘要</strong>：KV cache 内存主导长上下文推理，而<strong>循环模型因在多次递归 pass 中各缓存一份状态而放大了这一成本</strong>。<strong>逐层独立压缩忽略了跨 visit 的冗余</strong>，在紧预算下急剧退化。<strong>GALA</strong> 在<strong>第一次全注意力 visit 编码一个共享全局 base</strong>，并配上<strong>跨所有 visit 的紧凑、FP8 量化条件化的 stage 残差</strong>。在一个 <strong>26.40B 循环 MoE 骨干</strong>上（<strong>176 个量化专家张量全部冻结</strong>），GALA 只增加 <strong>0.060% 瓶颈参数</strong>（总训练参数 0.091%）就把全注意力 FP8 KV 载荷<strong>压缩 8.0× 到 2.25 KiB/token</strong>，且<strong>零重量化</strong>。在匹配的 390M-token 先导实验中，GALA 在<strong>KV 少 25%</strong> 的情况下比 6.0× 的 loop-local 变体高 <strong>+0.81 个百分点</strong>；经规模化蒸馏与 KL 锚定后训练后<strong>保住六基准 99.1% 准确率</strong>（−0.71 pp），恢复 <strong>84.38%</strong> 的匹配 BFCL v3 工具调用，并在额外适配 <strong>0.027%</strong> 未量化 BF16 MoE 门时<strong>追平未压缩生成</strong>（GSM8K 80.0%、SecQA-Gen 98.0%）。</p>
+<p><strong>对广域的启示</strong>：<strong>"第一次 visit 编码全局 base + 各 visit 存 FP8 残差"</strong> 给出了循环模型 KV 跨域传输的具体形态：<strong>base 只传一次（跨所有 visit 共享），各 visit 只传小残差</strong>。2.25 KiB/token 是个可以规划的数字。这与此前 TALA（base + stage latent）、DLA（均值 + 对比码）、CED-Loop（全局 KV 投影复用）是同一路线的第四种实现——<strong>四篇论文独立收敛到"共享基座 + 小增量"</strong>。</p>
+<hr />
+<h2 id="kv-2">二、跨族 KV 通信与成本模型（2 篇）</h2>
+<h3 id="3-universal-neuralese-cross-family-kv-cache-communication-for-multi-agent-llm-swarms">3. Universal Neuralese: Cross-Family KV-Cache Communication for Multi-Agent LLM Swarms</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.08683">https://arxiv.org/abs/2612.08683</a></li>
+<li><strong>时间</strong>：2026-12-05</li>
+<li><strong>方向</strong>：跨族 KV 通信 · Procrustes 旋转 · 诚实边界</li>
+</ul>
+<p><strong>摘要</strong>：多 agent LLM 系统中 worker 通常用英语与协调者通信，然后需要<strong>逐 token 解码</strong>。直接传内部状态避免了解码，但<strong>不同族的模型之间能传多少信息并不清楚</strong>。论文证明：<strong>三个族的冻结模型可以通过第四个模型的 KV cache 向它发消息、完全不产生任何输出词</strong>，在 8 路代码路由任务上<strong>准确率与英文摘要相差不到一个百分点</strong>。做法是<strong>为单个发送方训练一个翻译器</strong>，再用<strong>逐层的闭式正交 Procrustes 旋转</strong>加入更多发送方、<strong>完全不需要基于梯度的训练</strong>。他们发现<strong>KV 交接比生成英文摘要快 16.6–19.4 倍</strong>（在匹配的协调者协议下）。但<strong>纯 KV 集群在更难的问题版本上（剥离全部标识符）不如英文</strong>。他们提出的 <strong>Words-Before-KV（WBK）</strong>——在缩放后的 KV cache 之前<strong>先发 16 个从输入复制的词</strong>——在这个更难任务上<strong>显著超过英文（85.60% vs 77.04%）</strong>，而延迟低 <strong>15.9 倍</strong>；WBK 也<strong>在一个完全未触碰的 717 题复现集上超过"只复制 16 个词不用 KV"</strong>。但<strong>在 Wikipedia 检索、代码生成与数学应用题上，KV cache 相对"只复制 16 个词"没有统计显著提升</strong>。作者的结论很克制：<strong>至少在 1B–1.7B 规模，跨族 KV 传输对路由相当好、在剥离标识符的代码任务上能给复制词带来增益，但丢失的细节太多，不足以支撑有效的检索与综合</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"先传 16 个词、再传 KV"</strong> 这个混合方案在最难任务上反而最好——这与我们此前收录的 LatentCommBench（没有任何潜在通信方法超过文本基线）形成有意思的对照：<strong>纯 KV 传细节不够，但 KV + 少量文本锚点很强</strong>。对跨域的直接建议是：<strong>别把"传 KV"当成"传文本"的替代，两者应组合</strong>。另外"逐层闭式 Procrustes 旋转即可加入新发送方、无需梯度训练"是极低成本的跨模型适配方式。</p>
+<h3 id="4-ai-token-economics-a-cross-layer-cost-model-for-llm-inference">4. AI Token Economics: A Cross-Layer Cost Model for LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10291">https://arxiv.org/abs/2612.10291</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：跨层成本模型 · 光互连/CXL/PNM · 绑定项</li>
+</ul>
+<p><strong>摘要</strong>：AI 服务基础设施的投资由两个结果论证：生成式 AI 带来的经济生产力，以及基础设施自身的回报。两者都取决于 <strong>token 价格</strong>，它长期必须至少覆盖生产成本。论文为 LLM 推理<strong>建模这个成本</strong>：一个<strong>跨层解析模型</strong>把架构、系统与硬件三层表达在<strong>同一组步时、吞吐与成本方程</strong>中，并从<strong>摊销资本、运营支出与利用率</strong>导出每 token 成本。用 DeepSeek 公开数据构建，它在 <strong>约 7% 以内</strong>复现了 DeepSeek-V3/R1 生产部署的<strong>每 GPU 吞吐与每 token 成本</strong>。对照另外十篇论文的十四个结果，它<strong>很好地复现了 KV 量化、MLA 吞吐与 CXL 延迟结果</strong>，而在<strong>增益依赖论文自身基线的地方偏差更大</strong>。在这个 GPU 基线上，他们加入<strong>光处理单元（OPU）</strong>、<strong>CXL 内存池</strong>与<strong>近存处理（PNM）</strong>，并扫描其设计参数与成本输入。三个发现：①<strong>每 token 成本是资本密集的，主要通过更充分地使用已安装容量来下降</strong>——利用率、GPU 价格与服务年限与多数硬件杠杆同等重要，而<strong>最大的节省来自并发、前缀缓存与按需配置 prefill</strong>；②<strong>每个扩展只在缓解"绑定项"时才划算</strong>，而绑定项由负载的上下文长度与并发决定：<strong>OPU 缓解 prefill 计算、CXL 内存池缓解前缀缓存容量、PNM 缓解"decode 从池中读选定 KV 页"时的 decode 带宽</strong>；③<strong>每项节省只保持到某个器件阈值</strong>：OPU 的电路效率、内存池的内存价格、PNM 处理器可得的内存带宽。</p>
+<p><strong>对广域的启示</strong>：这是本季最"该先看"的一篇——<strong>"每个扩展只在缓解绑定项时才划算，而绑定项由上下文长度与并发决定"</strong>。对跨域的用法是：<strong>先确定你的绑定项是 prefill 计算、前缀缓存容量、还是 decode 带宽</strong>，再决定上光互连、CXL 池还是近存计算。第二点也解释了为什么"只加容量只有 1.1–1.3×"（RIHA）——<strong>容量不是绑定项时，加容量没用</strong>。</p>
+<hr />
+<h2 id="4">三、驱逐与压缩（4 篇）</h2>
+<h3 id="5-residency-is-not-enough-where-agent-prompts-lose-the-prefix-cache">5. Residency Is Not Enough: Where Agent Prompts Lose the Prefix Cache</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11419">https://arxiv.org/abs/2612.11419</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：重写 vs 驱逐 · 历史稳定器 · 驻留调度</li>
+</ul>
+<p><strong>摘要</strong>：服务引擎为每个 prompt 存一份 KV cache，并<strong>复用早期 prompt 的缓存直到第一个不同的 token</strong>。agent 通过两种方式失去这种复用：<strong>改写它早先发过的文本</strong>，或<strong>引擎在内存满时移除旧缓存条目</strong>——论文称之为<strong>重写（rewrites）</strong>与<strong>驱逐（eviction）</strong>。他们在 <strong>llm-d 基准回放的生产 Claude Code trace</strong> 与其他公开 agent trace 上测量了两种损失，并在源码层面调查了 <strong>19 个 agent harness 的默认上下文管理</strong>。<strong>生产流量几乎是纯追加的</strong>：每个新 prompt 通常是前一个 prompt 加上新文本，剩余损失来自特定的 agent 行为。<strong>重写与驱逐对缓存大小的响应完全不同</strong>：<strong>重写即使在缓存无限时也会破坏复用</strong>；而当缓存不超过单节点内存时，<strong>多数 miss 是驱逐</strong>。服务层可以挽回很大一部分两种损失：<strong>history stabilizer</strong> 在不改 agent 的前提下<strong>批量化 agent 的历史重写</strong>，单独使用就在 <strong>100 个在线 SWE-bench 任务上把每次调用的 prefill 削减 40%，任务成功率无可测变化</strong>；<strong>residency scheduler</strong> 让 agent 的 KV cache <strong>跨工具调用常驻内存</strong>。两者同时运行时，stabilizer 又移除了 scheduler 仍留下的 <strong>38%</strong> prefill（真实 agent 会话回放）。他们把 history stabilizer 与一个针对不同拼写工具 schema 的 rewriter 都做成了 <strong>llm-d router 的插件</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"重写 vs 驱逐"是两种本质不同的失效</strong>——重写在缓存无限时也会发生，而驱逐只在缓存有限时发生。跨域场景两者都会更严重：<strong>跨域传输本身相当于一次"驱逐"</strong>（远端状态不在本地），而<strong>跨节点对同一份上下文的不同编辑版本就是"重写"</strong>。history stabilizer 的思路（<strong>不改 agent，只在服务层把历史重写批量化</strong>）是跨域可以照搬的：<strong>稳定化前缀，让跨域复用率上去</strong>。</p>
+<h3 id="6-salt-fail-fast-session-admission-for-prefix-cached-llm-serving-under-overload">6. SALT: Fail-Fast Session Admission for Prefix-Cached LLM Serving under Overload</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11196">https://arxiv.org/abs/2612.11196</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：会话级准入 · 亚稳态 · 生命表</li>
+</ul>
+<p><strong>摘要</strong>：超算中心与 GPU 集群现在为数千用户运行 LLM 推理服务，agent 应用发送<strong>长、多轮会话</strong>。前缀缓存让这些会话变便宜，但<strong>迫使节点的 GPU 内存同时持有正在运行的请求与加速它们的缓存</strong>。这种耦合让服务节点<strong>亚稳态</strong>：一次短暂过载就能让 vLLM 崩溃，在负载消退很久之后<strong>缓存命中与 goodput 仍停在零</strong>。限制活跃会话数可以防止崩溃，但现有会话级控制器会<strong>把无法准入的会话停放（park）</strong>。论文在排队模型中证明：<strong>停放把瞬时过载变成持久积压</strong>，而<strong>在会话首个请求时就拒绝多余会话</strong>能把后果限制在已准入的会话上。<strong>SALT</strong> 是面向未修改 vLLM 的会话级准入控制，<strong>每个会话只在其首个请求时决定一次</strong>，且<strong>绝不拒绝已准入会话的后续轮次</strong>。SALT <strong>无需调参</strong>地确定会话窗口：用<strong>在线学习的生命表</strong>按会话<strong>生命周期平均 KV 足迹</strong>预算，再加<strong>高斯余量</strong>。在 <strong>23 次过载运行</strong>中，<strong>SALT 从不崩溃</strong>，而 vLLM 默认调度器在 <strong>22 次中崩溃</strong>；过载后 goodput 比 vLLM 默认调度器高 <strong>6.7×</strong>、比 Mooncake 式请求拒绝高 <strong>33%</strong>；相比 CONCUR 与 Basin 的停放，它在首 token 延迟目标内<strong>多启动 2.5–3.4× 的会话</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"前缀缓存 + 运行请求共享内存"导致亚稳态</strong>——跨域场景下这个耦合更强（远端缓存占用远端内存、本地请求占用本地内存）。SALT 的原则很干净：<strong>在会话首请求时做一次准入决策，之后绝不拒绝已准入会话</strong>。跨域版本就是：<strong>会话首次跨域时决定它能不能拿到远端缓存配额，一旦给了就不再收回</strong>。</p>
+<h3 id="7-memento-query-agnostic-kv-cache-compression-in-multi-turn-inference">7. MEMENTO: Query-Agnostic KV Cache Compression in Multi-Turn Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10360">https://arxiv.org/abs/2612.10360</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：可访问性驱逐 · 批量重读 · 多轮 agent</li>
+</ul>
+<p><strong>摘要</strong>：在多轮 agent 推理中，某一轮需要的信息可能位于<strong>在用户请求与工具交互中无界增长的上下文的任何位置</strong>，而有限预算迫使 KV cache（模型的记忆）<strong>只保留当下看起来最重要的条目</strong>、在<strong>还不知道后续轮次是否需要</strong>时就驱逐其余。论文主张这样的记忆只有<strong>既可用又可被注意力访问</strong>才有用：<strong>值得保留的条目不是"现在看起来重要"的，而是"未来查询会关注"的</strong>。但现有驱逐策略按<strong>静态启发式或当前查询注意力</strong>打分，于是一个<strong>只尖峰一次的 token 可能比后续查询反复关注的 token 活得更久</strong>——而且<strong>它自己却保持不可访问</strong>。<strong>MEMENTO</strong> 是免训练驱逐方法，通过<strong>让模型重读自己的记忆上下文</strong>来直接测量<strong>可访问性</strong>；由于解码是内存受限的，MEMENTO 把重读<strong>批进解码前向</strong>，每步成本仅 <strong>1+ε 次前向</strong>。几何分析显示 MEMENTO 保留的 token 能被<strong>更多未来查询访问</strong>，因此在相同预算下<strong>期望注意力输出误差更低</strong>。在 BrowseComp-Plus、τ²-bench、SWE-bench Verified 与两个 30B 级推理模型上，MEMENTO 优于驱逐基线；配合 Muse-Glimmer-30B 时，<strong>仅用全注意力 KV cache 的 12% 就几乎追平全缓存准确率</strong>（BrowseComp-Plus 与 SWE-bench Verified）。</p>
+<p><strong>对广域的启示</strong>：<strong>"记忆必须可被访问"</strong> 这个判据对跨域尤其锋利——<strong>传过去但被本地注意力忽略的 KV 等于没传</strong>。MEMENTO 的"批量重读测可访问性"可以搬到跨域：<strong>定期让模型重读远端缓存片段，测出哪些真的会被访问，据此决定跨域保留配额</strong>。12% 预算追平全缓存也说明<strong>多轮 agent 的有效 KV 需求远小于总量</strong>。</p>
+<h3 id="8-what-learned-kv-cache-compensation-actually-repairs">8. What Learned KV-Cache Compensation Actually Repairs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11620">https://arxiv.org/abs/2612.11620</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：补偿机理 · 联合标定 · 系统性偏移</li>
+</ul>
+<p><strong>摘要</strong>：压缩预训练 Transformer 的 KV cache 的方法会<strong>保留部分过去 token、丢弃其余</strong>，许多还会为被丢弃的 token 加一个<strong>紧凑补偿</strong>（如它们的均值 key 与 value）。<strong>免训练补偿帮助很小</strong>，而作者设计的学习式补偿<strong>只有在所有被压缩层针对完整模型的预测一起联合标定时才有效</strong>；<strong>逐层拟合则毫无收益</strong>。他们问：这种标定到底修了什么？他们的 <strong>CalKV</strong> 用两个小网络纠正被丢弃 token 的均值 key 与 value。<strong>给它另一份文档的统计量而非它自己的，它仍保住 82–92% 的增益</strong>；而<strong>一个同样大小、看不到任何统计量的 adapter 在两个测试模型上都能追平它</strong>。因此<strong>联合标定修复的主要是一个不依赖被丢弃内容的系统性偏移</strong>——这也解释了<strong>为什么一个存储量多 65 倍的循环状态并不更好</strong>；文档自身的统计量只贡献<strong>小而显著</strong>的一部分，在 Qwen3-8B 上比 Qwen3-0.6B 上更大，在 Qwen3-14B 上并不更大。这种修复<strong>便宜且适用面广</strong>：在 Qwen3-8B 上无需重调，CalKV 在 RazorAttention 25% 缓存下把<strong>依赖长上下文的 token 的损失降低 0.26 nats</strong>（在预先登记的新留出集上复现，32K token 时达 0.32 nats），在 RULER 上给 RazorAttention 与 CAKE 加 <strong>1.2–1.8 分</strong>，改善他们测过的最强选择器 KVzip，并<strong>迁移到 Llama-3.1-8B 与 Llama-3.2-1B</strong>。</p>
+<p><strong>对广域的启示</strong>：一个很反直觉的结论：<strong>"存 65 倍的循环状态并不更好"</strong>——因为缺的主要是<strong>系统性偏移</strong>，而不是内容细节。对跨域的含义是：<strong>如果传输缺失的是"全局偏移"而非"具体内容"，那么传一个小的校正量比传更多状态更有效</strong>。这为"跨域只传校正参数 + 少量锚点"提供了依据。另一条同样重要：<strong>逐层独立标定毫无收益，必须联合标定</strong>——跨域若要在各节点分别标定压缩补偿，注定失败。</p>
+<h3 id="9-quill-query-induced-readout-leverage-for-long-context-cache-eviction">9. QUILL: Query-Induced Readout Leverage for Long-Context Cache Eviction</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.08713">https://arxiv.org/abs/2612.08713</a></li>
+<li><strong>时间</strong>：2026-12-05</li>
+<li><strong>方向</strong>：读出杠杆 · 岭杠杆分数 · 随机特征近似</li>
+</ul>
+<p><strong>摘要</strong>：KV 驱逐通过只保留固定预算的缓存对来约束长上下文推理的内存与解码延迟。现有免训练方法保留<strong>在单一通道上非典型</strong>的对——要么 key、要么 value。但作者发现<strong>非典型性承载重要性的通道并不固定</strong>：它<strong>随模型而变</strong>，有的 key 主导、有的 value 主导。<strong>一个缓存对的贡献既不是任一通道单独决定的，而是它提供给关注它的 query 的"读出"</strong>，这<strong>耦合了两个通道</strong>。<strong>QUILL</strong> 是一个免训练分数，<strong>在这个读出上测量每个对的非典型性</strong>。在温和假设下，该非典型性有<strong>闭式解，形式为岭杠杆分数（ridge leverage score）</strong>，通过<strong>查询协方差把 value 与 key 耦合</strong>起来。一个<strong>随机特征近似</strong>进一步把分数成本从<strong>立方降到线性</strong>（固定特征维度下），并对被选中的对给出<strong>最坏情况保证</strong>。大量实验表明 QUILL 在紧缓存预算下<strong>在 prefill 密集与 decode 密集任务上都超过 SOTA 驱逐基线</strong>，且是<strong>唯一在跨模型时保持稳健的方法</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"重要性在哪个通道上"依模型而变</strong>——跨域方案若沿用固定的 key 或 value 判据，换模型就会失效。QUILL 的<strong>岭杠杆分数（key 与 value 通过查询协方差耦合）</strong>给出了一个模型无关的判据，且<strong>线性成本</strong>适合在线使用。跨域可以用它决定<strong>哪些 KV 对值得跨网传</strong>。</p>
+<hr />
+<h2 id="2_1">四、调度与循环投机（2 篇）</h2>
+<h3 id="10-loopmax-aggressive-speculative-decoding-for-looped-transformers">10. LoopMax: Aggressive Speculative Decoding for Looped Transformers</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11533">https://arxiv.org/abs/2612.11533</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：循环模型 · 投机解码 · 复用最终轮 KV</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 通过在递归深度上重复施加共享的 Transformer 块栈，用紧凑参数量取得强性能。但这种递归带来比同参数量标准 Transformer <strong>更高的解码延迟</strong>。投机解码可以用快速草稿模型缓解，而其输出由目标 LLM 并行验证，但<strong>草稿预测与全深度目标之间的错配会缩短被接受的前缀、限制加速</strong>。<strong>LoopMax</strong> 是专为循环 Transformer 设计的投机解码框架。核心想法是<strong>复用目标模型的预训练权重与最终轮（final-loop）前缀 KV cache，在浅深度上并行起草多个 token</strong>。他们还引入了<strong>跨递归深度的投机验证</strong>，允许草稿器为<strong>单次全深度验证</strong>提出若干块，从而<strong>大幅提高平均接受长度</strong>。三个循环 Transformer、七个基准上：LoopMax 平均加速自回归解码 <strong>9.9×</strong>，达到 DFlash 的 <strong>1.9×</strong>、LoopSpec 的 <strong>2.8×</strong>；<strong>平均接受长度超过 16 个 token</strong>，是 DFlash 与 LoopSpec 的 <strong>2.8× 与 3.5×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"复用最终轮前缀 KV cache"</strong>——这与我们此前收录的 Recency Is the Wrong Axis（只留最深平面会崩）形成有意思的对照：<strong>在投机解码场景下，用最终轮 KV 当草稿是安全的</strong>，因为它只用于起草、<strong>输出由全深度验证把关</strong>。这提示一条跨域用法：<strong>低精度/不完整的远端缓存可以用来"起草"，只要最终结果由完整计算验证</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>CrossReplay 是本方向目前最直接的一篇</strong>：混合模型的跨模型前缀缓存，<strong>不存 checkpoint、在匹配边界按需重建循环缓存</strong>，并<strong>联合设计"传什么"与"在哪里重建"</strong>（Source Replay / Target Replay 两条路径）。4B→9B 效用 98.8–99.8%，9B→4B 降到 94.5%——<strong>大模型知识迁到小模型更难</strong>。</li>
+<li><strong>"共享基座 + 小增量"第四种实现</strong>：GALA 在第一次 visit 编码全局 base、各 visit 存 FP8 残差，把循环 MoE 的全注意力 KV 压 <strong>8.0× 到 2.25 KiB/token</strong>，只加 0.060% 参数、零重量化。TALA / DLA / CED-Loop / GALA 四篇独立收敛到同一结构。</li>
+<li><strong>"存 65 倍的循环状态并不更好"</strong>（CalKV）：缺的主要是<strong>不依赖被丢弃内容的系统性偏移</strong>。这支持"跨域只传校正量 + 少量锚点"而非"传更多状态"。且<strong>必须联合标定，逐层标定毫无收益</strong>。</li>
+<li><strong>纯 KV 传细节不够，但 KV + 16 个词很强</strong>（Universal Neuralese）：在剥离标识符的代码任务上 WBK（先发 16 个复制词再发 KV）达 85.60% vs 英文 77.04%，延迟低 15.9×。但检索/综合任务上 KV 相对纯文本<strong>无显著增益</strong>。</li>
+<li><strong>先找绑定项再选技术</strong>（AI Token Economics）：OPU 缓解 prefill 计算、CXL 池缓解前缀缓存容量、PNM 缓解 decode 带宽——<strong>用错地方就不划算</strong>。这解释了 RIHA 的"只加容量只有 1.1–1.3×"。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-05 至 12-07）；重点方向有实质进展（CrossReplay / GALA）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-08.html"><span class="dir">← 上一期</span><span class="d">12月8日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

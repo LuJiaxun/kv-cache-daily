@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-10</title>
+<meta name="description" content="2026-12-10 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月10日 · 周四</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-10">KV Cache 论文日报 · 2026-12-10</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合注意力与循环模型的表达力边界 3 篇（重点方向）· 机架级共享内存与 CPU 侧 2 篇 · 流式与低比特 2 篇 · 加速器与边缘 3 篇</p>
+<p><strong>本期主线</strong>：<strong>"冻结 KV"这条省内存路线被证明有硬性表达力代价</strong>。<em>Expressivity Gains and Frozen-KV Bottlenecks</em> 用理论 + 精确解析验证证明：循环 Transformer 如果每轮都刷新 KV（LT），它<strong>能匹配任何同深度的非共享 Transformer</strong>、能用两轮单头解决奇偶校验；但如果<strong>冻结 KV（FLT）</strong>，在有限精度分块 softmax 下<strong>任何 T 轮 FLT 都被规约成一个 T 轮两方通信协议</strong>——于是 k 跳指针追踪需要<strong>至少 k 轮</strong>（LT 只需 ⌈log₂(k+1)⌉ 轮）、集合不相交需要<strong>线性多轮</strong>（LT 只需 2 轮）。这是我们见过的对"循环模型省 KV"最锋利的反驳。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-05 至 12-08）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Expressivity Gains and Frozen-KV Bottlenecks in Looped Transformers</td>
+<td>冻结 KV 的表达力下界</td>
+<td>arXiv:2612.12433</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Improving Hybrid Attention for Efficient Autoregressive Video Generation</td>
+<td>混合注意力改造</td>
+<td>arXiv:2612.13428</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Same Text, Different Bindings: Relational Memory in Contextualized KV States</td>
+<td>KV 中的关系记忆</td>
+<td>arXiv:2612.12618</td>
+</tr>
+<tr>
+<td>4</td>
+<td>TraCT: Disaggregated LLM Serving with CXL Shared Memory KV Cache at Rack Scale</td>
+<td>机架级 CXL 共享内存</td>
+<td>arXiv:2612.13607</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Rearchitecting the KV Cache for On-CPU LLM Serving</td>
+<td>CPU 侧 KV 架构</td>
+<td>arXiv:2612.12029</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sieve: Adaptive Late Materialization of FP8 KV for Sparse-Attention Prefill</td>
+<td>FP8 延迟物化</td>
+<td>arXiv:2612.11674</td>
+</tr>
+<tr>
+<td>7</td>
+<td>LAMP: Efficient Online Video Understanding via Read-While-Write KV Cache</td>
+<td>边写边读缓存</td>
+<td>arXiv:2612.12010</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Training at Long Context via an Adaptive-Size Refreshable Memory</td>
+<td>可刷新记忆</td>
+<td>arXiv:2612.10052</td>
+</tr>
+<tr>
+<td>9</td>
+<td>EdgeVisor: Breaking the Optimization Deadlock in Collaborative LLM Inference</td>
+<td>移动端协同推理</td>
+<td>arXiv:2612.08632</td>
+</tr>
+<tr>
+<td>10</td>
+<td>A Tile-Based Sparse Grouped-Query Attention Accelerator</td>
+<td>GQA 稀疏加速器</td>
+<td>arXiv:2612.12722</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">一、重点方向：混合注意力与循环模型的表达力边界（3 篇）</h2>
+<h3 id="1-expressivity-gains-and-frozen-kv-bottlenecks-in-looped-transformers">1. Expressivity Gains and Frozen-KV Bottlenecks in Looped Transformers</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.12433">https://arxiv.org/abs/2612.12433</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：循环模型 · 冻结 KV 的表达力下界 · 理论证明</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 通过复用权重共享块来扩展测试时计算，但<strong>每轮都刷新全部上下文的 key 与 value 会带来 O(Tn²) 的注意力运算、并让自回归 KV 内存按 T 倍扩展</strong>。<strong>只缓存一次 key 与 value</strong> 能让注意力对 n 保持线性且只有一份缓存，但<strong>常会降低推理精度</strong>。论文对比标准循环 Transformer（LT）与冻结 KV 的循环 Transformer（FLT），证明<strong>它们的表达力边界取决于是否并行地跨轮更新上下文</strong>。通过<strong>并行更新</strong>，LT <strong>无需额外头就能匹配任何同深度的非共享 Transformer</strong>、能把<strong>任意多个单层头折叠进两轮单头循环</strong>、并用<strong>对数位置编码在两轮内解决奇偶校验</strong>。当<strong>少量对原始上下文的自适应查询就足够</strong>时（如有序性、长度相关的奇偶校验），<strong>两轮 FLT 仍能匹配 LT</strong>。但在<strong>有限精度分块 softmax</strong> 下，<strong>冻结一份未上下文化的输入 KV cache 会把任何 T 轮 FLT 规约成一个跨任意输入划分的 T 轮两方通信协议</strong>。这迫使 <strong>k 跳分层指针追踪至少需要 k 轮</strong>（LT 为 ⌈log₂(k+1)⌉ 轮），<strong>集合不相交需要线性多轮</strong>（LT 只需 2 轮）。<strong>在冻结前先用最初几轮 LT 上下文化缓存</strong>，能把每轮初始循环后剩余的串行 FLT 轮数<strong>减半</strong>，同时保持后续轮对 n 线性。受控实验与<strong>精确解析验证</strong>确认了理论。</p>
+<p><strong>对广域的启示</strong>：这是本方向最重要的<strong>负面理论结果</strong>：<strong>"冻结 KV 省内存"与"表达力"之间有可证明的交换</strong>，而且代价随任务的结构化程度放大（指针追踪从对数轮退化到线性轮）。对跨域的直接推论是：<strong>跨域只传"一份 base KV"（相当于冻结）在需要多跳推理的任务上会有硬性损失</strong>——除非<strong>在冻结前先用几轮完整计算做上下文化</strong>。这与我们此前收录的 TALA / DLA / GALA（共享基座 + 残差）形成重要补充：<strong>残差不是免费的，它承载的是跨轮并行更新的能力</strong>。</p>
+<h3 id="2-improving-hybrid-attention-for-efficient-autoregressive-video-generation">2. Improving Hybrid Attention for Efficient Autoregressive Video Generation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.13428">https://arxiv.org/abs/2612.13428</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：混合注意力 · 视频生成 · 离散层选择</li>
+</ul>
+<p><strong>摘要</strong>：混合注意力约束自回归视频生成中不断增长的 KV cache，但在<strong>不从头训练</strong>的前提下改造预训练模型依赖两个挑战：①<strong>把紧凑的记忆更新与分块生成对齐</strong>；②<strong>选择替换哪些层而不让误差沿深度累积</strong>。论文提出 <strong>Video Hybrid Attention（VHA）</strong>：把<strong>重叠的局部 softmax 窗口</strong>与<strong>联合多帧记忆更新</strong>配对。VHA 不逐帧更新记忆，而是<strong>通过一次线性求解把共享先验状态在相关的出向帧上联合约束</strong>，从而<strong>去掉顺序写入依赖</strong>同时保住时序位置。为在精确预算下选择替换层，他们提出 <strong>Discrete Layer Selection（DLS）</strong>：通过<strong>全网络特征对齐</strong>优化离散层集合，<strong>捕捉跨层交互</strong>而不是孤立地给层打分。配合<strong>三阶段蒸馏</strong>，VHA 与 DLS 在 VBench Short 与 Long 上<strong>50% 替换率下保住教师质量</strong>；名义 <strong>75% 预算</strong>下在 <strong>921 帧</strong>时取得 <strong>2.14× 加速与 51.7% 峰值内存削减</strong>，层选择本身快 <strong>4.19×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"一次线性求解联合约束多帧状态，去掉顺序写入依赖"</strong> 这条很关键——顺序写入依赖正是跨域并发的障碍（不同节点按不同顺序写同一份状态）。而 DLS 的"<strong>全网络特征对齐而非孤立打分</strong>"与 12-09 那篇 CalKV 的发现一致：<strong>逐层独立标定无效，必须联合</strong>。</p>
+<h3 id="3-same-text-different-bindings-relational-memory-in-contextualized-kv-states">3. Same Text, Different Bindings: Relational Memory in Contextualized KV States</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.12618">https://arxiv.org/abs/2612.12618</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：关系记忆 · KV 中的未言明信息 · 免训练重用</li>
+</ul>
+<p><strong>摘要</strong>：两段对话可能产生<strong>相同的摘要</strong>，即使它们把某个项目分配给了<strong>不同的团队</strong>。原始对话消失后，语言模型还能分辨哪个团队负责吗？论文显示<strong>摘要 token 的 KV 状态能保住文本没有明说的关系</strong>。他们提出 <strong>CarryKV</strong>：一个<strong>免训练</strong>方法，<strong>保留在原始上下文中计算出的状态、并重定位它们的 key 以便在新上下文中复用</strong>。用受控的实体/值列表与 <strong>NatRel</strong>（120 对合成对话、覆盖八类日常关系）评估；每对中<strong>交换分配给两个实体的值，同时保持记忆与问题 token 完全相同</strong>。他们测量<strong>双重恢复（dual recovery）</strong>——被交换的实体中模型在两段历史里都答对的比例。NatRel 上在相同 KV 预算下对比 head-wise SnapKV（13 个模型）：<strong>问题在缓存构建时未知</strong>时，CarryKV 在<strong>全部 13 个模型上</strong>双重恢复都更高，平均 <strong>80.3% vs SnapKV 的 39.9%</strong>（后者用完整记忆来选源 token）；<strong>问题已知</strong>时两者在该问题上都超过 92%；<strong>把同一批缓存复用到其他问题</strong>上，CarryKV <strong>81.4%</strong> 而 SnapKV 仅 <strong>19.2%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV 里存着文本没写出来的关系"</strong>——这给跨域复用一个更强的理由：<strong>传 KV 不只是省计算，它保留了传文本会丢失的信息</strong>。而且 CarryKV 的关键操作是<strong>重定位 key</strong>（与我们此前 RedKnot-MLA 的 query 侧 RoPE 重定位、Cross-Model KV Transfer 的"剥掉 RoPE 再映射"是同一类操作）。注意那个对比很说明问题：<strong>一旦问题已知，两者都能到 92%+；问题未知时差距巨大（80.3% vs 39.9%）</strong>——跨域缓存复用主要价值在<strong>问题未知</strong>的阶段。</p>
+<hr />
+<h2 id="cpu-2">二、机架级共享内存与 CPU 侧（2 篇）</h2>
+<h3 id="4-tract-disaggregated-llm-serving-with-cxl-shared-memory-kv-cache-at-rack-scale">4. TraCT: Disaggregated LLM Serving with CXL Shared Memory KV Cache at Rack Scale</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.13607">https://arxiv.org/abs/2612.13607</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：CXL 共享内存 · 机架级前缀复用 · 免拷贝交接</li>
+</ul>
+<p><strong>摘要</strong>：分离式 LLM 服务通过分开 prefill 与 decode 提升资源效率，但需要在 worker 之间<strong>传输 KV cache 张量</strong>，通常走网络栈。<strong>CXL 共享内存可以消除这次传输</strong>并支持<strong>机架级前缀复用</strong>，但现有器件<strong>缺少跨主机原子操作与缓存一致性</strong>。<strong>TraCT</strong> 是一个机架级 LLM 服务系统，把 <strong>KV cache 交接与前缀复用统一在 CXL 共享内存中</strong>。它提供<strong>两层锁</strong>做节点间互斥、<strong>软件管理的可见性协议</strong>应对非一致性内存、以及<strong>共享对象目录</strong>支持无指针数据结构。实现为通用 CXL 共享内存库与 vLLM 外部 KV cache 插件：1P1D ShareGPT 负载、100 并发会话下，相对 LMCache <strong>平均 TTFT 低 2.6×、P99 TTFT 低 3.0×、goodput 高 1.9×</strong>；2P2D、16 并发会话的 agent 负载下，<strong>请求吞吐是 MooncakeStore 的 1.4×</strong>，平均 TTFT 降 <strong>3.1×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"消除传输"比"加速传输"更彻底</strong>——CXL 共享内存让 KV 交接变成<strong>指针/可见性操作而非字节搬运</strong>。这对跨域的启示是：<strong>如果共享内存语义能跨节点（跨机架、跨机房），KV 交接的成本可以趋近于零</strong>。但 TraCT 暴露的约束同样重要：<strong>跨主机原子操作与一致性缺失</strong>，必须用<strong>两层锁 + 软件可见性协议 + 共享对象目录</strong>来补——跨域共享内存要解决的正是同一批问题。</p>
+<h3 id="5-rearchitecting-the-kv-cache-for-on-cpu-llm-serving">5. Rearchitecting the KV Cache for On-CPU LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.12029">https://arxiv.org/abs/2612.12029</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：CPU 侧 KV · 读次数优先 · INT8 直乘</li>
+</ul>
+<p><strong>摘要</strong>：<strong>TileKV</strong> 是面向<strong>带矩阵引擎的 CPU</strong> 上前缀缓存的新 KV cache。与面向 GPU 的现有 KV cache 不同，<strong>TileKV 优化的是"读缓存的时间"，而不只是大小</strong>，因为 <strong>CPU 读缓存的速率远低于 GPU</strong>。在这类 CPU 上：①<strong>命中请求很贵</strong>，因为现有注意力内核会<strong>多次读取它的缓存前缀</strong>；②<strong>量化 KV 格式并不总是更快</strong>，因为<strong>每次读都要做类型转换</strong>。具体地，TileKV 首先保证<strong>命中请求的注意力计算共享对缓存前缀的每次读取</strong>，使该请求<strong>只读前缀少数几次</strong>。其次，为减少要读的字节数，TileKV 把缓存 KV 存为 <strong>INT8</strong>——矩阵引擎可以<strong>直接相乘而无需类型转换</strong>。最后，TileKV <strong>按预测的读缓存时间形成每一步</strong>，以把解码请求保持在 <strong>TPOT SLO</strong> 内。在带 Intel AMX 的 CPU 上用 vLLM 实现，<strong>goodput 相对 vLLM 提升最多 48.3×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"读次数"是一个被忽视的优化目标</strong>。跨域场景里，一次远端取数的成本远高于本地读，所以<strong>"同一份缓存被读几次"直接决定跨域值不值</strong>。TileKV 的三条原则可以直接映射：<strong>减少对同一份缓存的重复读取</strong>、<strong>用接收端能直接用的格式（免转换）</strong>、<strong>按预测的读时间调度</strong>。</p>
+<hr />
+<h2 id="2">三、流式与低比特（2 篇）</h2>
+<h3 id="6-sieve-adaptive-late-materialization-of-fp8-kv-for-sparse-attention-prefill">6. Sieve: Adaptive Late Materialization of FP8 KV for Sparse-Attention Prefill</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11674">https://arxiv.org/abs/2612.11674</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：FP8 延迟物化 · append prefill · 逐请求决策</li>
+</ul>
+<p><strong>摘要</strong>：在 agentic LLM 服务中，多数 prefill 是<strong>把新 token 追加到一个很长、大部分已缓存的上下文</strong>上。稀疏注意力约束每个 query 的工作量，而 <strong>FP8 KV cache 能装下接近 BF16 两倍的 token</strong>。为保住精度，<strong>注意力仍在 BF16 下计算</strong>，所以<strong>它读的每个条目都必须先转换</strong>。现有系统要么<strong>在注意力前转换整个上下文</strong>（适合全新 prefill），要么<strong>每个 query 转换一次被选中的条目</strong>（适合 decode）。<strong>追加（append）两者都不适合</strong>：每张 GPU 上，一次最多 2K token 的追加<strong>只读 64K–208K token 上下文的 5–31%</strong>，而<strong>它读的每个条目大约被其中 11 个 query 选中</strong>。这需要<strong>延迟物化</strong>（如列存）：<strong>只转换请求真正读到的条目、每个只转一次、在 indexer 选完之后</strong>。延迟物化只有在<strong>逐请求选择</strong>并<strong>藏在注意力之下</strong>时才划算。<strong>Sieve</strong> 是一个稀疏注意力算子：读 FP8 KV cache、在 BF16 下计算，并<strong>逐请求在 GPU 上决定</strong>是转换<strong>选中条目的并集</strong>还是<strong>整个上下文</strong>。它把转换<strong>藏在持久注意力内核的专用 warp group 里</strong>、转换进<strong>固定大小的缓冲区</strong>、并用任意数量的常驻块计算结果。其<strong>输出与整上下文转换逐位相同</strong>。在数据中心 GPU 上回放的 agent trace 的 prefill 步上，Sieve 在<strong>只含追加的 56% 步上比"整上下文转换 + FlashMLA"快 1.43×</strong>，平均快 <strong>1.32×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"只转换/只传输真正被读到的部分"</strong> 是跨域最直接的可搬原则。Sieve 给出了量化依据：一次追加<strong>只读上下文的 5–31%</strong>，所以整份转换/传输是浪费。而"<strong>逐请求决策</strong>"这个开关很重要——<strong>不能一刀切</strong>，全新 prefill 与追加 prefill 的最优策略不同。跨域同理：<strong>整段重传 vs 只传选中块，取决于这次请求读多少</strong>。</p>
+<h3 id="7-lamp-efficient-online-video-understanding-via-read-while-write-kv-cache">7. LAMP: Efficient Online Video Understanding via Read-While-Write KV Cache</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.12010">https://arxiv.org/abs/2612.12010</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：边写边读 · 前缀复用保持 · 流式视频</li>
+</ul>
+<p><strong>摘要</strong>：流式视频理解要求<strong>在帧到达时随时回答查询</strong>，且只能用<strong>目前已有的观测</strong>。有效的流式记忆应平衡<strong>上下文长度、计算效率与响应延迟</strong>，因此需要三个性质：①<strong>自适应合并</strong>（结合显著性、多样性与记忆占用来指导合并，在固定预算下扩展历史上下文）；②<strong>KV cache 复用</strong>（直接从缓存回答查询而不重编码过去内容）；③<strong>即时可读</strong>（让新观测内容无需等待更多帧就可被查询访问）。但三者难以同时满足：<strong>更新已缓存的视觉表示会让依赖它的后续缓存条目失效</strong>。现有方法通常<strong>牺牲其中一项来保住另两项</strong>。关键洞察是<strong>把连续帧组织成组，并只在新帧加入时重算最新那一组的 KV 条目</strong>；<strong>更早组的条目保持不变且可复用</strong>，让查询无需重编码视觉历史就能访问新观测内容。据此提出 <strong>LAMP</strong>：一个免训练的流式记忆，结合 <strong>Live-Tail Memory</strong> 与<strong>自适应合并</strong>，同时<strong>保住前缀 KV 复用</strong>。6K token 预算下，LAMP 相对强免训练基线<strong>减少约 4–22× 的 LLM 计算</strong>，并让<strong>视觉 KV 存储与 TTFT 随流增长保持有界</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"只重算最新一组、更早组保持可复用"</strong> 正是跨域增量同步的形态。关键约束是那句：<strong>更新已缓存的表示会让依赖它的后续条目失效</strong>——所以跨域必须<strong>把"会被更新的"和"稳定的"分组隔离</strong>，只同步前者。LAMP 的"组"就是这个隔离单位。</p>
+<hr />
+<h2 id="3_1">四、加速器与边缘（3 篇）</h2>
+<h3 id="8-training-at-long-context-via-an-adaptive-size-refreshable-memory">8. Training at Long Context via an Adaptive-Size Refreshable Memory</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10052">https://arxiv.org/abs/2612.10052</a></li>
+<li><strong>时间</strong>：2026-12-06</li>
+<li><strong>方向</strong>：可刷新记忆 · 自适应大小 · 训练与推理统一</li>
+</ul>
+<p><strong>摘要</strong>：Transformer 的记忆是<strong>被动保留</strong>的：KV 对随上下文线性增长，主导训练与推理的峰值内存与延迟。相比之下，<strong>人与芯片的记忆只有被主动刷新才能存活</strong>。现有方法要么<strong>每步重估全部记忆</strong>（不可扩展），要么<strong>无视未来信息地驱逐 token</strong>。<strong>RefMem</strong> 让<strong>每个 KV 对在每次跨越窗口边界时，都按层与头针对最新 query 重新评估</strong>。这把 KV cache 变成<strong>自适应大小的循环状态</strong>，策略先由<strong>自蒸馏</strong>学习、再由<strong>任务奖励</strong>学习，并带一个<strong>强制亚线性内存增长的惩罚</strong>。同样的递归也用于训练：序列分块处理、压缩记忆跨块传递，而<strong>梯度贯穿整个序列</strong>。当 Qwen3-4B-Thinking 在最长 160k token 的 prompt 上用 RLVR 后训练时，<strong>RefMem 的准确率与完整记忆在六个长上下文基准上统计不可区分</strong>，而一次性驱逐（DMS）与压缩成文本（受 MemAgent 启发）<strong>明显更差</strong>。同时 RefMem 在 H200 上<strong>每训练步多装约 3× 上下文</strong>、在 SGLang 上<strong>同时多服务最多 6× 请求</strong>、<strong>吞吐 2.2×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV cache 变成自适应大小的循环状态"</strong> 是把"缓存"与"状态"统一起来的一种做法：<strong>记忆需要主动刷新才能存活</strong>。跨域版本很自然：<strong>远端缓存定期按最新查询重估、重新排序、只保留仍有用的</strong>——这比"传一次就不管"更适应多轮 agent。亚线性内存增长的惩罚则给了一个可复用的约束形式。</p>
+<h3 id="9-edgevisor-breaking-the-optimization-deadlock-in-collaborative-llm-inference-across-mobile-devices">9. EdgeVisor: Breaking the Optimization Deadlock in Collaborative LLM Inference across Mobile Devices</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.08632">https://arxiv.org/abs/2612.08632</a></li>
+<li><strong>时间</strong>：2026-12-05</li>
+<li><strong>方向</strong>：移动端协同 · 迁移风暴 · 影子缓存</li>
+</ul>
+<p><strong>摘要</strong>：在边缘原生环境部署 LLM 受<strong>双重零先验动态</strong>限制：<strong>瞬时的硬件能力</strong>与<strong>随机的无线连接</strong>。因此现有分布式推理系统陷入<strong>优化死锁</strong>：<strong>僵化的静态划分必然产生计算落后者</strong>，而<strong>朴素的动态卸载会因 GB 级、状态密集的 KV cache 引发代价高昂的迁移风暴</strong>。<strong>EdgeVisor</strong> 是建立在<strong>能力中心虚拟化内核</strong>上的高性能分布式推理运行时。它引入 <strong>Virtual Group（VG）抽象</strong>作为<strong>架构减震器</strong>，把逻辑执行流水线与底层物理波动解耦。内部一个<strong>三粒度 JIT 编排器</strong>在<strong>任务、token、层</strong>三个级别动态重编译执行计划。关键地，EdgeVisor 把这个全局规划器与<strong>基于间接寻址的执行织物</strong>和<strong>影子 KV cache 管理器</strong>配对，<strong>把破坏性的拓扑重构转化为轻量、零停机的指针重排</strong>。异构移动集群上，EdgeVisor 相对 SOTA 基线<strong>整体推理吞吐提升 1.65×、尾延迟降低 46%–60%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"迁移风暴"是跨域最真实的风险</strong>——KV 是 GB 级、状态密集的，动态重划分会引发连锁搬运。EdgeVisor 的解法很值得学：<strong>用间接寻址把"搬数据"变成"改指针"</strong>，配合<strong>影子缓存</strong>让拓扑重构零停机。这与 TraCT 的"用可见性协议替代字节搬运"是同一思路的两种实现。</p>
+<h3 id="10-a-tile-based-sparse-grouped-query-attention-accelerator-for-long-context-llms">10. A Tile-Based Sparse Grouped-Query Attention Accelerator for Long-Context LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.12722">https://arxiv.org/abs/2612.12722</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：GQA 稀疏加速器 · 跨头复用 · 逐头剪枝</li>
+</ul>
+<p><strong>摘要</strong>：<strong>分组查询注意力（GQA）</strong> 通过 KV 头共享降低 LLM KV cache 开销，但<strong>传统的以头为中心的稀疏注意力加速器未能充分利用跨头数据复用</strong>。论文提出 <strong>THiS</strong>：一个<strong>分块（tile）分层稀疏 GQA 算法与加速器</strong>。<strong>tile-major 执行</strong>支持<strong>独立的逐头剪枝</strong>与<strong>按需跨头 K 复用</strong>。<strong>在线更新的注意力分数最大值</strong>支持<strong>块内块级过滤</strong>与<strong>渐进式 token 剪枝</strong>。<strong>高位 QK 部分和</strong>指导 token 剪枝并<strong>被复用于全分数计算</strong>，从而减少访存与计算。<strong>THiS-Acc</strong> 共享跨阶段的计算、访存与剪枝控制资源；<strong>逐头状态管理</strong>支持高效分块执行。相对 Sanger 取得 <strong>10.91× 加速</strong>与 <strong>17.26× 更高能效</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"跨头复用"</strong> 对 GQA 架构的跨域传输有直接价值：KV 头被多个 query 头共享，意味着<strong>同一份 KV 在接收端会被读多次</strong>——这与 TileKV 的"减少重复读"是同一关注点。tile-major 执行让<strong>每个头可以独立剪枝</strong>，意味着<strong>跨域可以为不同头传不同精度的 KV</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"冻结 KV"有可证明的表达力代价</strong>：FLT 在有限精度下被规约成 T 轮两方通信协议——<strong>k 跳指针追踪从 ⌈log₂(k+1)⌉ 轮退化到至少 k 轮</strong>、集合不相交从 2 轮退化到线性轮。<strong>跨域只传一份 base KV 在多跳推理任务上会有硬损失</strong>，除非冻结前先做上下文化。</li>
+<li><strong>KV 里存着文本没写出来的关系</strong>（CarryKV）：<strong>问题未知时双重恢复 80.3% vs SnapKV 39.9%</strong>；问题已知时两者都 92%+。跨域缓存复用的主要价值在<strong>问题未知</strong>的阶段。</li>
+<li><strong>"读次数"是被忽视的优化目标</strong>：TileKV 优化的是读缓存的<strong>时间</strong>而非大小——CPU 读速远低于 GPU。跨域同理：<strong>同一份缓存被读几次</strong>直接决定值不值。</li>
+<li><strong>只转换/传输真正被读到的部分</strong>（Sieve）：一次追加<strong>只读上下文的 5–31%</strong>，所以整份转换是浪费；但要<strong>逐请求决策</strong>，不能一刀切。</li>
+<li><strong>把"搬数据"变成"改指针"</strong>（TraCT 的可见性协议、EdgeVisor 的间接寻址 + 影子缓存）：跨域重配置与交接的最优形态。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-05 至 12-08）；重点方向有实质进展（冻结 KV 的表达力下界 / VHA / CarryKV）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-09.html"><span class="dir">← 上一期</span><span class="d">12月9日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

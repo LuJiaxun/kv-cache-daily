@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-11</title>
+<meta name="description" content="2026-12-11 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月11日 · 周五</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-11">KV Cache 论文日报 · 2026-12-11</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：分支推理的版本化状态 2 篇（重点方向）· 完整证据链与权威反转 2 篇 · 跨阶段池化与存储编排 3 篇 · 混合精度与 agent 调度 3 篇</p>
+<p><strong>本期主线</strong>：<strong>"完整证据链"这个约束第一次被认真对待</strong>。<em>ProofKV</em> 指出多跳问题的答案需要证据链的<strong>每一环</strong>，而现有驱逐/压缩<strong>逐个打分</strong>——在 MuSiQue 上 SnapKV 留住了 <strong>90.5% 的黄金证据 token 却只有 14.3 F1</strong>：<strong>没有任何一个缓存持有完整链条</strong>。另一条线上，<em>AuthorityKV</em> 揭示压缩会<strong>静默反转指令权威</strong>：三个模型上，三种常用压缩器<strong>反转了 7,200 个本来答对的决策中的 2,055 个</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-09）。重点方向有实质进展：<strong>StateCake</strong> 处理分支推理中循环状态的版本化共享（152× 峰值分支状态内存削减）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>StateCake: Compiling Versioned Recurrent State for Branched LLM Inference</td>
+<td>分支推理的版本化状态</td>
+<td>arXiv:2612.14411</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Tandem: Keeping Every Agent Program Fast with Program-Aware KV Reuse</td>
+<td>程序感知的 KV 复用</td>
+<td>arXiv:2612.14344</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ProofKV: Compiling Complete Evidence Chains into Reusable KV Memory</td>
+<td>完整证据链</td>
+<td>arXiv:2612.14415</td>
+</tr>
+<tr>
+<td>4</td>
+<td>AuthorityKV: Preventing Authority Reversals in KV-Cache Compression</td>
+<td>权威反转</td>
+<td>arXiv:2612.14376</td>
+</tr>
+<tr>
+<td>5</td>
+<td>UnifiedKV: Cross-Phase KV Pooling for Disaggregated Sparse LLM Serving</td>
+<td>跨阶段 KV 池化</td>
+<td>arXiv:2612.15197</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Rhapsody: Efficient LLM Decoding at Scale via GPU-CSD Orchestration</td>
+<td>GPU-CSD 编排</td>
+<td>arXiv:2612.14422</td>
+</tr>
+<tr>
+<td>7</td>
+<td>KFC: A Language and Compiler for Overlapping Compute and I/O on Hybrid HBM-HBF GPUs</td>
+<td>HBM-HBF 编译协同</td>
+<td>arXiv:2612.15049</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Unifying Mixed-Precision KV Cache Policies with Allotrope</td>
+<td>混合精度统一层</td>
+<td>arXiv:2612.14202</td>
+</tr>
+<tr>
+<td>9</td>
+<td>CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction</td>
+<td>压缩-准入-驱逐协同</td>
+<td>arXiv:2612.14381</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Two Birds, One Pass: Unified Prefill and Decode Routing for PD-Disaggregated Serving</td>
+<td>统一路由</td>
+<td>arXiv:2612.14893</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：分支推理的版本化状态（2 篇）</h2>
+<h3 id="1-statecake-compiling-versioned-recurrent-state-for-branched-llm-inference">1. StateCake: Compiling Versioned Recurrent State for Branched LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14411">https://arxiv.org/abs/2612.14411</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：分支推理 · 版本化循环状态 · 编译生成内核</li>
+</ul>
+<p><strong>摘要</strong>：并行采样与束搜索会从一个共享前缀生成多条序列。<strong>Transformer 可以跨分支共享只追加的 KV cache</strong>，但<strong>带固定大小循环状态的模型在生成 token 时是原地更新它的</strong>。<strong>在每个分叉点复制完整状态会耗尽 GPU 内存</strong>。<strong>StateCake</strong> 是一个运行时与编译器，把<strong>状态版本组织成树</strong>，使分支能<strong>共享状态而各自保持更新独立</strong>。对<strong>稀疏更新</strong>，分支<strong>共享继承的行</strong>、并在写入前<strong>复制一份共享行</strong>；对<strong>稠密更新</strong>，StateCake <strong>记录每次更新并从公共日志前缀构建共享 checkpoint</strong>。编译器<strong>从模型更新规则生成专用 GPU 内核</strong>，规划器<strong>在 GPU 内存预算内挑选它预测跑得最快的布局</strong>。在带 <strong>Sparse Delta Memory（SDM）</strong> 的束搜索中，StateCake 相对全量复制把<strong>峰值分支状态内存削减最多 152×</strong>；在 SDM 并行采样中，相对<strong>单级写时复制</strong>削减最多 <strong>32.5×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"状态版本组织成树 + 写时复制 + 从公共日志前缀建 checkpoint"</strong> 正是跨域分支场景需要的结构。三个问题都能回答：①<strong>能传</strong>——传的是<strong>版本树上的增量</strong>（稀疏更新的共享行副本 / 稠密更新的日志前缀）；②<strong>传多少</strong>——分支只带<strong>自己那部分的更新</strong>，不复制继承行；③<strong>不能直接用</strong>——接收端要按版本树<strong>重建</strong>出自己那个分支的状态。<strong>循环状态原地更新</strong>这个特性（与 KV 的只追加相反）正是难点所在，也是它与此前 PrefixChain / WEAVE 的区别。</p>
+<h3 id="2-tandem-keeping-every-agent-program-fast-with-program-aware-kv-reuse">2. Tandem: Keeping Every Agent Program Fast with Program-Aware KV Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14344">https://arxiv.org/abs/2612.14344</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：程序级 KV 复用 · 服务等级 · 共享写回池</li>
+</ul>
+<p><strong>摘要</strong>：基于 LLM 的 agent 通过<strong>一串 LLM 请求与工具调用交错</strong>来完成任务，论文称之为<strong>程序（programs）</strong>。由于<strong>用户等待的是整个程序</strong>，服务方希望在提供<strong>差异化服务等级</strong>（如 Premium 与 Standard，有不同延迟目标）的同时压低<strong>程序完成时间</strong>。但在高并发下，<strong>不断增长的程序上下文竞争 GPU 内存</strong>，而<strong>独立的路由、调度与缓存决策会反复延迟某些程序</strong>——<strong>即使整体 KV cache 复用率很高</strong>。<strong>Tandem</strong> 是一个 agent 服务系统，<strong>协同这些决策</strong>以降低<strong>最大程序完成时间</strong>并支持差异化服务。它的路由器与实例调度器<strong>共享一条排序规则：未缓存 prompt 长度除以服务等级权重</strong>。这条规则让路由器在放置程序时<strong>预判调度决策</strong>，同时<strong>给 Premium 请求优先但不做严格优先级</strong>。为限制内存争用并<strong>跨实例保留可复用 KV</strong>，Tandem 控制<strong>程序准入</strong>并用<strong>程序状态</strong>管理一个<strong>共享的写回式 CPU KV 池</strong>。两个编码 agent trace、两个 LLM 上，高负载下 Tandem 把<strong>最大程序完成时间</strong>与<strong>最老未完成程序的年龄</strong>分别降低 <strong>1.8–4.9×</strong> 与 <strong>1.7–7.7×</strong>，同时在每个指标上比最佳基线<strong>多完成 3–65% 的程序</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"未缓存 prompt 长度 ÷ 服务等级权重"</strong> 是一条极简且可直接搬的调度规则——它把"缓存命中收益"与"服务等级"合成一个数。跨域版本就是：<strong>跨域取数的未命中长度 ÷ 租户权重</strong>。另外"<strong>共享写回式 CPU KV 池</strong>"提示跨域可以有一个<strong>跨实例的公共写回层</strong>，而不是每个实例各自持有副本。</p>
+<hr />
+<h2 id="2_1">二、完整证据链与权威反转（2 篇）</h2>
+<h3 id="3-proofkv-compiling-complete-evidence-chains-into-reusable-kv-memory">3. ProofKV: Compiling Complete Evidence Chains into Reusable KV Memory</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14415">https://arxiv.org/abs/2612.14415</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：完整证据链 · 可复用证据索引 · 多跳 QA</li>
+</ul>
+<p><strong>摘要</strong>：KV 驱逐与 prompt 压缩通过<strong>逐个给 token、块或头打分</strong>来决定长上下文模型保留什么。<strong>多跳问题打破了这个假设</strong>：答案需要<strong>证据链的每一环</strong>。在 MuSiQue 上，<strong>SnapKV 在其缓存中留住了 90.5% 的黄金证据 token，却只答出 14.3 F1</strong>——<strong>没有任何一个缓存持有完整链条</strong>。<strong>ProofKV</strong> 把文档<strong>读一次</strong>成可复用的<strong>证据索引</strong>，为每个问题用一个小 scorer <strong>组合证据链</strong>，并<strong>只对装得进 KV 字节预算的链做 prefill</strong>。在留出的 MuSiQue 测试（n=500）上，<strong>512 token 时 46.0% 的问题保住了完整黄金链</strong>，而<strong>同一个 scorer 独立给跨度排序只有 27.0%</strong>。五个结构化证据 QA 任务、两个解码器、精确 128/256/512 token 上限下，ProofKV <strong>在每一格都是最好的紧凑方法</strong>：比同 scorer 独立排序 <strong>+13.32 F1</strong>、比 LLMLingua-2 <strong>+19.33</strong>（token 数相同）；增益在 14B 解码器上成立。<strong>在相同字节下移除一环</strong>，在 MuSiQue、HotpotQA、2WikiMultiHopQA 上代价 <strong>10.6–15.6 F1</strong>。<strong>跨查询复用索引</strong>让端到端服务比全上下文快 <strong>1.16–1.84×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"留住 90.5% 的证据 token 却只有 14.3 F1"</strong> 是本季最刺眼的一个数字——<strong>跨域分块传输极易造成同样的"链条断裂"</strong>：把一段多跳证据切到两个节点，各自都"看起来完整"，合起来却答不对。ProofKV 的原则可以直接搬：<strong>跨域传输的最小单位不应该是"高重要性 token"，而应该是"完整可用的证据链"</strong>。这也解释了为什么"按重要性排序传输"在多跳场景会系统性失效。</p>
+<h3 id="4-authoritykv-preventing-authority-reversals-in-kv-cache-compression">4. AuthorityKV: Preventing Authority Reversals in KV-Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14376">https://arxiv.org/abs/2612.14376</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：权威反转 · 指令层级 · 免训练规则</li>
+</ul>
+<p><strong>摘要</strong>：KV 压缩保留 scorer 认为<strong>最新或最显著</strong>的 prompt token、驱逐其余。但<strong>prompt 不是扁平的 token 列表</strong>：<strong>系统与开发者指令必须覆盖来自用户、工具与检索文档的冲突文本</strong>。论文显示<strong>压缩会静默破坏这个顺序</strong>。在<strong>压缩诱导的权威反转</strong>中，一个<strong>在全缓存下遵循主导指令</strong>的模型，在<strong>缓存被压缩后转而遵循冲突的低权威指令</strong>。三个指令微调模型上，<strong>三种广泛使用的压缩器反转了未压缩模型本来答对的 7,200 个决策中的 2,055 个</strong>。<strong>AuthorityKV</strong> 是一条<strong>免训练规则</strong>，可在<strong>预算不变</strong>的前提下插入任何基于打分的压缩器：<strong>受保护跨度优先保留</strong>、<strong>降级跨度优先驱逐</strong>、<strong>原始 scorer 给中间部分排序</strong>。仅用<strong>编排器本来就持有的 chat 角色与来源出处</strong>，它消除了 <strong>91%</strong> 的反转；加一个<strong>句级注入检测器</strong>（无需标注）达 <strong>97%</strong>；有<strong>标注的跨度边界</strong>则<strong>全部消除</strong>。同一条规则<strong>提高 System-IFEval 上的系统提示遵循度</strong>，并在 LongBench 上<strong>阻止注入指令</strong>，同时<strong>把答案留在缓存里</strong>。结果在 14B 模型与两种打破平局规则下成立。</p>
+<p><strong>对广域的启示</strong>：<strong>"压缩会反转指令权威"</strong> 是跨域共享缓存的一个新风险面：<strong>不同租户/不同来源的内容混在同一份缓存里，压缩可能让低权威内容盖过系统指令</strong>。AuthorityKV 的解法极轻（只需 chat 角色与来源出处，编排器本来就有），可以直接作为跨域缓存的<strong>安全规则</strong>：<strong>受保护跨度先传、降级跨度先丢</strong>。</p>
+<hr />
+<h2 id="3">三、跨阶段池化与存储编排（3 篇）</h2>
+<h3 id="5-unifiedkv-cross-phase-kv-pooling-for-disaggregated-sparse-llm-serving">5. UnifiedKV: Cross-Phase KV Pooling for Disaggregated Sparse LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.15197">https://arxiv.org/abs/2612.15197</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：跨阶段 KV 池化 · NVLink 域内 · 双粒度缓存</li>
+</ul>
+<p><strong>摘要</strong>：常规 PD 分离把阶段计算分开，但<strong>把所有 KV cache 都限制在 decode 侧的 HBM</strong>。<strong>原生稀疏注意力让这个容量限制成为主要瓶颈</strong>：它虽然降低了每步 KV 读取，但<strong>完整 KV 历史必须常驻以供未来选择</strong>，在计算饱和之前就<strong>把 decode HBM 撑满</strong>。现有方案用延迟换容量：数据并行注意力避免张量并行的 KV 复制但<strong>计算与通信开销更高</strong>，主机内存卸载则<strong>把慢速 PCIe 传输放在 decode 关键路径上</strong>。论文观察到<strong>prefill 与 decode 的内存需求互补</strong>：<strong>prefill GPU 为活跃 prompt 用的 HBM 很少</strong>，并能把前缀缓存卸到主机 DRAM，因此<strong>有大量 HBM 可用来存 decode KV</strong>，并通过<strong>节点内 NVLink</strong> 低延迟访问。据此提出 <strong>UnifiedKV</strong>：把<strong>配对的 prefill 与 decode GPU 放在同一 NVLink 域内</strong>，<strong>热稀疏 KV 页留在 decode GPU</strong>、<strong>冷页池化在 prefill HBM</strong>，同时<strong>保持阶段计算分离</strong>。它引入<strong>逐层 KV 块管理</strong>（解耦各层间的块分配与回收）、<strong>容量感知调度</strong>（协调常驻 decode KV 与突发 prefill 需求）、以及<strong>双粒度缓存 + 重叠的 NVLink Switch 取回内核</strong>（把远端取数藏在本地注意力后面）。三个前沿稀疏注意力 MoE 模型、长上下文 agent 负载上：SLO 约束 goodput 相对纯 HBM vLLM 提升 <strong>1.49–1.77×</strong>、相对主机卸载的 HiSparse 提升 <strong>1.51–1.70×</strong>；<strong>更严的延迟 SLO 下比 HiSparse 高最多 5.30×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"两个阶段的内存需求互补"</strong> 是本季最实用的一条观察——<strong>prefill 侧 HBM 大量闲置，而 decode 侧撑满</strong>。跨域版本就是：<strong>prefill 节点与 decode 节点的容量可以互相借用</strong>。它也再次确认了那条原则：<strong>冷热分层 + 把远端取数藏在本地计算后面</strong>，而不是把慢速传输放在关键路径上。</p>
+<h3 id="6-rhapsody-efficient-llm-decoding-at-scale-via-gpu-csd-orchestration">6. Rhapsody: Efficient LLM Decoding at Scale via GPU-CSD Orchestration</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14422">https://arxiv.org/abs/2612.14422</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：GPU-CSD 编排 · 算子与设备匹配 · 百万上下文</li>
+</ul>
+<p><strong>摘要</strong>：百万 token 规模的 LLM 解码面临<strong>互补的硬件限制</strong>：<strong>GPU 算力充足但 KV 容量不足</strong>，而<strong>计算存储设备（CSD）能装大得多的 KV cache 但注意力算力有限</strong>。论文观察到长上下文 LLM 常采用<strong>稀疏注意力，其两个算子的资源需求互补</strong>：<strong>Lightning Indexer（IDX）计算密集但缓存紧凑</strong>，<strong>Sparse Flash Attention（SFA）存储密集但计算有界</strong>。算子需求与设备能力的这种匹配促使提出 <strong>Rhapsody</strong>：一个 GPU-CSD 编排系统，<strong>在 GPU 上执行 IDX、在 CSD 上执行 SFA</strong>。它进一步整合 <strong>KV 缓存、KV 放置与流水</strong>以提升吞吐。<strong>百万 token 上下文、近万亿参数规模</strong>下，Rhapsody 的解码吞吐是<strong>纯 GPU 基线的 5.8×、纯 CSD 基线的 23×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"算子需求与设备能力匹配"</strong> 是跨域/跨层编排的核心方法论——<strong>不要问"数据在哪"，要问"哪个算子需要什么"</strong>。IDX（算力密集）放本地、SFA（存储密集）放远端，这条分工原则可以直接搬到跨机房：<strong>索引扫描在本地做，注意力在远端做</strong>。</p>
+<h3 id="7-kfc-a-language-and-compiler-for-overlapping-compute-and-io-on-hybrid-hbm-hbf-gpus">7. KFC: A Language and Compiler for Overlapping Compute and I/O on Hybrid HBM-HBF GPUs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.15049">https://arxiv.org/abs/2612.15049</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：HBM-HBF 编译协同 · 银行冲突 · 写读重叠</li>
+</ul>
+<p><strong>摘要</strong>：<strong>高带宽闪存（HBF）</strong> 在 GPU 封装内加入 TB 级 3D NAND，达到 <strong>HBM 级峰值读带宽</strong>，让 LLM 服务把权重与溢出的 KV cache 留在封装内、超出 HBM 容量。<strong>当两者共享同一批闪存银行时，一次 KV 写入能让整个权重扫描停顿数毫秒</strong>。<strong>服务运行时知道一次写会锁哪个银行，但只有内核知道自己还需要从那个银行读哪些 tile、哪些可以更早读</strong>。同时 GPU 编译器把 HBF 读取留在为 HBM 调优的流水线里，<strong>深度预取会耗尽 GPU miss 跟踪</strong>、而<strong>独立的消费者会重复取同一页</strong>。<strong>KFC</strong> 是一个编译器与调度器，<strong>把算子的逻辑 I/O 调度与 GPU 缓冲区及闪存银行放置解耦</strong>。算子在<strong>嵌入 Python 的 DSL</strong> 里<strong>一次性声明 tile 传输及其消费者</strong>；编译器把该调度<strong>降级为共享内存或 HBM 中的有界环</strong>，由 GPU SM 或 base-die DMA 填充，并<strong>保留每个 tile 直到其最后一个消费者完成</strong>。启动时，调度器用运行时的<strong>页到银行映射</strong>在银行间<strong>交错可交换的读</strong>，并在<strong>目标银行所需的最后一个 tile 到达暂存后释放每次写</strong>，使<strong>写与扫描的其余部分重叠</strong>，且不需要额外的 base-die SRAM 或 FTL 改动。用 <strong>A100 物理测量 + 标定 HBF + 服务仿真</strong>，KFC 在擦除下保住<strong>无写读吞吐的 98.3%</strong>，并在<strong>六栈 H100 上服务 229 GB 的 MiniMax-M2.5</strong> 时把 <strong>p99 TPOT 最多降 2.69×</strong>（相对顺序执行）、<strong>p99 TTFT 最多降 2.84×</strong>（相对 SlipStream）。</p>
+<p><strong>对广域的启示</strong>：<strong>"运行时知道写会锁哪个资源，内核知道自己还需要读什么"</strong> ——这正是跨域调度需要的信息对齐。KFC 的做法是<strong>让算子声明 I/O 依赖，由调度器用运行时的资源映射去交错</strong>。跨域版本就是：<strong>让每个节点声明自己的读写依赖，由全局调度器交错跨域读写以避开冲突</strong>。</p>
+<hr />
+<h2 id="agent-3">四、混合精度与 agent 调度（3 篇）</h2>
+<h3 id="8-unifying-mixed-precision-kv-cache-policies-for-llm-serving-with-allotrope">8. Unifying Mixed-Precision KV Cache Policies for LLM Serving with Allotrope</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14202">https://arxiv.org/abs/2612.14202</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：混合精度统一层 · 格式抽象 · 生产引擎集成</li>
+</ul>
+<p><strong>摘要</strong>：长上下文负载（多轮对话、RAG、agent 任务）膨胀 KV cache 内存并限制服务性能。<strong>混合精度 KV 量化策略</strong>通过<strong>敏感区域用高精度、不敏感区域用低精度</strong>来省内存。但现有实现<strong>很少把内存节省变成服务收益</strong>，常常<strong>落后于生产引擎</strong>。这个缺口源于<strong>动态、异构的 KV cache 打破了同构的存储与计算设计</strong>，迫使每个策略进入<strong>各自定制的后端</strong>而失去引擎优化。<strong>Allotrope</strong> 是一个统一层，<strong>在生产引擎上支持混合精度策略而无需逐策略重新工程</strong>。一个<strong>格式抽象</strong>统一表示各策略并把它们与<strong>共享后端</strong>解耦，其洞察是<strong>这些策略都是四个精度维度的组合</strong>。抽象背后，<strong>统一的 slab 存储</strong>通过<strong>虚拟页表</strong>映射，在异构页之间<strong>动态共享 GPU 内存</strong>；一个<strong>可组合注意力后端</strong>为原生格式复用 FlashAttention 与 FlashInfer，而<strong>非原生格式在融合 decode 与原生 prefill 之间切换</strong>。集成进 vLLM 与 SGLang，在四个模型、两个 GPU 平台上评测<strong>九种策略</strong>：相对 FP8 生产基线，Allotrope 上的策略<strong>吞吐最高 3.81×</strong>、90% 延迟 SLO 下<strong>请求率最高 1.84×</strong>、<strong>P90 TTFT 与 TPOT 最多降 53.2× 与 6.05×</strong>；相对它们各自的开源实现，<strong>吞吐高 7.2–46.4×</strong> 且保持精度。</p>
+<p><strong>对广域的启示</strong>：<strong>"省内存 ≠ 服务收益"</strong> 这条我们第三次遇到——这次的诊断很清楚：<strong>异构缓存打破同构存储/计算设计，导致每个策略都要定制后端、失去引擎优化</strong>。对跨域的含义是：<strong>跨域缓存的格式异构性（不同节点不同精度）必须有一个统一的页/格式抽象</strong>，否则每种精度组合都要重建一套后端。</p>
+<h3 id="9-carta-coordinating-session-admission-context-compaction-and-cache-eviction">9. CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14381">https://arxiv.org/abs/2612.14381</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：压缩-准入-驱逐协同 · 预判式决策 · agent 服务</li>
+</ul>
+<p><strong>摘要</strong>：批量 agent 负载在共享服务引擎上运行<strong>并发多步会话</strong>，<strong>把工具执行与模型推理重叠</strong>。不断增长的前缀缓存在<strong>固定 GPU 内存预算</strong>下限制并发：<strong>准入过多会话会触发反复的缓存驱逐与随后的上下文重算</strong>，导致吞吐崩塌。<strong>上下文压缩</strong>能降低每会话内存足迹以提高并发，但<strong>被修改的上下文可能不再匹配缓存前缀，从而触发 KV 状态重算</strong>。<strong>CARTA</strong> 利用<strong>预期中的上下文缩减</strong>来<strong>在真正压缩之前</strong>就指导准入与驱逐决策。harness 为每个空闲会话生成一份<strong>压缩计划</strong>：<strong>选择性遮蔽较旧的工具结果</strong>，权衡<strong>未来请求的累计 token 节省</strong>与<strong>恢复被遮蔽结果的预期成本</strong>。<strong>准入控制</strong>根据<strong>空闲会话压缩后的预测内存足迹</strong>动态调整并发上限。<strong>驱逐策略</strong>权衡<strong>驱逐立即回收的内存</strong>与<strong>压缩带来的持续节省</strong>、以及<strong>预期重 prefill 成本</strong>来选择空闲会话。引擎<strong>仅在压缩计划保留所有可复用缓存 token 时</strong>才在<strong>前缀查找处</strong>应用它。在 vLLM 上实现，内存受限的 SWE-bench 回放中 CARTA 相对 Concur（agent 服务的自适应准入控制器）<strong>平均请求吞吐提升 14–32%</strong>。在另一项 <strong>49 个 SWE-bench Verified 任务、106 次续写</strong>的模型在环研究中，CARTA <strong>把累计上下文 token 减少 36%</strong>，而续写解决率仅<strong>轻微下降（71.7% vs 不压缩的 72.6%）</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"压缩会让上下文不再匹配缓存前缀，从而触发重算"</strong> ——这正是我们此前收录的 Context Has a Price 的结论，但 CARTA 把它变成了<strong>可规划的</strong>：<strong>提前生成压缩计划，用它反过来指导准入与驱逐</strong>。跨域版本：<strong>在跨域传输前就知道这段上下文未来会被压缩成什么样，从而决定现在传多少</strong>。</p>
+<h3 id="10-two-birds-one-pass-unified-prefill-and-decode-routing-for-pd-disaggregated-serving">10. Two Birds, One Pass: Unified Prefill and Decode Routing for PD-Disaggregated Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14893">https://arxiv.org/abs/2612.14893</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：统一路由 · 语义感知 + 长度感知 · 单次前向</li>
+</ul>
+<p><strong>摘要</strong>：分布式 LLM 服务越来越多采用 <strong>PD 分离</strong>，prefill 与 decode 阶段分别部署在不同实例上。但高效路由仍然困难：<strong>prefill 路由必须平衡 KV cache 复用与负载分布</strong>，而 <strong>decode 路由必须在有限内存容量下处理不可预测的生成需求</strong>。<strong>Prism</strong> 是一个面向 PD 分离的统一路由框架，<strong>从单次轻量的 prefill-only 前向中导出两个互补的路由信号</strong>：这次前向<strong>提取语义表示</strong>用于 prefill 路由、并<strong>预测输出长度</strong>用于 decode 调度。Prism 引入<strong>语义感知的 prefill 路由器</strong>，维护紧凑的实例表示以<strong>联合优化缓存亲和性与负载均衡</strong>；以及<strong>长度感知的 decode 路由器</strong>，用预测的生成需求在<strong>异构解码实例间做内存感知的请求放置</strong>，缓解 decode 拥塞。两个 LLM、两个负载、三个路由基线评测：相对前缀感知基线，Prism <strong>显著降低路由开销同时保持有效的 KV cache 复用</strong>；高负载场景下 <strong>E2E P99 延迟最多降 95.7%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"一次前向同时产出语义表示与长度预测"</strong> 是很省的一招——<strong>跨域路由需要的两个信号（发给谁、对方装不装得下）可以从同一次 prefill 得到</strong>。跨域版本就是：<strong>跨域前做一次轻量本地 prefill，既判断"这份内容该去哪个节点"（语义亲和），又判断"对方内存够不够"（长度预测）</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"留住 90.5% 的证据 token 却只有 14.3 F1"</strong>（ProofKV）：<strong>跨域分块传输的最小单位不该是"高重要性 token"，而应是"完整可用的证据链"</strong>。逐个打分在多跳场景系统性失效。</li>
+<li><strong>压缩会静默反转指令权威</strong>（AuthorityKV）：2,055/7,200 个本来答对的决策被反转。跨域共享缓存必须把<strong>权威层级</strong>作为一等约束——受保护跨度先传、降级跨度先丢。</li>
+<li><strong>"两个阶段的内存需求互补"</strong>（UnifiedKV）：<strong>prefill 侧 HBM 大量闲置而 decode 侧撑满</strong>，容量可以互相借用。</li>
+<li><strong>"算子需求与设备能力匹配"</strong>（Rhapsody）：IDX 算力密集放本地、SFA 存储密集放远端——<strong>跨域分工应按算子而非按数据</strong>。</li>
+<li><strong>"省内存 ≠ 服务收益"的诊断</strong>（Allotrope）：<strong>异构缓存打破同构存储/计算设计</strong>，导致每个精度策略都要定制后端。跨域格式异构需要统一页抽象。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-09）；重点方向有实质进展（StateCake 的版本化状态树）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-10.html"><span class="dir">← 上一期</span><span class="d">12月10日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

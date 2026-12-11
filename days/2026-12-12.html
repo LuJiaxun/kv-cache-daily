@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-12</title>
+<meta name="description" content="2026-12-12 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月12日 · 周六</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-12">KV Cache 论文日报 · 2026-12-12</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：循环模型的 prefill 早退与缓存共享 2 篇（重点方向）· 放置策略与驻留协调 3 篇 · 量化与版本混批 2 篇 · 编译抽象与固定内存 3 篇</p>
+<p><strong>本期主线</strong>：<strong>"按什么准则决定 KV 放哪一层"被重新审视</strong>。<em>BraidKV</em> 指出：在逐层重叠下，<strong>"最可能复用"并不是造成 GPU 停顿的原因</strong>——<strong>只有当加载落后于计算时，低层命中才会卡住 GPU</strong>，所以<strong>最快被复用的 KV 未必需要住在最快层</strong>。它按"<strong>每个请求必须多快加载完</strong>"而不是"多快会被复用"来放置，GPU 停顿时间降最多 <strong>90.7%</strong>。另一条线上，<em>CoRE</em> 把每个 KV 块当作<strong>全局共享的逻辑对象</strong>、<strong>先回收重复副本</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-10）。重点方向有实质进展：<strong>LoopExit</strong> 在不改循环模型三段骨架、不加参数的前提下把 prefill 计算与常驻 KV <strong>都砍掉近一半</strong>。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>LoopExit: Prefill Early Exit with Cache Sharing for Looped Transformers</td>
+<td>循环模型 prefill 早退</td>
+<td>arXiv:2612.17080</td>
+</tr>
+<tr>
+<td>2</td>
+<td>CoRoll: Fast and Memory-Efficient Mixed-Version Rollout for Asynchronous RL</td>
+<td>混合版本混批</td>
+<td>arXiv:2612.16393</td>
+</tr>
+<tr>
+<td>3</td>
+<td>BraidKV: Bandwidth-Demand-Aware KV Cache Placement for Agentic LLM Serving</td>
+<td>按带宽需求放置</td>
+<td>arXiv:2612.16196</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Coordinated KV Cache Residency and Adaptive Prefix Eviction</td>
+<td>全局共享逻辑对象</td>
+<td>arXiv:2612.16206</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Joint KV Cache Scheduling and Resource Allocation in Wireless Edge Networks</td>
+<td>无线边缘协同</td>
+<td>arXiv:2612.16402</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Trans-KV: Geometry-Decoupled Dual-Regime Streaming Quantization</td>
+<td>双机制流式量化</td>
+<td>arXiv:2612.16389</td>
+</tr>
+<tr>
+<td>7</td>
+<td>HBFetch: Latency Tolerant Integration of High-Bandwidth Flash</td>
+<td>HBF 专家迁移</td>
+<td>arXiv:2612.17137</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Unison: SLO-Driven Bandwidth Scheduling for Elastic LLM Serving</td>
+<td>计算网与存储网带宽</td>
+<td>arXiv:2612.16457</td>
+</tr>
+<tr>
+<td>9</td>
+<td>KVCC: Compiling KV Cache Optimizations into Production Inference Engines</td>
+<td>优化编译进引擎</td>
+<td>arXiv:2612.16243</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Fixed Memory, Long Context: Semantic Gravity Fields</td>
+<td>固定内存长上下文</td>
+<td>arXiv:2612.17084</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="prefill-2">一、重点方向：循环模型的 prefill 早退与缓存共享（2 篇）</h2>
+<h3 id="1-loopexit-prefill-early-exit-with-cache-sharing-for-looped-transformers">1. LoopExit: Prefill Early Exit with Cache Sharing for Looped Transformers</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17080">https://arxiv.org/abs/2612.17080</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：循环模型 · prefill 早退 · 中点缓存共享</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 通过在 R 轮上迭代共享层块来加深计算而不加参数，但<strong>让每个 prompt token 都跑完 R 轮会抬高 TTFT</strong>，而<strong>逐轮 KV cache 限制多轮并发</strong>。现有补救要么<strong>共享 KV 却不加速 prefill</strong>，要么依赖<strong>两阶段因果编码器-解码器重写</strong>而不是循环模型标准的 <strong>Prelude-Core-Coda 结构</strong>。<strong>LoopExit</strong> 在<strong>不改写三段骨架、不加参数</strong>的前提下，把 <strong>prefill 计算与常驻 KV 都砍掉近一半</strong>：<strong>prefill 中途退出，但解码时保留全部 R 轮</strong>。具体地，prefill 期间<strong>只有最后 w 个 prompt token 进入剩余的 Core 轮</strong>，它们<strong>同时关注每层共享的中点 KV 与宽度为 w 的局部窗口</strong>；<strong>Coda 与 Prelude 层逆序配对</strong>，且<strong>只处理最后一个 prompt 位置、不存 KV cache</strong>。144M–770M 的八轮稠密模型上，LoopExit 相对标准循环把<strong>解码困惑度降 1.1%–1.4%</strong>，并在 <strong>2%–10% 额外 token</strong> 内改造预训练 checkpoint。匹配预算下相对同骨架 KV 共享与异构循环编码器-解码器基线处于<strong>均衡且无损</strong>的工作点。从零训练的 <strong>51B KDA 与 69B MLA 循环 MoE</strong> 上，LoopExit 相对非循环基线把四基准平均提高 <strong>+2.78 与 +1.33 分</strong>，同时<strong>紧贴标准循环</strong>。进一步分析确认<strong>中点退出在各种递归深度上都成立</strong>，且长上下文下<strong>只需固定宽度的局部窗口</strong>；端到端 GPU 基准给出 <strong>1.92–1.98× 的 128K TTFT 加速</strong>，解码接近持平、固定内存吞吐更高。</p>
+<p><strong>对广域的启示</strong>：<strong>"prefill 中途退出 + 中点 KV 共享 + Coda 不存 KV"</strong> 给出了循环模型 KV 足迹的一个新下限：<strong>常驻 KV 砍掉近一半</strong>，而且<strong>不改架构、不加参数</strong>。跨域三问：①<strong>能传</strong>——传的是<strong>每层共享的中点 KV</strong>（不是 R 份平面）；②<strong>传多少</strong>——约为标准循环的一半；③<strong>能直接用</strong>——<strong>prefill 产物与解码需求不同</strong>：解码仍需全部 R 轮，所以跨域若只传中点 KV，<strong>接收端解码时要能补齐</strong>。注意它明确说<strong>不采用 CED 那类两阶段重写</strong>，这与我们此前收录的 CED-Loop（全局 KV 投影复用）是两种不同路线。</p>
+<h3 id="2-coroll-fast-and-memory-efficient-mixed-version-rollout-for-asynchronous-rl">2. CoRoll: Fast and Memory-Efficient Mixed-Version Rollout for Asynchronous RL</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16393">https://arxiv.org/abs/2612.16393</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：混合版本混批 · 稀疏权重链 · KV 迁移</li>
+</ul>
+<p><strong>摘要</strong>：RL 后训练在 rollout 生成与策略更新之间交替。<strong>异步 RL 中新策略版本到达时，旧版本的长尾轨迹仍在缩小的 batch 里解码</strong>。由于 <strong>LLM 服务引擎把每个 rollout 实例绑定到单一策略版本</strong>，新版本请求<strong>无法填进这些空闲 batch 槽</strong>，迫使现有系统要么<strong>打断未完成轨迹并重建其 KV cache</strong>，要么<strong>把版本隔离到不同实例</strong>。然而<strong>策略一致性是按轨迹要求的，不是按 rollout 实例</strong>。<strong>CoRoll</strong> 让<strong>多个策略版本的轨迹同批</strong>，同时<strong>每个仍绑定自己的策略</strong>。它建立在<strong>连续 RL 策略的 BF16 权重字节差异不到 1%</strong> 的观察上：每个实例把<strong>最老的活跃策略存为稠密锚点</strong>，并<strong>跨更新版本链式存稀疏 BF16 更新</strong>以精确重建。<strong>阶段感知内核</strong>在 prefill 时原地打补丁权重、把稀疏重建<strong>融合进共享内存 decode GEMM</strong> 以<strong>跨版本共享锚点 tile 读取</strong>，而<strong>版本感知调度器</strong>整合掉队者并<strong>实时迁移 KV cache</strong>。2B–8B 模型、8–64 GPU 的数学与编码负载上，CoRoll 吞吐比 Laminar 与 PSRL 分别高最多 <strong>2.90× 与 2.53×</strong>，并在<strong>不做轨迹中途策略切换</strong>的情况下用<strong>少 24% 的墙钟时间</strong>达到部分 rollout 的峰值奖励。</p>
+<p><strong>对广域的启示</strong>：<strong>"策略一致性按轨迹而非按实例"</strong> 是本篇最可搬的洞察——<strong>KV cache 的版本约束是按会话的，不是按节点的</strong>。跨域场景下，这意味着<strong>同一会话的 KV 可以在不同节点上用不同版本重建，只要每条轨迹内部一致</strong>。而"稠密锚点 + 稀疏更新链"把版本差异压到 <strong>&lt;1% 权重字节</strong>，对跨域传权重/状态同样是极省的做法。</p>
+<hr />
+<h2 id="3">二、放置策略与驻留协调（3 篇）</h2>
+<h3 id="3-braidkv-bandwidth-demand-aware-kv-cache-placement-for-agentic-llm-serving">3. BraidKV: Bandwidth-Demand-Aware KV Cache Placement for Agentic LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16196">https://arxiv.org/abs/2612.16196</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：按带宽需求放置 · 逐层重叠 · 免副本</li>
+</ul>
+<p><strong>摘要</strong>：agent 负载跨多轮复用<strong>长且增长的上下文</strong>。服务系统因此把 KV 张量缓存在 <strong>HBM / DRAM / SSD 的存储层级</strong>中，并<strong>逐层把 KV 加载与 prefill 计算重叠</strong>。为决定每份 KV 住在哪一层，现有系统依赖<strong>复用概率</strong>——把<strong>最可能被复用的 KV 放在最快的层</strong>。作者观察到<strong>在逐层重叠下，这个准则漏掉了真正造成 GPU 停顿的东西</strong>：<strong>低层命中只有在加载落后于计算时才会卡住 GPU</strong>，所以<strong>最快被复用的 KV 未必需要住在最快的层</strong>。<strong>BraidKV</strong> 按<strong>每个请求必须多快加载完</strong>（而非多快会被复用）来放置 KV：它<strong>把每个请求的 KV 块跨层切分</strong>，使它们的<strong>并发加载跟得上 prefill</strong>；<strong>从工具调用预测每个请求的加载时间预算</strong>；选择<strong>快速层占用最小</strong>的切分；<strong>驱逐在争用下增加最少停顿的块</strong>；并把<strong>驱逐与加载重叠</strong>，从而<strong>KV 可以无副本存储</strong>。两个 agent 负载、三个模型上，BraidKV 把 <strong>GPU 停顿时间减少最多 90.7%</strong>，平均 TTFT 改善 <strong>1.1–5.9×</strong>。</p>
+<p><strong>对广域的启示</strong>：这条是本季最该记住的<strong>放置准则修正</strong>：<strong>别按"复用概率"放，按"加载速度需求"放</strong>。因为<strong>停顿只在"加载跟不上计算"时发生</strong>——如果一个请求的加载预算很宽裕（工具调用时间长），它完全可以放在慢层。跨域版本直接成立：<strong>远端慢速层不是给"不重要"的 KV，而是给"加载时间预算宽裕"的请求</strong>。另外"<strong>驱逐与加载重叠 → 无副本存储</strong>"也是跨域池化的目标形态。</p>
+<h3 id="4-coordinated-kv-cache-residency-and-adaptive-prefix-eviction-for-agentic-llm-serving">4. Coordinated KV Cache Residency and Adaptive Prefix Eviction for Agentic LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16206">https://arxiv.org/abs/2612.16206</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：全局共享逻辑对象 · 去重优先 · 自适应前缀驱逐</li>
+</ul>
+<p><strong>摘要</strong>：agent 负载发<strong>长多轮 prompt、短输出</strong>，所以<strong>复用重复前缀的 KV cache 是降 TTFT 的主要杠杆</strong>。服务系统把这份缓存<strong>摊在多个数据并行实例的加速器内存与一个共享主机内存池上</strong>，但<strong>总容量用得很差</strong>：<strong>各层保留重复副本</strong>、<strong>实例之间看不到彼此的缓存</strong>、<strong>驱逐策略对前缀复用的建模过于粗略</strong>。论文把多实例 KV 缓存形式化为<strong>在全局内存预算下最大化可达前缀复用</strong>。<strong>CoRE（Coordinated Residency Engine）</strong>把每个 KV 块当作<strong>一个全局共享的逻辑对象</strong>、<strong>每个实例都能访问</strong>，并<strong>优先回收重复副本</strong>。<strong>APP（Adaptive Prefix Portfolio）</strong>优先驱逐<strong>因上下文重写而失效的后缀</strong>、<strong>在交错请求中测量重访间隔而非只看流逝时间</strong>、并在<strong>三种返回时间模型</strong>之间<strong>在线切换</strong>。四个 agent 编码负载、vLLM + Mooncake 上：<strong>有主机层时 CoRE 平均 TTFT 降最多 38%、无主机层时降 52%</strong>，<strong>APP 单独降最多 34%</strong>；仿真中 APP 把<strong>连续前缀命中率比 LRU 提高 6.4 个百分点</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把 KV 块当全局共享逻辑对象、优先回收重复副本"</strong> 正是跨域池化的核心——我们此前 XPool 的"零冗余"是单机版，这是<strong>多实例/跨域版</strong>。而 APP 的"<strong>优先驱逐因重写而失效的后缀</strong>"与我们此前收录的 Residency Is Not Enough（重写 vs 驱逐）一致：<strong>重写造成的失效比驱逐更该优先处理</strong>，因为它不可靠加容量解决。</p>
+<h3 id="5-joint-kv-cache-scheduling-and-resource-allocation-for-collaborative-llm-inference-in-wireless-edge-networks">5. Joint KV Cache Scheduling and Resource Allocation for Collaborative LLM Inference in Wireless Edge Networks</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16402">https://arxiv.org/abs/2612.16402</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：无线边缘 · QoS 感知 · 联合资源分配</li>
+</ul>
+<p><strong>摘要</strong>：<strong>KV cache 共享</strong>让设备端 LLM 能通过<strong>复用基站上更强 LLM 的潜表示</strong>来提升推理精度。但服务来自多个客户端的多样请求会产生<strong>异构的通信与计算成本、不同的精度增益</strong>，而<strong>纯效率导向的调度会反复忽略处于劣势的客户端</strong>。论文研究<strong>无线边缘网络上多客户端、基于 KV cache 的协同推理</strong>，把问题形式化为 <strong>QoS 感知的优化问题</strong>，<strong>联合决定协作决策、传输功率、带宽与计算速率</strong>，在<strong>精度提升、服务年龄覆盖、延迟与能耗</strong>之间取衡。作者提出 <strong>QGAO（QoS 感知贪心交替优化）</strong>：按<strong>估计净效用</strong>贪心准入客户端，并<strong>交替优化连续资源</strong>。实验显示 QGAO 实现高效且 QoS 感知的协同推理，<strong>一致优于低复杂度基线</strong>，并以<strong>显著更低的计算成本追平穷举</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"纯效率导向会系统性忽略弱势客户端"</strong> 在跨域多租户场景同样成立——<strong>跨域共享缓存不能让"离得远/链路差"的租户被反复跳过</strong>。QGAO 的"<strong>按估计净效用准入 + 交替优化连续资源</strong>"给了一个可搬的框架：<strong>先定"服务谁"，再定"给多少带宽/算力"</strong>。"服务年龄覆盖"这个指标也值得引入跨域调度。</p>
+<hr />
+<h2 id="2">三、量化与存储（2 篇）</h2>
+<h3 id="6-trans-kv-geometry-decoupled-dual-regime-streaming-quantization-for-heterogeneous-long-context-kv-caches">6. Trans-KV: Geometry-Decoupled Dual-Regime Streaming Quantization for Heterogeneous Long-Context KV Caches</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16389">https://arxiv.org/abs/2612.16389</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：双机制流式量化 · 几何解耦 · 免标定</li>
+</ul>
+<p><strong>摘要</strong>：在用户提问前压缩文档 KV cache 的模型必须<strong>保住相关性尚未知的段落</strong>。在 Gemma-4 的固定宽度对比中，<strong>旋转 key 与 value 在"有独立投影的稠密模型"上抬高注意力误差，而在"有共享投影的稀疏 MoE 模型"上降低误差</strong>。<strong>Trans-KV</strong> 是一个<strong>流式量化器</strong>，<strong>保留每个全局缓存位置</strong>。<strong>块级 key-value 对齐</strong>选择候选表示，<strong>观测到的前缀查询</strong>指导<strong>跨 key 通道与 value 位置的位宽分配</strong>，<strong>无需外部标定</strong>。在名义 <strong>每 token 每 KV 头 384 字节</strong>下，Trans-KV 相对两比特 KIVI 式基线把<strong>全上下文注意力输出归一化均方误差（NMSE）的几何平均</strong>在稠密模型上降 <strong>64.8%</strong>、稀疏模型上降 <strong>81.2%</strong>。16,384 token 以内，<strong>448 字节配置</strong>在六个任务组汇总分数上<strong>满足预先设定的 0.02 非劣效边界</strong>（稠密模型用平均配对差、稀疏模型用 10% 截尾均值）。128K token 时两种配置<strong>用掉 BF16 逻辑 KV 存储的 19.6%–27.6%</strong>；<strong>未融合的解码器在单请求上比 BF16 慢</strong>。</p>
+<p><strong>对广域的启示</strong>：一个<strong>架构相关的反直觉结论</strong>：<strong>旋转 key/value 在稠密模型上有害、在稀疏 MoE 上有益</strong>——所以<strong>跨域量化不能套用统一的旋转策略</strong>，要按投影结构区分。Trans-KV 的"<strong>保留每个全局缓存位置</strong>"也值得注意：这与我们此前 AlignKV 的"避免保留碎片化"是同一类考虑。<strong>未融合解码器比 BF16 慢</strong>这一条要诚实对待——省了存储不等于省了时间。</p>
+<h3 id="7-hbfetch-latency-tolerant-integration-of-high-bandwidth-flash-for-capacity-intensive-llm-inference">7. HBFetch: Latency Tolerant Integration of High-Bandwidth Flash for Capacity-Intensive LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17137">https://arxiv.org/abs/2612.17137</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：HBF 专家迁移 · 写密集留 HBM · 干扰感知调度</li>
+</ul>
+<p><strong>摘要</strong>：LLM 已超出服务它们的 GPU 内存，近期的 MoE 模型需要<strong>最先进 GPU 内存容量的 5.8 倍</strong>。<strong>高带宽闪存（HBF）</strong> 以 <strong>HBM 的 16 倍密度</strong>填补缺口，但代价是<strong>读延迟高 100–1000 倍、带宽更低</strong>。先前工作用预取隐藏延迟，但 <strong>GPU 核心仍暴露在 HBF 面前、因而被其降低的带宽限制</strong>。<strong>HBFetch</strong> 是一个异构内存架构：<strong>把 MoE 的专家存在 HBF</strong>、<strong>把写密集数据（如 KV cache）留在 HBM</strong>、并在<strong>每层使用前把该层选中的专家迁移到 HBM</strong>。结果是 <strong>GPU 核心只从 HBM 读</strong>，以 <strong>HBM 的带宽与延迟</strong>获得 <strong>HBF 的容量</strong>。它依赖的洞察是：<strong>MoE 解码层留下足够的空闲 HBM 带宽</strong>，可以在<strong>当前层执行时迁移下一层的专家</strong>。为利用这段空闲带宽，HBFetch 引入两个机制：<strong>copy lists</strong>（让<strong>数据依赖的迁移由 GPU 触发、不经主机</strong>，同时<strong>维持 HBF 的全部带宽</strong>），以及<strong>干扰感知的内存调度</strong>（最小化迁移写入对 GPU 核心内存请求的干扰）。HBFetch 因此让<strong>单张 GPU 服务最多 5.8 倍大的模型</strong>、15–52 token/秒，解码吞吐几何平均比后端预取高 <strong>1.21×</strong>、比朴素拷贝引擎高 <strong>1.17×</strong>、比 PCIe 专家卸载高 <strong>7.96×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"写密集数据（KV cache）留在 HBM、只读数据（专家）放 HBF"</strong> 是一条清晰的分工原则——<strong>按读写比而非按热度分层</strong>。跨域版本：<strong>本地保留写密集部分、远端放只读部分</strong>，因为写要回传、读只需取一次。"copy lists 让迁移由 GPU 触发不经主机"与 MFlashKV 的 GPU 直驱 NVMe 是同一思路。</p>
+<hr />
+<h2 id="3_1">四、编译抽象与固定内存（3 篇）</h2>
+<h3 id="8-unison-slo-driven-bandwidth-scheduling-for-elastic-llm-serving">8. Unison: SLO-Driven Bandwidth Scheduling for Elastic LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16457">https://arxiv.org/abs/2612.16457</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：计算网 vs 存储网 · 弹性扩缩 · SLO 驱动</li>
+</ul>
+<p><strong>摘要</strong>：MaaS 平台在共享 GPU 集群上服务 LLM，受<strong>两个 SLO</strong>约束：TTFT 与 TPOT。生产集群用<strong>快速计算网络</strong>连接 GPU，但<strong>通过慢得多的网络访问存储</strong>。由于<strong>推理让计算网络大量空闲</strong>，近期系统也用它<strong>传输模型权重</strong>。这股流量<strong>与推理争抢同一批链路</strong>。<strong>推理流量维持现有实例的服务速率</strong>，而<strong>权重传输扩展服务容量</strong>。但现有系统给推理<strong>严格优先级</strong>，<strong>延迟了容量扩展并恶化整体 SLO 达成</strong>。<strong>Unison</strong> 是一个 SLO 感知的扩缩网络调度器，<strong>动态重分配带宽以最大化 TTFT 与 TPOT 的联合达成</strong>。基于实时系统状态，Unison 估计<strong>每个候选带宽份额如何影响在途服务</strong>、以及<strong>新副本何时能就绪接收请求</strong>；它按<strong>预测的同时满足两个 SLO 的请求净增量</strong>在线更新扩缩带宽份额，并通过<strong>限制在飞 RDMA 字节数</strong>在<strong>毫秒内回收带宽</strong>。在 ModelExpress 上实现、四个真实突发 trace 评测：相对严格推理优先级，Unison 在共置服务中达到最多 <strong>1.58×</strong> 的联合 SLO 达成、在 PD 分离服务中最多 <strong>1.59×</strong>；相对 SOTA 基线分别提升 <strong>1.33× 与 1.17×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"给推理严格优先级"是个陷阱</strong>——它<strong>延迟容量扩展，反而恶化整体 SLO</strong>。跨域场景完全同构：<strong>跨域缓存预取/权重同步若被推理流量严格压制，扩容永远来不及时</strong>。Unison 的解法是<strong>按"预测的 SLO 净增量"在线调整带宽份额</strong>，并<strong>用限制在飞字节数来保证毫秒级回收</strong>——这条在跨域链路上尤其重要，因为广域 RTT 长、回收慢。</p>
+<h3 id="9-kvcc-compiling-kv-cache-optimizations-into-production-inference-engines">9. KVCC: Compiling KV Cache Optimizations into Production Inference Engines</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16243">https://arxiv.org/abs/2612.16243</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：DSL + 编译器 · 插件化 · 引擎无关</li>
+</ul>
+<p><strong>摘要</strong>：KV cache 优化（修改 LLM KV cache 的<strong>形状、数据类型或内容</strong>的方法）在研究原型中显示出<strong>巨大的吞吐增益与延迟下降</strong>，却<strong>很少进入生产服务引擎</strong>（如 vLLM、SGLang）。原因有二：①<strong>研究者要重写方法以适配引擎内部，有陡峭的学习曲线</strong>；②<strong>每个优化都往服务引擎注入额外逻辑</strong>，接受粗心的设计会带来<strong>维护开销与减速</strong>。为弥合这个缺口，关键洞察是：<strong>尽管 KV cache 优化形态多样，它们可以由一小组基本操作组合而成</strong>，而每个基本操作可以<strong>为每个服务引擎实现一次、作为插件，无需改动引擎源码</strong>。<strong>KVCC</strong> 是<strong>首个完整系统（DSL、编译器、运行时）</strong>，把为 KV cache 优化写的<strong>类 PyTorch 代码编译成能在未修改服务引擎中运行的程序</strong>。它把<strong>KV cache 优化的开发复杂度与服务引擎的开发复杂度分离</strong>：引擎专注在每个模型与硬件上的极致系统性能，而 KV cache 优化继续探索算法。KVCC 在 vLLM 与 SGLang 上实现，用 <strong>14 种方法</strong>在广泛负载与模型架构上评测：相对这些方法在这些引擎中的<strong>手写集成</strong>，KVCC <strong>匹配或超过其吞吐，而代码行数少 22–631×</strong>；它还帮<strong>此前没有手写集成</strong>的 KV 优化达到最多 <strong>3.3×</strong> 更高的输出吞吐。</p>
+<p><strong>对广域的启示</strong>：<strong>"一小组基本操作 + 每个引擎实现一次"</strong> 是让跨域缓存研究落地的关键——我们这个库里 400 篇论文的优化，<strong>绝大多数不会进生产引擎</strong>。对跨域研究者的实际建议是：<strong>把跨域缓存策略表达成少数基本操作（形状/类型/内容变换）的组合</strong>，而不是每次改引擎。这也是我们此前 Allotrope（混合精度统一层）思路的更一般化版本。</p>
+<h3 id="10-fixed-memory-long-context-semantic-gravity-fields-for-unmodified-language-models">10. Fixed Memory, Long Context: Semantic Gravity Fields for Unmodified Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17084">https://arxiv.org/abs/2612.17084</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：固定内存长上下文 · 轨道记忆召回 · 免训练</li>
+</ul>
+<p><strong>摘要</strong>：Transformer 的 KV cache <strong>随它读过的每个 token 增长</strong>，所以长上下文通常要付出<strong>内存、重训练或模型外的检索流水线</strong>。论文评估 <strong>Semantic Gravity Fields（SGF）</strong>：一个<strong>免训练</strong>的 KV cache 替代方案，用于<strong>未修改的模型</strong>。SGF 维持一个<strong>固定大小的场</strong>表示模型读过的<strong>全部历史</strong>（而不是近期 token 的窗口），并在旁边把<strong>日后可能需要的精确细节写到磁盘上的轨道记忆（orbital memory）</strong>，当后续轮次需要时<strong>把它们取回模型上下文</strong>（轨道召回）。在 <strong>Gemma 4 E2B</strong>（约 2B 有效参数、训练到 128K token）上，SGF 的<strong>常驻状态</strong>（RAM 与 GPU 内存中持有的部分）在 <strong>4K 到 4M token 的每个长度都约为 19 MB</strong>。13 个 RULER 任务上，SGF 在训练上下文内的六个长度中有五个<strong>匹配或超过全 KV</strong>，128K 时 <strong>87.1 对 72.5</strong>，并继续延伸：<strong>1M 时 86.3、2M 时 80.7、4M 时 82.4</strong>，而<strong>全 KV cache 在 4M 需要 25.8 GB</strong>。<strong>从 128K 到 4M 的下降与零不可区分</strong>。<strong>同样大小的流式缓存在 128K 时掉到 10.6</strong>。2M 时该曲线<strong>与最强已发表结果（一个在约 2T token 上重训练的 9B 模型）相差不到一个点</strong>。作者称这是他们找到的<strong>1M 与 2M 上不训练模型的方法中的最高分</strong>，4M 上是<strong>唯一</strong>的不训练模型完整 RULER 结果。两段 20,000 轮对话（8.4M 与 9.2M token，两个模型族）以<strong>平坦的内存、速度与人工核查的失败率</strong>运行。在一段四年、2M token、含 424 个关于"顺带提到的事实"问题的对话中，<strong>E2B 开思考时答对 71%</strong>。多数剩余错误来自<strong>模型如何使用轨道召回给它的东西</strong>，所以<strong>更大模型应能提高这些分数</strong>。</p>
+<p><strong>对广域的启示</strong>：这是<strong>"固定内存 + 磁盘轨道记忆 + 按需召回"</strong> 最彻底的一个实现——<strong>常驻 19 MB 不变，而全 KV 在 4M 需要 25.8 GB</strong>，且<strong>不训练模型</strong>。对跨域的直接含义是：<strong>跨域/跨节点的"长期记忆"完全可以做成"固定大小常驻 + 磁盘上的精确细节"</strong>——常驻部分极小、可随时同步，细节按需取回。这与我们此前 HeadMem（只存检索头的压缩 key，290× 压缩）是同一方向的两种实现。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>放置准则要改</strong>：<strong>别按"复用概率"放，按"加载速度需求"放</strong>（BraidKV）——因为<strong>停顿只在"加载跟不上计算"时发生</strong>。跨域版本：远端慢层不是给"不重要"的 KV，而是给<strong>加载时间预算宽裕</strong>的请求（工具调用长的会话）。</li>
+<li><strong>把 KV 块当全局共享逻辑对象</strong>（CoRE）：跨域池化应<strong>先回收重复副本</strong>，再谈容量规划。</li>
+<li><strong>"给推理严格优先级"是陷阱</strong>（Unison）：跨域缓存预取若被推理流量严格压制，扩容永远来不及时，反而恶化整体 SLO。</li>
+<li><strong>旋转 key/value 的效果依架构而异</strong>（Trans-KV）：稠密模型上有害、稀疏 MoE 上有益——<strong>跨域量化不能套用统一旋转策略</strong>。</li>
+<li><strong>"固定大小常驻 + 磁盘轨道记忆"</strong>（SGF）：19 MB 常驻覆盖 4M token，而全 KV 需 25.8 GB。跨域长期记忆可以做成"极小常驻 + 按需召回"。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-10）；重点方向有实质进展（LoopExit 的 prefill 早退与中点 KV 共享）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-11.html"><span class="dir">← 上一期</span><span class="d">12月11日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

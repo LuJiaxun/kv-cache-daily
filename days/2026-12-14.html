@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-14</title>
+<meta name="description" content="2026-12-14 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月14日 · 周一</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-14">KV Cache 论文日报 · 2026-12-14</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：路由评估的统计效力 1 篇 · 跨硬件逐位一致 1 篇 · 多轮与流式缓存 3 篇 · 调度与协同优化 3 篇 · 近存计算与工具裁剪 2 篇</p>
+<p><strong>本期主线</strong>：<strong>"路由好不好"这个问题第一次被要求做统计检验</strong>。<em>PressureCache</em> 用 320 次运行、169,908 个请求做受控研究，结论是：<strong>外部 CPU 压力会改变 16.7%–30.0% 的路由决策，但四个主要对比中只有一个满足预先定义的延迟改善标准</strong>；而<strong>同一策略的独立执行之间，P95 延迟的相对标准差达 3.6%（Qwen2.5-7B）与 12.5%（Mistral-7B）</strong>。也就是说——<strong>很多"路由改进"可能只是执行噪声</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为存量批次</strong>——arXiv 周日公告要到北京时间周一上午才出，故最新公告日仍为 12-10。<strong>「混合注意力 + 非前缀复用」本期无新作</strong>。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Understanding the Effectiveness and Limitations of Resource-Aware Routing in LLM Serving</td>
+<td>路由评估的统计效力</td>
+<td>arXiv:2612.13943</td>
+</tr>
+<tr>
+<td>2</td>
+<td>BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference</td>
+<td>跨硬件逐位一致</td>
+<td>arXiv:2612.14014</td>
+</tr>
+<tr>
+<td>3</td>
+<td>REFILL: Post-Answer Cache Completion with Pixel Pre-Pruning</td>
+<td>答案后补全缓存</td>
+<td>arXiv:2612.14464</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Rolling KV Caches for Efficient Streaming Inference of Time-Series Foundation Models</td>
+<td>滚动缓存与有界陈旧</td>
+<td>arXiv:2612.14237</td>
+</tr>
+<tr>
+<td>5</td>
+<td>RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing</td>
+<td>时间 RoPE 重定相</td>
+<td>arXiv:2612.15158</td>
+</tr>
+<tr>
+<td>6</td>
+<td>dLLMSlice: Elastic SM Partitioning and Layer-Preemptible Refresh</td>
+<td>层粒度可抢占刷新</td>
+<td>arXiv:2612.13541</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Beyond Isolated Speedups: Agentic Co-Optimization for VLM Inference</td>
+<td>组合优化与质量恢复</td>
+<td>arXiv:2612.16326</td>
+</tr>
+<tr>
+<td>8</td>
+<td>BitAcc: Processing-Near-Memory BitNet Decoding Accelerator</td>
+<td>三值模型近存计算</td>
+<td>arXiv:2612.09494</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Tool-Prune: Calibrated Schema Pruning and Confidence-Gated Tool Routing</td>
+<td>工具 schema 裁剪</td>
+<td>arXiv:2612.12523</td>
+</tr>
+<tr>
+<td>10</td>
+<td>SemWM: Data-Efficient Streaming World Models with Semantic Action Priors</td>
+<td>流式世界模型分阶段适配</td>
+<td>arXiv:2612.10366</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、路由评估与可复现性（2 篇）</h2>
+<h3 id="1-understanding-the-effectiveness-and-limitations-of-resource-aware-routing-in-llm-serving">1. Understanding the Effectiveness and Limitations of Resource-Aware Routing in LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.13943">https://arxiv.org/abs/2612.13943</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：资源感知路由 · 执行变异度 · 统计效力</li>
+</ul>
+<p><strong>摘要</strong>：分布式 LLM 服务中，路由决策的有效性取决于<strong>缓存上下文的可用性</strong>与<strong>各服务实例的推理负载</strong>。但<strong>外部资源压力会独立于这些路由指标影响推理性能</strong>。作者开发 <strong>PressureCache</strong>——一个把<strong>外部资源压力</strong>与 <strong>KV-cache 局部性</strong>及<strong>推理负载</strong>整合起来的实验框架。通过<strong>四项受控研究、320 次运行、169,908 个请求</strong>，他们从<strong>争用检测、路由响应、延迟改善</strong>三个维度刻画路由有效性，并在同质资源条件下用<strong>策略等价配置</strong>考察<strong>执行变异度</strong>。结果：<strong>外部 CPU 压力在争用期间改变了 16.7%–30.0% 的路由决策</strong>，但<strong>四个主要对比中只有一个满足预先定义的延迟改善标准</strong>。而<strong>等价路由策略的独立执行之间，相对种子内 P95 延迟标准差为 3.6%（Qwen2.5-7B）与 12.5%（Mistral-7B）</strong>。作者的分析刻画了资源测量、路由行为与服务性能之间的关系，并考察了<strong>确立可靠延迟改善所需的统计分辨率</strong>。结论：<strong>评估资源感知路由必须把执行变异度纳入考量</strong>，而不只是测量争用、路由响应与延迟差异。</p>
+<p><strong>对广域的启示</strong>：这篇的方法论价值大于技术价值——<strong>跨域路由方案的评估必须先算清楚"多大改善才算真"</strong>。它给出的量级很实用：<strong>同策略独立执行的 P95 延迟标准差是 3.6%–12.5%</strong>，所以<strong>小于这个幅度的"改进"不该采信</strong>。这与我们此前反复遇到的"聚合指标掩盖真实效应"是同一类问题，但这次是在<strong>实验设计层面</strong>。</p>
+<h3 id="2-bitexact-llm-cross-hardware-bit-identical-bf16-inference-with-cryptographic-execution-receipts">2. BitExact LLM: Cross-Hardware Bit-Identical BF16 Inference with Cryptographic Execution Receipts</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14014">https://arxiv.org/abs/2612.14014</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：跨硬件逐位一致 · 定点执行 · 加密执行凭据</li>
+</ul>
+<p><strong>摘要</strong>：标准 LLM 推理会因<strong>batch size、KV-cache 布局、kernel 选择或硬件变化</strong>而漂移，因为 <strong>IEEE-754 浮点加法不满足结合律</strong>。即使是 <strong>batch-invariant 浮点 kernel 也只是在一个 GPU 家族内固定归约调度，并不保证跨不同 GPU 与 CPU 输出一致</strong>。<strong>BitExact LLM</strong> 是一个执行与验证引擎，把<strong>跨硬件可复现性做成显式契约</strong>：把未修改的 BF16 权重<strong>逐位分解</strong>为<strong>三个有符号 8-bit 整数 limb 加一个稀疏残差</strong>，用<strong>溢出检查的定点与整数算术</strong>执行线性投影与 transformer 非线性，并用<strong>确定性整数 Gumbel-max 规则</strong>采样 token。生成会发出紧凑（<strong>约 2.5–3.7 KB</strong>）的无浮点 <code>bitexact.receipt.v1</code> 证明（可选对<strong>逐 token int64 logit 摘要的 RFC 6962 SHA-256 Merkle 根</strong>做 Ed25519 签名），配套 <code>bitexact.trace.v1</code> 层承诺（<strong>O(log L) 交互式二分深度；给定已承诺的 int64 见证时 O(1) 单层争议重放</strong>）与 <strong>SHA-256 哈希链的 SQLite WORM 账本</strong>。跨<strong>七个公开 BF16 checkpoint</strong>（Llama-3.2-1B、Llama-3.1-8B、Qwen2.5-1.5B/7B-Instruct、Qwen3-1.7B/4B-Instruct-2507/8B）：<strong>逐位重建 BF16 权重</strong>，在 <strong>H100 Triton、H100 cuBLAS 与 x86_64 CPU 验证之间实现 0-bit logit 与 token 偏差</strong>，且<strong>平均 logit 误差比标准 BF16 离 FP32 近 137×–5,015×</strong>（100.0% top-1 一致）。作者还报告了 eager 解码吞吐（<strong>H100 上 2.57–7.14 tok/s</strong>）、历史 vLLM 插件测量与 limb 归约的形式 Amdahl 下界。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV-cache 布局变化会导致输出漂移"</strong> 这条对跨域是硬约束——<strong>不同节点用不同布局/不同 kernel 拼出来的缓存，会让同一个请求给出不同结果</strong>。BitExact 的做法是极端的（整数 limb + 定点执行，代价是吞吐 2.57–7.14 tok/s），但它的<strong>凭据机制值得借</strong>：跨域若要审计"这次推理到底用了什么缓存"，<strong>2.5–3.7 KB 的收据 + O(log L) 二分争议</strong>是很实用的设计。</p>
+<hr />
+<h2 id="3">二、多轮与流式缓存（3 篇）</h2>
+<h3 id="3-refill-post-answer-cache-completion-with-pixel-pre-pruning">3. REFILL: Post-Answer Cache Completion with Pixel Pre-Pruning</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14464">https://arxiv.org/abs/2612.14464</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：答案后补全 · 像素预剪枝 · 多轮 VLM</li>
+</ul>
+<p><strong>摘要</strong>：高分辨率视觉语言模型处理大量视觉 token，推理开销大。视觉 token 剪枝降低成本，但<strong>多数方法只针对单轮推理</strong>。<strong>多轮交互中用户可能对同一张图问不同问题</strong>：<strong>复用为第一个问题剪枝的缓存可能让后续问题访问不到所需信息</strong>，而<strong>重算视觉上下文又产生重复计算</strong>。<strong>REFILL</strong> 是免训练方法，<strong>把首次回答的计算与可复用视觉 KV cache 的准备分开</strong>：它在<strong>视觉编码前</strong>做<strong>分辨率校正的像素剪枝</strong>，并在<strong>语言模型中间层</strong>为首次回答选择问题相关 token；<strong>之后从存储的隐状态补全保留池的上层 KV cache</strong>，让后续问题能<strong>选择不同的子集</strong>。六个基准、InternVL3 / InternVL3.5 / Qwen2.5-VL 上：REFILL 在 InternVL 上把首次回答的 GPU 时间加速 <strong>1.39–1.43×</strong>、Qwen2.5-VL 上 <strong>1.16–1.17×</strong>（不含 CPU 预处理），同时<strong>六任务平均准确率与不剪枝相差 1.2 点以内</strong>（首轮与后续轮）。在<strong>累积历史的文档对话</strong>中，补全在<strong>六个模型-任务对中的五个</strong>上显著提升后续轮准确率（<strong>3.4–22.1 点</strong>）。补全增加计算，但<strong>当轮次间有足够空闲时间与 GPU 余量时，其延迟可以被隐藏</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"先用低精度/剪枝版回答，再在空闲时补全完整缓存"</strong> 是跨域增量投递的一个漂亮范式：<strong>急用时传小份，闲时补齐</strong>。而且它明确指出<strong>补全的延迟可以藏在轮次间的空闲里</strong>——这正是跨域场景最容易获得的窗口（用户思考时间、工具执行时间）。</p>
+<h3 id="4-rolling-kv-caches-for-efficient-streaming-inference-of-time-series-foundation-models">4. Rolling KV Caches for Efficient Streaming Inference of Time-Series Foundation Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.14237">https://arxiv.org/abs/2612.14237</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：滚动缓存 · 有界陈旧 · 刷新周期</li>
+</ul>
+<p><strong>摘要</strong>：时间序列基础模型提供准确的零样本预测，但<strong>流式推理昂贵</strong>，因为<strong>每次到达都把输入滑动一个 patch，而常规推理会重编码整个窗口</strong>。<strong>只追加的语言模型 KV 缓存在此不适用</strong>，因为滑动还会<strong>驱逐最旧的 patch 并让存活状态变陈旧</strong>。作者引入<strong>滚动 KV cache</strong>，把<strong>跨窗口复用视为有界陈旧</strong>：逐层 KV 状态放在<strong>环形缓冲区</strong>中；每次快速更新<strong>驱逐一个槽、保留存活者、只编码新 patch</strong>，而<strong>每 R 个请求做一次全量刷新以重置误差</strong>。他们识别出<strong>两个误差来源</strong>——<strong>存活 patch 的上下文已改变</strong>与<strong>新 patch 读到陈旧 KV 状态</strong>——并推导出一个<strong>条件有限复用界</strong>，把<strong>缓存误差预算映射到复用年龄</strong>。TimesFM-3.0 上滚动复用<strong>以 5.2–6.6× 更低延迟匹配全量重算精度</strong>；<strong>把固定延迟预算花在多 4 倍历史上，预测误差降 17%</strong>。九个 checkpoint、七个数据集上，固定周期工作点给出 <strong>1.4–5.2× 加速</strong>、<strong>误差变化中位数低于 6%</strong>（四个 checkpoint 低于 1%）。<strong>逐序列的上下文与刷新选择</strong>在 <strong>2% 误差预算内达到 1.3–7.4× 加速</strong>，说明<strong>刷新策略必须按负载标定</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把陈旧当作有界资源来管理"</strong> 是我们见过的最清晰的表述：<strong>推导出一个把误差预算映射到复用年龄的界</strong>，然后按预算决定多久刷新一次。跨域场景完全同构：<strong>跨域缓存的刷新周期应当由"允许的误差预算"反推，而不是拍一个固定间隔</strong>。另外那个结论——<strong>"把延迟预算花在更多历史上"</strong>——提示跨域有时<strong>多传一点历史比多刷新更划算</strong>。</p>
+<h3 id="5-rephase-forcing-training-free-long-video-generation-via-temporal-rope-rephasing">5. RePhase Forcing: Training-Free Long Video Generation via Temporal RoPE Rephasing</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.15158">https://arxiv.org/abs/2612.15158</a></li>
+<li><strong>时间</strong>：2026-12-09</li>
+<li><strong>方向</strong>：时间 RoPE 重定相 · sink 使用率 · 免训练</li>
+</ul>
+<p><strong>摘要</strong>：自回归视频扩散支持用<strong>固定大小 KV cache</strong> 连续生成，但长 rollout 仍有<strong>身份漂移与质量退化</strong>。近期的 <strong>sink 方法</strong>把开场帧作为<strong>持久锚点</strong>保留，并在滑动窗口内<strong>重映射其时间位置</strong>。但<strong>保留这些帧并不保证它们被用到</strong>：在窗口远端，<strong>它们被关注的程度远低于靠近当前 chunk 的帧</strong>，而<strong>把它们移近会以不同方式影响每个时间 RoPE 带</strong>。<strong>RePhase Forcing</strong> 是一个<strong>免训练的选择性时间重定相</strong>框架：对给定缓存布局，它<strong>从逐帧注意力响应自动选择要重定相的带</strong>，范围由<strong>缓存的时间尺度</strong>设定。去噪期间，它<strong>只在这些被选中的带内把编码的 sink 位置移近当前 query</strong>，从而<strong>加强长程锚定</strong>同时<strong>保住帧间相对间距</strong>。<strong>无需参数更新、无需额外 KV 预算</strong>，它改善分钟级与多分钟生成的主体一致性并保持有竞争力的运动动态，在 Self Forcing 上取得<strong>免训练方法中最高的 VBench-Long Total</strong>。<strong>不经修改地应用于 Causal Forcing 与 LongLive</strong>，在两者上都带来一致增益。</p>
+<p><strong>对广域的启示</strong>：<strong>"保留了 ≠ 被用到"</strong> ——这与 12-10 那篇 MEMENTO 的"记忆必须可被访问"是同一件事的另一个侧面：<strong>锚点帧留在缓存里，但因为位置太远而注意力不足</strong>。RePhase 的解法是<strong>只调整位置编码的特定带</strong>（不是全部），这对跨域有个直接启示：<strong>跨域重定位缓存时，不需要重算内容，但要选对重定位的维度</strong>。</p>
+<hr />
+<h2 id="3_1">三、调度与协同优化（3 篇）</h2>
+<h3 id="6-dllmslice-elastic-sm-partitioning-and-layer-preemptible-refresh">6. dLLMSlice: Elastic SM Partitioning and Layer-Preemptible Refresh</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.13541">https://arxiv.org/abs/2612.13541</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：层粒度可抢占 · SM 弹性分区 · 扩散 LLM</li>
+</ul>
+<p><strong>摘要</strong>：扩散 LLM（dLLM）通过<strong>迭代 token 精化</strong>生成文本。带块级 KV 缓存时，推理在<strong>昂贵的全上下文 Refresh 操作</strong>与<strong>轻量 Reuse 步</strong>之间交替。现有服务系统<strong>在时间上共享 GPU</strong>，导致 <strong>Reuse 被长 Refresh 挡住</strong>。空间隔离能缓解阻塞，但<strong>不可抢占的 Refresh 执行限制了空闲资源回收并延迟更高优先级的 Refresh</strong>。<strong>dLLMSlice</strong> 支持 Refresh 与 Reuse 之间的<strong>弹性空间 GPU 共享</strong>。其关键机制 <strong>LayerRefresh 逐层执行 Refresh</strong>，从而<strong>可抢占并可重分配 SM 而无需重算已完成层</strong>；任一阶段都能回收空闲 SM。一个<strong>工作感知调度器</strong>按<strong>跨输出块估计的剩余工作量</strong>优先 Refresh，并带<strong>基于等待的优先级提升</strong>。LLaDA-8B 与 Dream-7B、三种负载、A100 与 L40S 上：<strong>80% 延迟 SLO 达成率下，服务容量比 Sangam 高 7–30%（A100）与 5–30%（L40S）</strong>，比工作感知版 Sangam 高最多 30%；A100 高负载下 <strong>goodput 提升 15–45%</strong>，尾延迟在两个负载上最多增 3%、长上下文摘要上最多 19%（可通过调优先级提升来降低）。<strong>层粒度执行不引入额外近似</strong>，隔离 Refresh 测量中<strong>开销最多 0.2%</strong>，验证运行中产生<strong>逐位相同的 logits</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把长操作拆成可抢占的粒度"</strong> 是跨域调度的通用需求——<strong>一个不可抢占的长时间操作会挡住所有其他工作</strong>。LayerRefresh 的做法是<strong>逐层执行、可在层边界抢占、不重算已完成层</strong>。跨域版本：<strong>跨域同步/重算应当按层或按块切分，让它可以在边界被抢占</strong>。而且它证明了<strong>这样切分不引入近似</strong>（逐位相同 logits）。</p>
+<h3 id="7-beyond-isolated-speedups-agentic-co-optimization-for-vlm-inference">7. Beyond Isolated Speedups: Agentic Co-Optimization for VLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16326">https://arxiv.org/abs/2612.16326</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：组合优化 · 质量恢复 · 闭环部署</li>
+</ul>
+<p><strong>摘要</strong>：VLM 推理可通过<strong>视觉 token 缩减、结构化剪枝、量化与运行时优化</strong>加速。但<strong>孤立有效的优化在组合后可能违反质量约束或无法带来端到端加速</strong>；架构异构性、依赖关系与昂贵评估使联合优化复杂。<strong>Agent4FastVLM</strong> 是一个以技能为中心的 agent 框架，用于质量约束下的 VLM 压缩与部署。agent <strong>检查模型接口、适配并修复优化技能</strong>，并<strong>跨架构累积已验证的适配与执行证据</strong>。<strong>Evidence-Guided Stagewise Search（ESS）</strong>用质量、兼容性与硬件证据筛选候选，通过<strong>任务级早拒与已验证产物复用</strong>降低搜索成本。当<strong>各自合格的优化在组合后违反质量约束</strong>时，<strong>Composition-Aware Paired Recovery（CPR）</strong>用<strong>组合级质量反馈</strong>联合恢复 <strong>FFN 容量与视觉 token</strong>。<strong>Closed-Loop Deployment Refinement（CDR）</strong>随后通过硬件测量与全套质量验证精调<strong>运行时与 KV cache 设置</strong>。消融显示搜索效率与质量恢复改善，而<strong>独立优化与朴素组合的对比暴露了孤立加速的局限</strong>。七个 VLM 家族、三种 GPU 架构上，在五个基准上满足 <strong>95% 平均质量保留</strong>约束的同时取得最多 <strong>7.82× 端到端加速</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"各自合格的优化在组合后可能失效"</strong> ——这正是跨域方案最常见的失败模式：<strong>压缩、驱逐、量化、跨层共享各自都过线，叠起来就崩</strong>。CPR 的思路值得借：<strong>用组合级反馈去联合恢复多个维度</strong>（不是逐个修）。CDR 的"<strong>用硬件测量闭环精调 KV cache 设置</strong>"也提示：跨域缓存参数必须在真实链路上闭环调。</p>
+<h3 id="8-bitacc-processing-near-memory-bitnet-decoding-accelerator">8. BitAcc: Processing-Near-Memory BitNet Decoding Accelerator</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.09494">https://arxiv.org/abs/2612.09494</a></li>
+<li><strong>时间</strong>：2026-12-06</li>
+<li><strong>方向</strong>：三值模型 · 近存计算 · DDR5</li>
+</ul>
+<p><strong>摘要</strong>：<strong>三值 LLM</strong>（如 BitNet b1.58）把所有线性投影权重约束在 <strong>{-1, 0, +1}</strong>，这让它们适合在用户自己机器上以 <strong>batch size 1</strong> 推理。但<strong>解码三值 LLM 受数据搬运限制</strong>：每个 token 要把<strong>所有投影权重与不断增长的 KV cache</strong> 从 DRAM 搬到处理器，而<strong>每个权重只用一次</strong>。先前的三值推理引擎<strong>让算术变便宜但不减少数据搬运</strong>，而先前的存内处理架构<strong>针对带乘累加单元的非三值 LLM</strong>。<strong>BitAcc</strong> 是建立在 <strong>DDR5 内存模块</strong>上的分层近存处理架构，关键观察是<strong>三值投影可分解为"依赖激活的部分"（小且对所有 DRAM bank 相同）与"依赖权重的部分"（大且无需乘法器）</strong>。BitAcc 在<strong>存权重与 KV cache 的 bank 旁的 bank 级处理引擎</strong>中执行"依赖权重的部分"与注意力，而<strong>"依赖激活的部分"在所有 bank 共享的 DIMM 级 PE 中只执行一次</strong>。RTL 实现两者 PE，并用 Ramulator 2.0 周期级模拟器在<strong>十二种 BitNet 配置（125M–100B）</strong>上评测。128-token KV 历史下，BitAcc 相对 BitNet.cpp、T-MAC 与 llama.cpp（M2 Ultra）平均解码吞吐分别高 <strong>3.14×、3.18×、10.87×</strong>，并<strong>超过任何从同一 DDR5 rank 读权重的处理器的理论吞吐 5.1–17.3×</strong>；从 1 到 8 个 DRAM 芯片吞吐提升 <strong>3.85×</strong>，<strong>解码等待片外数据搬运的时间平均减少 103×</strong>。bank 级 PE 占 16-Gb DDR5 die 面积的 <strong>32.95%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"让算力靠近存权重与 KV 的地方"</strong> 又一次被验证——<strong>等待片外数据搬运的时间减少 103×</strong>。那个分解观察也很有用：<strong>把计算拆成"依赖激活的小部分"与"依赖权重的大但无需乘法器的部分"，分别放在不同层级</strong>。跨域版本：<strong>激活相关的小计算在本地做，权重/状态相关的大计算在存储侧做</strong>。</p>
+<hr />
+<h2 id="2_1">四、工具裁剪与流式世界模型（2 篇）</h2>
+<h3 id="9-tool-prune-calibrated-schema-pruning-and-confidence-gated-tool-routing">9. Tool-Prune: Calibrated Schema Pruning and Confidence-Gated Tool Routing</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.12523">https://arxiv.org/abs/2612.12523</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：工具 schema 裁剪 · 离线量化检索 · 置信度门控</li>
+</ul>
+<p><strong>摘要</strong>：把大型 <strong>MCP 或 SDK 工具目录（60–443+ schema）</strong>直接挂给 LLM agent 会<strong>把 prompt 长度膨胀最多 124k token/请求</strong>、<strong>在紧凑本地模型上让工具选择准确率崩塌</strong>，并且<strong>当逐轮变动时会破坏 provider 的前缀缓存</strong>。<strong>Tool-Prune（v0.4.0）</strong> 是一个开源 JS 与 Python 库，统一三层执行：<strong>TurboQuant</strong>（零依赖离线 1024 维检索器：schema 加权特征提取 + 语料 IDF Count-Sketch + Fast Walsh-Hadamard 旋转 + 4-bit 对称 PolarQuant + 1024-bit 无分支 SWAR 量化 JL 残差校正；100 工具上 Rust SIMD <strong>0.040 ms</strong>、纯 JS <strong>0.106 ms</strong>、纯 Python <strong>0.93–1.45 ms</strong>）；可插拔的设备端 WebGPU/WASM 决策模型；云端 TypeSafe System One（Jev）带<strong>校准选择概率</strong>与两阶段 TurboQuant Top-200 候选。<strong>不确定性感知的 drop-off 过滤器</strong>动态决定候选集大小（域外聊天返回空），<strong>置信度门控分发</strong>在置信度过 τ=0.85 时绕过 LLM。Gorilla BFCL_v3_multiple 的 200 条单目标查询、443 个工具上：离线 TurboQuant 达 <strong>99.0% 本地 Top-1、99.0% 100 工具 Top-5、96.5–97.5% 443 工具 Top-5 召回</strong>（超过 identifier-split BM25），两阶段 Jev 达 <strong>99.5% / 100.0% / 99.5%</strong>。60 工具、79 查询基准、七个 LLM 上：TurboQuant 在 Claude Haiku 5.5 上<strong>砍掉 87% prompt token</strong>，Jev Top-3 在 <strong>−71% token</strong> 下保住 <strong>97.5% 准确率</strong>，直接分发以 <strong>105 ms P50 路由 93.7% 的查询且零 LLM 轮次</strong>，裁剪把本地 Gemma 3 1B 从 <strong>15.2% 提到 96.2%</strong>。在 <strong>1,610 个真实 Claude Code 会话</strong>上，对 443 schema 的延迟 Jev Top-5 裁剪把<strong>热缓存成本减半（每任务 USD 0.042 → 0.022）</strong>。</p>
+<p><strong>对广域的启示</strong>：两个直接的工程教训：①<strong>工具 schema 逐轮变动会破坏前缀缓存</strong>——这与我们 12-13 收录的 KVBytePack 是同一类陷阱（微小差异静默摧毁复用）；②<strong>裁剪 schema 能把热缓存成本减半</strong>，因为<strong>prompt 前缀变短且稳定</strong>。跨域共享缓存前，<strong>先把共享前缀稳定下来</strong>（不逐轮变动）比优化传输更划算。</p>
+<h3 id="10-semwm-data-efficient-streaming-world-models-with-semantic-action-priors">10. SemWM: Data-Efficient Streaming World Models with Semantic Action Priors</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10366">https://arxiv.org/abs/2612.10366</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：流式世界模型 · 语义动作先验 · 分阶段适配</li>
+</ul>
+<p><strong>摘要</strong>：构建交互式流式世界模型通常需要<strong>大规模动作标注数据</strong>与<strong>从零训练的专用控制分支</strong>；同时<strong>把离线模型在轻量微调下转成少步流式生成器容易降低模型性能</strong>。<strong>SemWM</strong> 在<strong>冻结的 MiniMax-H3 骨干</strong>上用<strong>各约 1 万条标注片段</strong>构建第一人称与第三人称四步流式世界模型。为更好地利用预训练的文本跟随先验，它<strong>从运动描述句子初始化一个可学习的语义动作库</strong>，并在离线训练中<strong>与 attention LoRA 联合优化</strong>。作者<strong>分阶段</strong>引入<strong>全片段块级因果注意力、滑动窗口 KV cache 与首块 attention sink</strong>，以<strong>防止因果方向与历史截断同时改变而退化控制</strong>。随后施加<strong>在线因果一致性蒸馏</strong>与<strong>自回归分布匹配蒸馏</strong>得到四步流式生成器。留出测试集上的动作控制与 VBench 评测显示两个模型在四去噪步下都实现<strong>可靠的动作跟随、平滑切换与一致视觉质量</strong>。消融确认<strong>语义初始化与联合更新对数据高效控制是必要的</strong>；同训练预算下<strong>分阶段流式适配优于直接滑窗训练</strong>（在交互控制与视觉质量上都是）。</p>
+<p><strong>对广域的启示</strong>：<strong>"分阶段引入因果方向与历史截断"</strong> 是一个可搬的训练方法论——<strong>同时改两件事会互相干扰</strong>。跨域场景里同样成立：<strong>"改变缓存的因果结构"与"改变缓存的截断策略"应当分阶段引入</strong>。而"<strong>首块 attention sink</strong>"作为独立一项，也提示 sink 的建立与窗口滑动不该同时变。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>路由评估必须先算统计分辨率</strong>（PressureCache）：<strong>同策略独立执行的 P95 延迟标准差是 3.6%–12.5%</strong>，小于这个幅度的"改进"不该采信。</li>
+<li><strong>KV-cache 布局变化会导致输出漂移</strong>（BitExact）：<strong>不同节点不同布局/不同 kernel 拼出来的缓存，会让同一请求给出不同结果</strong>。跨域要可审计的话，2.5–3.7 KB 的收据是实用设计。</li>
+<li><strong>"保留了 ≠ 被用到"</strong>（RePhase）：锚点留在缓存里但位置太远、注意力不足。跨域重定位时<strong>要选对重定位的维度</strong>（RePhase 只调特定 RoPE 带）。</li>
+<li><strong>把陈旧当有界资源</strong>（Rolling KV）：<strong>由误差预算反推刷新周期</strong>，而不是拍固定间隔；有时<strong>多传历史比多刷新更划算</strong>。</li>
+<li><strong>"急用传小份、闲时补齐"</strong>（REFILL）：补全的延迟可藏在轮次间的空闲里——这正是跨域最易获得的窗口。</li>
+<li><strong>把长操作拆成可抢占粒度</strong>（dLLMSlice）：逐层执行、层边界可抢占、<strong>不重算已完成层且逐位相同</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>存量批次</strong>（arXiv 周日公告要到北京时间周一上午）；「混合注意力 + 非前缀复用」本期无新作。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-13.html"><span class="dir">← 上一期</span><span class="d">12月13日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

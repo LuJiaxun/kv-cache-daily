@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-15</title>
+<meta name="description" content="2026-12-15 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月15日 · 周二</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-15">KV Cache 论文日报 · 2026-12-15</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：无位置编码的混合长上下文 2 篇（重点方向）· 跨层 KV 依赖与动态精度 2 篇 · 亚线性解码与视觉缓存 3 篇 · 部署实测与投机 3 篇</p>
+<p><strong>本期主线</strong>：<strong>Gordian 直接命中我们追了大半年的问题</strong>——它指出从零预训练的混合模型可以丢掉位置编码，但<strong>"upcycle 预训练 Transformer"这条便宜路线会继承老师的 RoPE 及其长度上限</strong>。Gordian 在 upcycle 时<strong>移除 RoPE、无需预训练</strong>，只要两件事做对：<strong>时机</strong>（蒸馏后期才移除会损失 7.3 点且不可恢复；在早期随机步移除则代价很小）与<strong>记忆</strong>（超出训练窗口后失效的不是注意力而是<strong>现在承载位置的线性层</strong>，它们保留的历史比训练时见过的更多）。结果：<strong>8 个混合模型上 24 格中 22 格在训练窗口内与其 RoPE 双胞胎相差 3 点以内，在 4 倍于训练长度的 256k 处追平或更优，而解码快 3×、只用稠密基座 3% 的 KV cache</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-11）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Gordian: Cutting the Knot to Upcycle Transformers into Position-Free Long-Context Hybrids</td>
+<td>无位置编码的混合模型</td>
+<td>arXiv:2612.18111</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Qwen4-35B-A3B on One H100: Deployment-Centric Analysis of a Hybrid Model</td>
+<td>混合模型部署实测</td>
+<td>arXiv:2612.17856</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Separating Weight-Derived and Activation-Dependent Components of Adjacent-Layer KV Dependencies</td>
+<td>跨层 KV 依赖分解</td>
+<td>arXiv:2612.18227</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Downshift: Workload-Adaptive LLM Serving with Dynamic KV Precision</td>
+<td>动态 KV 精度</td>
+<td>arXiv:2612.18060</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Treecode Attention: Multipole Far-Field Approximations for Sub-Linear Decoding</td>
+<td>多极子远场近似</td>
+<td>arXiv:2612.18616</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Looking Without Seeing: Visual Grounding Is Frozen at the Prompt</td>
+<td>生成期视觉 KV 冗余</td>
+<td>arXiv:2612.18988</td>
+</tr>
+<tr>
+<td>7</td>
+<td>TailKeep: Query-Agnostic Visual KV-Cache Compression via Spectral-Tail Selection</td>
+<td>谱尾部选择</td>
+<td>arXiv:2612.18394</td>
+</tr>
+<tr>
+<td>8</td>
+<td>PivotDraft: Redrafting Beyond the First Tree in Speculative Decoding</td>
+<td>FP8 预览与重起草</td>
+<td>arXiv:2612.18073</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Model</td>
+<td>混合粒度因果注意力</td>
+<td>arXiv:2612.18943</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Agentic Artificial Intelligence for Distributed Large Multimodal Models</td>
+<td>边缘 LMM 综述</td>
+<td>arXiv:2612.18534</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：无位置编码的混合长上下文（2 篇）</h2>
+<h3 id="1-gordian-cutting-the-knot-to-upcycle-transformers-into-position-free-long-context-hybrids">1. Gordian: Cutting the Knot to Upcycle Transformers into Position-Free Long-Context Hybrids</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18111">https://arxiv.org/abs/2612.18111</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：混合模型 · 移除 RoPE · position-free</li>
+</ul>
+<p><strong>摘要</strong>：混合语言模型把线性注意力或状态空间层与少数 softmax 注意力层交错。<strong>因为循环层本身就编码了 token 顺序，从零预训练的混合模型可以丢掉位置编码</strong>；但通往混合模型的<strong>便宜路线——upcycle 一个预训练 Transformer——会继承老师的旋转位置编码（RoPE）及其在训练长度上的上限</strong>。<strong>Gordian</strong> 在 upcycle 时<strong>移除 RoPE、无需预训练</strong>，前提是两件事做对。<strong>时机</strong>：<strong>在蒸馏后期才移除 RoPE 会损失 7.3 点且模型永不恢复；在早期随机步上移除则代价很小</strong>。<strong>记忆</strong>：<strong>超出训练窗口后，混合模型失效的地方不是注意力，而是现在承载位置的线性层</strong>——它们<strong>保留的历史比训练时见过的更多</strong>；一个<strong>免训练的记忆下限</strong>与<strong>注意力温度</strong>修正这一点，而 <strong>CARVE 负责放置注意力层</strong>。在来自四个基座模型的<strong>八个混合模型</strong>上，NoLo 模型<strong>在训练窗口内 24 格中有 22 格与其 RoPE 双胞胎相差 3 点以内</strong>，并在<strong>四倍于训练长度的 256k 处追平或更优</strong>，同时<strong>解码比稠密基座快 3×、只用其 3% 的 KV cache</strong>。在原生预训练的 Qwen3.5 上，<strong>NoPE 在 2B 领先其 RoPE 双胞胎、在 4B 持平（128k 除外）</strong>；从零预训练时它同样胜过 RoPE。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>混合注意力 + 非前缀复用</strong>"的<strong>架构级前提</strong>——<strong>没有位置编码，KV 就不再绑定位置</strong>，于是"任意位置拼接"在架构上变得自然。三个问题：①<strong>能传</strong>——KV 是 position-free 的，<strong>不存在位置重定位问题</strong>；②<strong>传多少</strong>——<strong>只需稠密基座 3% 的 KV cache</strong>；③<strong>能直接用</strong>——这是本篇最强的点：<strong>因为没有位置编码，接收端不需要任何位置修复</strong>。对比我们此前的 RedKnot-MLA（必须做 query 侧 RoPE 重定位）与 CrossReplay（必须按需重建循环状态），<strong>Gordian 把"位置"这个最麻烦的维度从传输问题里消掉了</strong>。注意那个失效机制值得记：<strong>超出训练窗口后问题出在线性层而非注意力</strong>，因为它们<strong>保留的历史超过了训练时见过的</strong>。</p>
+<h3 id="2-qwen4-35b-a3b-on-one-h100-a-deployment-centric-analysis-of-a-hybrid-linearsparse-attention-moe-model">2. Qwen4-35B-A3B on One H100: A Deployment-Centric Analysis of a Hybrid Linear/Sparse-Attention MoE Model</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17856">https://arxiv.org/abs/2612.17856</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：混合模型部署实测 · MTP · KV 精度对比</li>
+</ul>
+<p><strong>摘要</strong>：<strong>Qwen4-35B-A3B</strong> 结合了 <strong>Gated DeltaNet 线性注意力、稀疏注意力、256 专家 MoE、20.5 GB 的 n-gram 嵌入表与内置多 token 预测（MTP）头</strong>。作者测量这一设计对<strong>单张 NVIDIA H100 NVL</strong> 上服务的意义：对比 vLLM、SGLang、TokenSpeed 与 llama.cpp（各开/关 MTP），在定长与对话负载、并发 1–64、每格三次重复下测试，逐项消融 vLLM 配置，把 prompt 长度扫到 256K token，并记录内存、GPU 功耗与能耗。<strong>n-gram 表放主机内存时 GPU 持有 39.7 GB 权重</strong>；<strong>是内存还是引擎准入上限限制并发，取决于引擎与 prompt 长度</strong>。<strong>vLLM + MTP 是单用户最快的引擎</strong>（对话 prompt 上 <strong>355 output tokens/s</strong>），64 并发时达 <strong>4,050 tokens/s</strong>。MTP 在 vLLM、SGLang、TokenSpeed 上把单用户速度提 <strong>15–88%</strong>，但<strong>在 llama.cpp 上没有</strong>；负载下它在对话负载上有帮助、在定长负载上反而降低吞吐；<strong>配方默认的三个草稿 token 在所测任何格中都不比两个更快</strong>。<strong>KV cache 精度（NVFP4、FP8、BF16）只让 vLLM 解码吞吐变化几个百分点</strong>，但 <strong>NVFP4 prefill 比 FP8 慢 5–9%</strong>，而 <strong>NVFP4 池能装 BF16 的 2.1 倍 token</strong>。<strong>前缀缓存在 64 并发的共享前缀负载上把吞吐提高 2.5 倍</strong>，且<strong>单请求解码速度在 256K prompt 以内保持平坦</strong>。高并发下 GPU 顶在 <strong>400 W 功耗上限</strong>，能耗降到<strong>每百万输出 token 27 Wh</strong>。</p>
+<p><strong>对广域的启示</strong>：这是一份<strong>极有价值的实测基线</strong>。三条直接可用：①<strong>KV 精度对解码吞吐只有几个百分点影响</strong>，但<strong>NVFP4 池能装 2.1× token</strong>——<strong>跨域传 NVFP4 省的是容量不是速度</strong>；②<strong>前缀缓存带来 2.5× 吞吐</strong>，远超精度调优的收益，<strong>跨域复用前缀比压缩更值得投入</strong>；③<strong>单请求解码速度在 256K 内保持平坦</strong>——说明单请求场景下长上下文不是瓶颈，<strong>并发与容量才是</strong>。</p>
+<hr />
+<h2 id="kv-2">二、跨层 KV 依赖与动态精度（2 篇）</h2>
+<h3 id="3-separating-weight-derived-and-activation-dependent-components-of-adjacent-layer-kv-dependencies">3. Separating Weight-Derived and Activation-Dependent Components of Adjacent-Layer KV Dependencies</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18227">https://arxiv.org/abs/2612.18227</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：跨层 KV 依赖 · 闭式预测器 · 免标定</li>
+</ul>
+<p><strong>摘要</strong>：KV 压缩对降低长上下文推理的常驻内存足迹至关重要。但现有方法要么<strong>在极低比特下质量大幅退化</strong>，要么<strong>依赖标定数据与预测器拟合</strong>。本文证明<strong>相邻层 KV cache 之间的精确依赖可以分解为"权重导出的静态映射"与"激活依赖的动态映射"</strong>。据此提出 <strong>PrismCache</strong>——一个<strong>免训练的预测式 KV 压缩框架</strong>，通过 <strong>Weight-Derived Base Transform（WBT）</strong> 与 <strong>Chunk-Level Correction（CLC）</strong> 分离这两个成分：<strong>WBT 仅从模型权重导出共享的闭式相邻层预测器</strong>以捕捉静态成分，这些预测器<strong>在整个推理期间保持固定</strong>；<strong>CLC</strong> 用<strong>轻量的逐通道对角仿射校正</strong>把 WBT 预测适配到激活依赖的变化，同时<strong>压缩剩余的预测残差</strong>以捕捉动态成分。极低比特设置下，PrismCache 相对有代表性的免标定基线把 <strong>WikiText-2 困惑度降约 17%</strong>、<strong>LongBench 平均提高约 11%</strong>；同时<strong>性能与基于标定的基线相当，而既不需要标定数据也不需要训练预测器</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"相邻层 KV 依赖 = 权重导出的静态部分 + 激活依赖的动态部分"</strong>——这个分解对跨域传输非常有用：<strong>静态部分可以只传一次（由权重导出、对所有请求相同），动态部分才需要按请求传</strong>。而且 WBT 是<strong>闭式、仅从权重导出、推理期固定</strong>，意味着<strong>接收端可以用同一份权重自己算出来，根本不用传</strong>。</p>
+<h3 id="4-downshift-workload-adaptive-llm-serving-with-dynamic-kv-precision">4. Downshift: Workload-Adaptive LLM Serving with Dynamic KV Precision</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18060">https://arxiv.org/abs/2612.18060</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：动态 KV 精度 · 嵌套 INT8 · 原地释放</li>
+</ul>
+<p><strong>摘要</strong>：LLM 服务引擎在 GPU 上批处理请求并缓存每个请求的 KV 供后续解码步复用。<strong>突发到达与不可预测的生成长度会在解码中途填满 KV cache</strong>，即使这些请求在准入时是装得下的。<strong>今天的引擎无法让 KV cache 适应这种突发</strong>：它们<strong>在启动时为整个引擎固定一种 KV 数据类型</strong>，并<strong>把解码内核与 CUDA graph 专门化到它</strong>，所以<strong>只能靠抢占运行中的请求来吸收突发</strong>，而这会卡住它们。<strong>固定的低精度缓存能避免部分抢占</strong>，但<strong>它在轻负载下也降低输出质量</strong>，且<strong>因算术强度高仍可能超出解码延迟上限</strong>。作者主张 <strong>KV 数据类型应当是服务引擎可以为其运行中请求改变的系统原语</strong>。<strong>Downshift</strong> 把运行中请求的 KV 精度<strong>适配到内存压力与解码延迟</strong>：其<strong>嵌套 INT8 格式</strong>通过<strong>在一个解码步内丢弃低位比特来原地释放内存块</strong>，其<strong>混合精度注意力内核</strong>让<strong>整个 batch 在同一个 CUDA graph 下继续解码</strong>；压力消退后，Downshift <strong>以更高精度写入新的 KV 页</strong>。<strong>可选的延迟验证</strong>用空闲算力对照 INT8 基底检查临时 token。vLLM 0.26 上实现，五个模型、三种负载、RTX PRO 6000 / H100 / H200：Downshift 把<strong>延迟 SLO 未达率相对静态 FP8 KV 与 BF16 KV 分别降 54% 与 89%</strong>；在 Qwen3-8B 的 agent 负载上，<strong>在同样主机内存预算下把 SLO 未达率从 FP8 卸载的 27% 降到 1%</strong>；<strong>突发与轻载交替时，带延迟验证的 Downshift 在为 99.6% 请求满足 SLO 的同时保住 INT8 输出</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV 数据类型应当是可变的系统原语"</strong> ——这条对跨域尤其正确：<strong>跨域链路的压力是突发的，固定精度必然在某个时刻错配</strong>。Downshift 的<strong>嵌套 INT8（丢弃低位原地释放）</strong> 是一个很漂亮的设计：<strong>同一份数据可以在不重编码的情况下降精度</strong>。跨域版本：<strong>传的时候用高位、压力来时本地丢低位</strong>。另外"<strong>整个 batch 在同一个 CUDA graph 下继续解码</strong>"提示：跨域降精度不能打断计算图。</p>
+<hr />
+<h2 id="3">三、亚线性解码与视觉缓存（3 篇）</h2>
+<h3 id="5-treecode-attention-multipole-far-field-approximations-for-sub-linear-long-context-llm-decoding">5. Treecode Attention: Multipole Far-Field Approximations for Sub-Linear Long-Context LLM Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18616">https://arxiv.org/abs/2612.18616</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：多极子远场近似 · 四层连续求值 · GPU 常驻</li>
+</ul>
+<p><strong>摘要</strong>：长上下文 LLM 解码受内存带宽限制：每个 token 都要把完整 KV cache 从 GPU 内存流过，<strong>算术强度被 GQA 比 G∈{4,7} 限制，远低于计算脊点</strong>。稀疏 KV 方法<strong>丢弃未选中的 token</strong>，在<strong>15–20% 预算以下会退化困惑度与在弥散/长程上下文上的保真</strong>。受 <strong>Barnes-Hut treecode 与 N 体多极展开</strong>启发，<strong>BIRCH-TC</strong> 是一个<strong>免训练、100% GPU 常驻</strong>的 KV 注意力 treecode，用<strong>连续的、查询自适应的四层求值</strong>取代硬驱逐：<strong>精确的 sink/近期 token</strong>、<strong>精确的关键叶粒子-粒子（P2P）</strong>、<strong>秩 r 谱四极（p=2）远场校正（M2P）经 Stein 恒等式</strong>、以及在<strong>可忽略簇上的单极（p=0）近似</strong>。在 <strong>G ≪ N</strong> 的 query 下评估 N 个 KV 源（d=128）<strong>偏好基于度量聚类的 treecode</strong>（BIRCH 球上的 P2M + M2P + P2P）而非空间八叉树或快速多极（M2L）。协同设计：零填充 CSR 打包 SoA 布局 + 五个 CUDA-Graph 安全的融合 Triton 内核（64 宽 Tensor Core tile、零主机同步），以及 <strong>100% GPU 的多块 BIRCH 构建/刷新（2.53 μs/tok）</strong>。RTX 5090 上内核达 <strong>1,760 GB/s（GDDR7 峰值的 98.2%）</strong>，256k 上下文下比 cuDNN SDPA 快 <strong>7.37×</strong>（未调优 H100 NVL 上 1.93–2.00×）。Qwen2.5-7B（128k, YaRN）与 Llama-3.1-8B 上取得 <strong>1.45× 端到端加速</strong>，在 <strong>8.4–8.6% KV 字节（11.6–11.9× 压缩、0.5% P2P token）</strong>下 <strong>3/3 针检索成功</strong>。128k Llama-3.1-8B 上，<strong>多给 1.0–1.2% 的远场字节</strong>就把相对硬剪枝的 KL 散度降 <strong>14.0–25.6×</strong>（RULER 上 8.6% B 时 KL=0.0031、99% Top-1；19.5% B 时 KL=0.0007、100% Top-1），<strong>避免 128k 散文上的 +1.39 PPL 崩塌</strong>（Moby Dick：10.2% B 时 12.468 vs 精确 12.491），KL 上比 Quest 好 <strong>5.5–33×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"用连续的远场近似取代硬驱逐"</strong> 是本季最有想象力的一条：<strong>不丢掉任何 token，而是对远距离簇用低阶近似</strong>。对跨域的含义非常直接：<strong>远端可以传"簇的多极子摘要"而不是逐 token KV</strong>——而且<strong>多给 1% 的字节就能把 KL 降 14–25×</strong>，这个性价比极高。"<strong>100% GPU 常驻、零主机同步</strong>"也符合我们此前多次看到的原则。</p>
+<h3 id="6-looking-without-seeing-visual-grounding-is-frozen-at-the-prompt">6. Looking Without Seeing: Visual Grounding Is Frozen at the Prompt</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18988">https://arxiv.org/abs/2612.18988</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：生成期视觉 KV 冗余 · 提示期锁定 · 置信度信号</li>
+</ul>
+<p><strong>摘要</strong>：视觉语言模型在生成时持续关注图像 token，许多方法<strong>剪枝、放大或以其他方式操纵这种生成期注意力</strong>。作者问：<strong>prompt 读完之后它还加了什么</strong>？在<strong>选项式视觉问答</strong>中，<strong>很少</strong>。<strong>切断模型在生成期对图像的访问会改变 34% 的答案，但其中改变正确性的部分几乎同样可能变好或变坏（46% vs 54%）</strong>；而<strong>在 prompt 期切断同样访问则让 73% 变坏</strong>。十个 VLM（2B–32B）汇总：<strong>图像带来的准确率增益有 87% 在只有 prompt 能看到图像时就已拿到</strong>。生成确实会整合它读到的东西：<strong>换成另一张图的 key 与 value 比完全不提供更糟</strong>。但内容<strong>大体冗余</strong>：<strong>需要图像的答案在生成期致盲下存活的比例，与在强度匹配的随机 prompt 文本敲除下存活的比例相当</strong>。状态污染与跨图移植把 prompt 期编码定位在<strong>中层的问题 token 状态</strong>中。<strong>被致盲的模型继续描述图像而察觉不到损失</strong>，且<strong>思维链不会移动答案锁定的深度</strong>。<strong>输出需要越具体，这种冗余越小</strong>：同样 A-OKVQA 图像上，多选答案在 prompt 期保住约 100% 的增益，无选项答案在 7–8B 模型上 83%、14B 上达 95%，而详细描述只有约三分之一。在字幕任务中，<strong>生成期致盲使物体幻觉平均上升四倍</strong>。<strong>在 prompt 后驱逐图像 key 与 value 能释放 69% 的解码期 KV cache，代价 2.1 点</strong>，而<strong>致盲下的存活率是一个免训练的置信度信号</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"87% 的视觉增益在 prompt 期就已锁定"</strong> ——这对跨域是极强的一条：<strong>生成期的视觉 KV 大体冗余，可以在 prompt 后直接不传</strong>，释放 <strong>69% 的解码期 KV cache</strong>，代价仅 2.1 点。但要注意边界：<strong>冗余随"输出需要多具体"而缩小</strong>——多选 100%、无选项 83–95%、详细描述只有三分之一。跨域可以据此按<strong>任务类型</strong>决定要不要传生成期视觉 KV。<strong>"致盲下的存活率是免训练置信度信号"</strong> 也值得借用：<strong>跨域传不完整缓存后，模型是否"察觉不到"可以作为质量信号</strong>。</p>
+<h3 id="7-tailkeep-query-agnostic-visual-kv-cache-compression-via-spectral-tail-selection">7. TailKeep: Query-Agnostic Visual KV-Cache Compression via Spectral-Tail Selection</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18394">https://arxiv.org/abs/2612.18394</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：查询无关视觉压缩 · 谱尾部选择 · 免训练</li>
+</ul>
+<p><strong>摘要</strong>：视觉语言模型把文档页面编码成数千视觉 token，其 key 与 value 存在 KV cache 中并在每个生成步被关注。当对同一页面问多个问题时，<strong>这份缓存必须在任何问题已知之前就压缩一次</strong>。<strong>TailKeep</strong> 是<strong>免训练、查询无关</strong>的方法，<strong>仅从缓存的 Value 向量</strong>决定保留哪些视觉 token：它按<strong>跨层跨头的 Value 能量</strong>给每个 token 加权，然后通过<strong>带岭正则的对数行列式多样性目标</strong>，<strong>贪心保留那些末层 Value 描述子带来新方向的 token</strong>。该目标是<strong>被选描述子谱能量的凹函数</strong>，因此<strong>奖励沿弱覆盖方向增加的能量，而无需计算分解</strong>。一个块级 Metal 内核每页 <strong>41–125 ms</strong> 完成选择。在 100 页 DocVQA、583 个问题的留出集上、<strong>预先固定的分析计划</strong>下，Qwen2.5-VL-7B：TailKeep 在 <strong>75% 与 85% 视觉 token 驱逐</strong>（即只留 25% 与 15%）下相对 end-of-image attention 把精确匹配提高 <strong>8.75 与 12.35 个百分点</strong>，而 50% 时差异不显著。它在三个预算下都<strong>优于能量基线与仅图像的 SnapKV 式改造</strong>。开发实验把增益归因于<strong>保留了更多 Value 谱</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"仅从 Value 向量、查询无关"</strong> 意味着<strong>选择可以在源头离线完成，不依赖后续问题</strong>——这正是跨域预压缩需要的性质。<strong>对数行列式多样性</strong>（奖励弱覆盖方向）也比纯能量排序更抗冗余。41–125 ms/页的 CPU/Metal 内核也说明<strong>这类选择很便宜，可以放在源节点</strong>。</p>
+<hr />
+<h2 id="3_1">四、部署实测与投机（3 篇）</h2>
+<h3 id="8-pivotdraft-redrafting-beyond-the-first-tree-in-speculative-decoding">8. PivotDraft: Redrafting Beyond the First Tree in Speculative Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18073">https://arxiv.org/abs/2612.18073</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：FP8 预览与重起草 · 共享缓存 · 精确等价</li>
+</ul>
+<p><strong>摘要</strong>：在固定验证预算下，树式投机解码在<strong>分支宽度与路径深度</strong>间权衡，<strong>一旦验证到达叶子就把目标模型限制在一个 bonus token</strong>。用中间代理<strong>预览</strong>草稿树能识别有希望的路径，但<strong>剪掉现有分支无法在其叶子之外增加 token</strong>，而在<strong>同一轮内重起草</strong>又有<strong>重复前缀缓存开销</strong>与<strong>代理误差导致级联拒绝</strong>的风险。<strong>PivotDraft</strong> 在<strong>单趟 BF16 验证之前</strong>加入一个<strong>共享缓存的 FP8 预览-重起草阶段</strong>：<strong>直接读目标已确认的 BF16 KV cache</strong>，FP8 代理<strong>追踪一条临时主干</strong>并预测<strong>树内或树外终点</strong>，并行块起草器从该终点<strong>扩展一棵延续子树</strong>。五个数据集（HumanEval、MBPP、GSM8K、MATH-500、Stanford Alpaca）、Qwen3-4B 与 Qwen3-8B、贪心解码与温度一采样下，PivotDraft 把<strong>平均接受长度提到 16.75–19.57 token</strong>，<strong>与同宽 BF16 参考实现 token 级精确等价</strong>，相对 BF16 自回归解码取得 <strong>7.54–13.07× 端到端加速</strong>，比<strong>最快调优的直接树好 9.28–13.87%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"直接读目标已确认的 BF16 KV cache 做 FP8 预览"</strong> ——这是<strong>用同一份缓存的降精度视图做低代价计算</strong>的又一实例（与此前 LoopMax 复用最终轮 KV、LinearSpec 读目标 GDN 状态同向）。跨域版本：<strong>远端缓存的低精度视图可以用于本地"预览/草稿"，最终结果由完整计算验证</strong>，且论文强调<strong>token 级精确等价</strong>。</p>
+<h3 id="9-qwen-image-21-a-general-fast-and-strong-open-image-generation-foundation-model">9. Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18943">https://arxiv.org/abs/2612.18943</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：混合粒度因果注意力 · 静态 KV 复用 · 图像生成</li>
+</ul>
+<p><strong>摘要</strong>：现有开源图像生成模型在<strong>文字渲染、人像、美学</strong>等特定垂直领域出色。专有模型虽展现初步通用生成能力，但<strong>流水线不透明、常是 agent 式的、且计算繁重</strong>，开源社区需要一个<strong>通用、快速、强的基础模型</strong>。<strong>Qwen-Image-2.1</strong> 在单一框架中统一<strong>文生图、单图与多图编辑、透明图像生成</strong>。为支持通用图像生成，它使用<strong>潜空间对齐的 RGB 与 RGBA VAE</strong>，让在 RGB 潜空间训练的模型<strong>无需重训练即可采用 RGBA 解码器</strong>；在此对齐之上提出 <strong>Decoupled RGB–RGBA 后训练</strong>（以栅格为中心的强化学习与透明度感知的持续训练分开进行，再用 on-policy 蒸馏统一两者能力，在不用 RGBA 专属奖励的情况下保住 RGB 质量增益）。为快速推理，它设计<strong>混合粒度因果注意力</strong>：<strong>文本 token 用 token 级因果掩码</strong>以保持语义连贯，<strong>图像 token 用 chunk 级因果掩码</strong>，这让<strong>输入图像与编辑指令可以预先算成一份静态 KV cache 并在所有去噪步中复用</strong>，从而降低推理延迟。1024×1024 生成配八张同分辨率参考图时，相对全注意力基线取得 <strong>6.70× 端到端加速</strong>。该模型在 LMArena 的文生图与单图编辑上均<strong>位列开源模型第一</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"输入图像与指令预先算成静态 KV cache、跨所有去噪步复用"</strong> 是跨域缓存复用的理想形态：<strong>一次传输、多次复用</strong>。而<strong>混合粒度因果掩码</strong>（文本 token 级、图像 chunk 级）的设计也提示：<strong>不同模态的 token 应当用不同粒度的复用单位</strong>。</p>
+<h3 id="10-agentic-artificial-intelligence-for-distributed-large-multimodal-models">10. Agentic Artificial Intelligence for Distributed Large Multimodal Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.18534">https://arxiv.org/abs/2612.18534</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：边缘 LMM 综述 · agentic RL 控制 · 资源受限网络</li>
+</ul>
+<p><strong>摘要</strong>：物联网系统中对 AI 助手的需求增长正把<strong>大型多模态模型（LMM）从云推向网络边缘</strong>，以获得低延迟、可信与个性化服务。但当前基于 LMM 的 agent <strong>尚未为这类服务就绪</strong>：它们<strong>固定、单轮的工作流缺乏自我反思，无法在动态环境中优化方案</strong>。此外，LMM <strong>大幅增加的参数量、不断扩张的 KV cache 与高维多模态输入</strong>在资源受限网络上造成<strong>计算、内存与通信瓶颈</strong>。本文综述边缘 LMM 部署的现有与潜在方案及技术挑战，并提出 <strong>agentic 强化学习（RL）</strong> 作为加速 LMM 学习与推理的<strong>控制器</strong>：通过<strong>感知、推理、规划、记忆与自我反思</strong>，<strong>能从自身决策结果中学习的分布式 agentic RL</strong> 联合协调<strong>多模态编码、模型部署、通信设计、资源分配与任务调度</strong>，作用于动态、多 agent、异构网络。</p>
+<p><strong>对广域的启示</strong>：这是一篇综述，但它明确把 <strong>KV cache 扩张列为边缘 LMM 的三大瓶颈之一</strong>（另两个是参数量与高维多模态输入），并把 <strong>agentic RL</strong> 定位为联合协调这些维度的控制器。对跨域研究的一个启示：<strong>"通信设计"应当与"模型部署、资源分配、任务调度"放在同一个优化回路里</strong>，而不是各自为政——这与我们此前 AI Token Economics 的"先找绑定项"是同一思路。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>Gordian 把"位置"从传输问题里消掉了</strong>：无位置编码的混合模型，<strong>KV 不绑定位置</strong>，接收端<strong>不需要任何位置修复</strong>；只需稠密基座 <strong>3% 的 KV cache</strong>。对比 RedKnot-MLA 的 query 侧重定位、CrossReplay 的按需重建——这是架构级的简化。</li>
+<li><strong>失效点在线性层而非注意力</strong>（Gordian）：超出训练窗口后，<strong>承载位置的线性层保留的历史比训练时见过的更多</strong>。跨域若传"位置相关状态"，要检查的就是这一层。</li>
+<li><strong>KV 精度对解码吞吐只有几个百分点影响</strong>（Qwen4 实测），但 <strong>NVFP4 池能装 2.1× token</strong>；而<strong>前缀缓存带来 2.5× 吞吐</strong>——<strong>跨域复用前缀比压缩精度更值得投入</strong>。</li>
+<li><strong>远场摘要的性价比极高</strong>（BIRCH-TC）：<strong>多给 1.0–1.2% 的远场字节就把相对硬剪枝的 KL 降 14.0–25.6×</strong>。跨域可以传"簇的多极子摘要"而非逐 token KV。</li>
+<li><strong>生成期视觉 KV 大体冗余</strong>（Looking Without Seeing）：<strong>87% 的增益在 prompt 期锁定</strong>；prompt 后驱逐图像 KV 可释放 <strong>69% 解码期 KV cache</strong>，代价 2.1 点——但<strong>冗余随"输出需要多具体"而缩小</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-11）；重点方向有实质进展（Gordian 的 position-free 混合模型）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-14.html"><span class="dir">← 上一期</span><span class="d">12月14日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

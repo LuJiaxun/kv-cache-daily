@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-17</title>
+<meta name="description" content="2026-12-17 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月17日 · 周四</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-17">KV Cache 论文日报 · 2026-12-17</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：fork-join KV 复用与混合 VLM 有界记忆 2 篇（重点方向）· 互连与光互连 2 篇 · 机密计算与确定性 2 篇 · 边缘陈旧、流式与前缀树 3 篇 · 延迟预测 1 篇</p>
+<p><strong>本期主线</strong>：<strong>fork-join 场景的 KV 复用第一次被认真处理</strong>。<em>LatentJoin</em> 指出并行 worker 从共享 prompt 出发、各自检查不同文件、再在 verifier 汇合——<strong>重读合并后的上下文是浪费</strong>，但在 MLA 模型上复用 KV 有三个障碍：<strong>在 RoPE 空间移动 worker 分支会破坏它早先对共享 prompt 的注意力、并遗漏兄弟分支的注意力</strong>；<strong>CacheBlend 那类修复方法要把 MLA 的 512 维缓存向量拆成逐头张量，在 16 头 DeepSeek-V2-Lite 上把内存与网络流量放大 8.89×（128 头 V3 上解析上达 71.11×）</strong>；以及 <strong>HijackKV 投毒</strong>。LatentJoin <strong>直接在压缩的 512 维空间修复</strong>，并用<strong>谱潜锥守卫</strong>做加载前治理。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-07 至 12-15）。arXiv 池刷新被严重限速，改用 <strong>cs.DC 月度列表页 + 直接取摘要</strong>，效率更高。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>LatentJoin: Subspace RoPE-Phase Repair for Fork-Join KV Reuse</td>
+<td>fork-join MLA KV 复用</td>
+<td>arXiv:2612.21308</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Keep the Recent, Tier the Past: Bounded KV Memory for Streaming Video with Hybrid VLMs</td>
+<td>混合 VLM 分龄缓存</td>
+<td>arXiv:2612.22581</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Asymmetric Optical Broadcast Memory: Slow Fiber for Fast Prefill</td>
+<td>光广播内存 prefill</td>
+<td>arXiv:2612.24686</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Where the Interconnect Time Goes in MoE Decode</td>
+<td>互连时间归因</td>
+<td>arXiv:2612.24012</td>
+</tr>
+<tr>
+<td>5</td>
+<td>BOLT-KV: Rethinking KV Movement in Confidential LLM Serving</td>
+<td>机密计算下的 KV 搬运</td>
+<td>arXiv:2612.22447</td>
+</tr>
+<tr>
+<td>6</td>
+<td>SamePath: Full-Stack Deterministic LLM Inference Across GPU Generations and Vendors</td>
+<td>跨代跨厂确定性</td>
+<td>arXiv:2612.11575</td>
+</tr>
+<tr>
+<td>7</td>
+<td>The Commitment Tail: Do In-Flight LLM Requests Need Rescue When an Edge Digital Twin Goes Stale?</td>
+<td>边缘陈旧与在飞请求</td>
+<td>arXiv:2612.19471</td>
+</tr>
+<tr>
+<td>8</td>
+<td>CapKV: Caption-Indexed Sparse Visual KV Memory for Streaming Video</td>
+<td>字幕索引稀疏视觉 KV</td>
+<td>arXiv:2612.19683</td>
+</tr>
+<tr>
+<td>9</td>
+<td>KeyTree: Efficient RL Post-Training with Adaptive Prefix Trees</td>
+<td>物理感知前缀树</td>
+<td>arXiv:2612.19717</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Estimating LLM Serving Latency Near and Beyond the Training Data</td>
+<td>部署前延迟预测</td>
+<td>arXiv:2612.25078</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="fork-join-kv-vlm-2">一、重点方向：fork-join KV 复用与混合 VLM 有界记忆（2 篇）</h2>
+<h3 id="1-latentjoin-subspace-rope-phase-repair-and-spectral-anomaly-governance-for-fork-join-kv-reuse">1. LatentJoin: Subspace RoPE-Phase Repair and Spectral Anomaly Governance for Fork-Join KV Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.21308">https://arxiv.org/abs/2612.21308</a></li>
+<li><strong>时间</strong>：2026-12-14</li>
+<li><strong>方向</strong>：fork-join MLA · 压缩空间 RoPE 修复 · 投毒治理</li>
+</ul>
+<p><strong>摘要</strong>：自治网络与分布式系统运维越来越依赖 <strong>fork-join 多 agent LLM 工作流</strong>：并行 worker agent 从<strong>一个共享事件 prompt</strong> 出发、各自检查不同的遥测或配置文件，再在 <strong>verifier 节点汇合</strong>发现。<strong>从原始 token 重读合并后的上下文是浪费</strong>，但在 <strong>MLA 模型</strong>上复用预计算的 KV cache 带来三个挑战（架构、验证、治理）：<strong>在 RoPE 空间移动一个 worker 分支会破坏它早先对共享 prompt 的注意力、并遗漏对兄弟分支的注意力</strong>；<strong>现有修复方法如 CacheBlend 把 MLA 的 512 维缓存向量拆成逐头张量，在 16 头 DeepSeek-V2-Lite 上把内存与网络流量放大 8.89×（实测），在 128 头 DeepSeek-V3 上解析上达 71.11×</strong>；以及<strong>接受远端 KV cache 会让 verifier 暴露于 HijackKV 投毒</strong>——隐藏的上游指令在可见文本干净的情况下仍能操纵决策。<strong>LatentJoin</strong> 是一个 fork-join MLA 架构，<strong>直接在压缩的 512 维空间修复缓存</strong>，并通过<strong>谱潜锥守卫（Spectral Latent-Cone Guard）</strong>施加加载前治理。DeepSeek-V2-Lite-Chat 上 50 个多 agent 分诊与取证任务：单节点 join TTFT 加速 <strong>4.05×</strong>（系统分诊上 4.28×），在困惑度、KL 散度与事实召回上<strong>匹配或超过 CacheBlend 而 KV 内存少 8.89×</strong>；在<strong>真实两节点 TCP 链路上，2K token 时比 CacheBlend 快 6.38×、4K token 时快 10.41×</strong>。面对标准、隐蔽与标量阻尼自适应 HijackKV 攻击，其 <strong>Layer-3 谱守卫把攻击成功率从 90%–95% 降到 0.0%，误报 0.0%，耗时 1.40 ms</strong>。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>混合注意力 + 非前缀复用</strong>"最贴近的工程实现之一，而且给出了三个可直接用的数字：①<strong>在压缩 latent 空间修复比拆成逐头张量省 8.89×（实测）</strong>——跨域绝不该为了重定位而解包 MLA；②<strong>真实两节点 TCP 上 2K 快 6.38×、4K 快 10.41×</strong>——<strong>上下文越长，压缩空间修复的优势越大</strong>；③<strong>远端 KV 复用必须配加载前守卫</strong>（90–95% → 0% 攻击成功率，1.40 ms）。三问回答：能传（压缩 latent）、传 1/8.89、<strong>不能直接用</strong>（需 RoPE 相位修复，且必须过守卫）。</p>
+<h3 id="2-keep-the-recent-tier-the-past-bounded-kv-memory-for-streaming-video-with-hybrid-vlms">2. Keep the Recent, Tier the Past: Bounded KV Memory for Streaming Video with Hybrid VLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.22581">https://arxiv.org/abs/2612.22581</a></li>
+<li><strong>时间</strong>：2026-12-14</li>
+<li><strong>方向</strong>：混合 VLM · 分龄缓存 · 查询无关保留</li>
+</ul>
+<p><strong>摘要</strong>：视频流可以无限持续，而内存总是有限的；视频助手的核心挑战是<strong>决定保留什么、丢弃什么</strong>。作者首先考察 <strong>Qwen3.5 系列的混合架构</strong>（<strong>Gated DeltaNet 层 + 全注意力层</strong>）。研究发现：<strong>即使在全 KV 注意力层里保留随机选出的较旧 KV 条目也能改善问答</strong>，尽管循环状态已经处理过整个流。但<strong>现有 token 重要性分数表现出明显的保留偏置</strong>，使得当历史条目在单一池中竞争时，<strong>打分偏好直接决定了哪些时段被代表</strong>。作者据此提出 <strong>Varve</strong>：一个<strong>免训练、查询无关</strong>的 KV 保留策略，<strong>先跨年龄段分配历史记忆，再按重要性选 token</strong>。在 Qwen3.5-9B 的匹配内存下，Varve 在<strong>七个基准上对 6 个 KV 压缩基线排名第一或第二</strong>，Video-MME 达 <strong>67.1%</strong>、MLVU M-Avg 达 <strong>69.9%</strong>。内存扫描显示它在 DelayRecall 上以 <strong>18.3× 压缩</strong>保住全 KV 准确率的 <strong>90%</strong>、在 CG-Bench 开发子集上以 <strong>8.2×</strong> 保住。</p>
+<p><strong>对广域的启示</strong>：<strong>"先按年龄段分配、再按重要性选"</strong> 这个两级策略对跨域直接可用：<strong>跨域缓存池应当先按时间分层（近期/远期）分配配额，再在每层内选 token</strong>，而不是让所有历史条目在一个池里竞争。这与我们此前 SedimentKV（保留中间历史的广泛覆盖、偏向漂移更少的早期参照）是同一结论的两种表述。另外那个发现值得记：<strong>在混合模型里，即使保留随机的旧 KV 条目也有帮助</strong>——说明全注意力层的 KV 与循环状态承载不同信息。</p>
+<hr />
+<h2 id="2">二、互连与光互连（2 篇）</h2>
+<h3 id="3-asymmetric-optical-broadcast-memory-slow-fiber-for-fast-prefill">3. Asymmetric Optical Broadcast Memory: Slow Fiber for Fast Prefill</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.24686">https://arxiv.org/abs/2612.24686</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：光广播内存 · 非对称光纤 · prefill 优化</li>
+</ul>
+<p><strong>摘要</strong>：<strong>光广播内存（OBM）</strong> 通过光纤向激活驻留的加速器广播权重，把模型权重从加速器 HBM 中移除，并在 LLM 解码上达到 HBM 基线的吞吐或更好。<strong>Prefill 是更难的一半</strong>：一个 prompt 带来数千 token，但<strong>一趟只能把流式权重应用到加速器在光纤速率下跟得上的那么多 token</strong>——在 3.2 TB/s 下是 <strong>262 个</strong>；长 prompt 必须在多趟间分块，或用上下文并行（CP）摊到多个加速器。作者证明 <strong>prefill 在 OBM 上想要更慢的光纤</strong>：在<strong>计算拐点</strong>处，<strong>prefill 吞吐不依赖光纤速率</strong>，所以<strong>每个 prefill 加速器点亮少 k 倍的波长能免费地把每趟 token 数提高 k 倍</strong>。他们把<strong>prefill 线路比解码线路更慢</strong>的 OBM 称为<strong>非对称</strong>。更大的 batch <strong>把 CP 的 KV 交换藏在注意力后面</strong>、<strong>给 MoE 的路由专家足够 token 以用上更多算力</strong>、并<strong>腾出波长给独立的锁步子线</strong>。代价是<strong>片上容量</strong>：驻留激活随 k 增长，从全速率的 <strong>8 MB 到 k=16 时的 130 MB</strong>。在 <strong>80,000 个加速器</strong>上服务 Llama-3.1-405B、Llama-4-Maverick 与 DeepSeek-V4-Pro（ShareChat）：非对称 OBM + CP 达到 HBM 基线 prefill 吞吐的 <strong>0.94×、0.71×、0.88×</strong>，每 token 能耗为 <strong>1.01×、1.08×、0.99×</strong>，<strong>0.06–0.34 秒完成 32k token prompt 的 prefill</strong>，并<strong>移除 4.00–8.44 PB 的 HBM</strong>。<strong>仅靠分块会多损失 2–9% 吞吐</strong>（注意力空隙），同一 prompt 要 <strong>2.3–3.8 秒</strong>。<strong>带前缀缓存时，chat prefill 缩到每十个输出 token 一个新 token</strong>；把它放进解码线路运行可把<strong>中位 TTFT 最多降 11×</strong> 且<strong>避免搬运已缓存的 KV</strong>，但<strong>不提高吞吐</strong>且需要按峰值配置回退池。</p>
+<p><strong>对广域的启示</strong>：两条可直接搬的原则：①<strong>"计算拐点处吞吐不依赖链路速率"</strong> ——<strong>当计算成为瓶颈时，多给带宽没用</strong>（这与我们此前 RIHA 的"只加容量只有 1.1–1.3×"同源）；②<strong>带前缀缓存时把 prefill 塞进解码线路，能避免搬运已缓存的 KV</strong>——<strong>跨域最省的不是"传得更快"，而是"不传"</strong>。那个 <strong>TTFT 最多降 11×</strong> 的数字就是"不传"的收益。</p>
+<h3 id="4-where-the-interconnect-time-goes-in-moe-decode">4. Where the Interconnect Time Goes in MoE Decode</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.24012">https://arxiv.org/abs/2612.24012</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：互连时间归因 · boundness · 三个杠杆</li>
+</ul>
+<p><strong>摘要</strong>：互连配置是 <strong>PD 分离 MoE 服务</strong>的一阶设计问题，但<strong>聚合通信成本无法指出限制性资源或对应的优化</strong>。作者引入 <strong>boundness</strong>——一个<strong>逐节点把墙钟时间归因到计算、内存、网络传输、网络延迟与同步</strong>的指标。一个 trace 驱动的离散事件织网模拟器用公开微基准计算该归因，以晶圆路由器测量为参照并对照生产部署校验。他们把 <strong>DeepSeek-V3 解码从 System-on-Wafer（SoW）片上网络一路重放到机架、pod 与集群规模网络</strong>，并在 SoW 上跑另外四个 MoE 模型。归因给出一条<strong>带三个织网配置杠杆的核算律</strong>：<strong>复制常开的共享专家可消除一个结构性串行瓶颈</strong>；<strong>dispatch 方式影响传输时间</strong>（对比点对点 all-to-all、all-gather 与路由器级多播）；<strong>投机解码把延迟项摊到平均接受长度上</strong>。<strong>带宽敏感度取决于 batch size</strong>：小 batch 从更宽链路获益很少，大 batch 受益直到内存成为限制——在一个 2 TB/s SoW 织网上跨度 <strong>2.0 到 167 ktoken/s</strong>。<strong>MoE 层主导织网时间</strong>，指出了互连改进能在何处降低解码时间。</p>
+<p><strong>对广域的启示</strong>：<strong>"聚合通信成本无法指出限制性资源"</strong> ——这正是跨域优化的常态困境。boundness 的价值在于<strong>把时间归因到五类</strong>，从而知道该动哪个杠杆。三个杠杆对跨域都适用：<strong>复制共享专家</strong>、<strong>选对 dispatch 方式</strong>（多播 vs all-to-all）、<strong>用投机摊薄延迟</strong>。而且那个结论很重要：<strong>小 batch 从更宽链路获益很少</strong>——<strong>跨域带宽投资要对准大 batch 场景</strong>。</p>
+<hr />
+<h2 id="2_1">三、机密计算与确定性（2 篇）</h2>
+<h3 id="5-bolt-kv-rethinking-kv-movement-in-confidential-llm-serving">5. BOLT-KV: Rethinking KV Movement in Confidential LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.22447">https://arxiv.org/abs/2612.22447</a></li>
+<li><strong>时间</strong>：2026-12-14</li>
+<li><strong>方向</strong>：机密计算 · 流耦合 · 字节有界分块</li>
+</ul>
+<p><strong>摘要</strong>：LLM 服务在 GPU 与 CPU 内存之间搬运 KV cache 以支持长上下文与并发请求。<strong>当一个请求的缓存在后台搬运时，其他请求依赖小的 CPU–GPU 传输继续解码</strong>。<strong>机密计算（CC）</strong> 保护执行与 CPU–GPU 通信期间的数据，但<strong>会降低传输并发度</strong>。在<strong>开启 CC 的 H100</strong> 上，后台 KV 搬运让 <strong>vLLM 解码吞吐相对无搬运降低约 30%</strong>，而同样的后台传输负载在非 CC 对照系统上接近基线。作者识别出<strong>两种与 CC 相关的干扰模式</strong>：<strong>CUDA 的 legacy 默认流会延迟本不相关的前台操作</strong>；<strong>大批量传输会延迟同方向的小传输，即使在独立流上</strong>。<strong>前台延迟紧密跟随当前传输剩余的时间</strong>，而流隔离会把瓶颈转移到输出回读。<strong>BOLT-KV</strong> 移除可避免的 legacy 流耦合，并把选中的 KV 搬运<strong>切分成独立提交、字节有界的块</strong>；由此产生的边界为前台工作创造机会，同时<strong>保持传输顺序与完成依赖</strong>。GPU→CPU 搬运期间，BOLT-KV 把 <strong>SGLang 吞吐从无搬运基线的 78.5% 提到 99.7%</strong>，<strong>p99 token 间延迟从 101 ms 降到 8 ms</strong>；在 vLLM 的 KV-store 后端上，吞吐从 <strong>80.1% 提到 88.5%</strong>，<strong>p99 从 74 ms 降到 41 ms</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"大批量传输会延迟同方向的小传输，即使在独立流上"</strong> ——这是跨域链路的关键教训：<strong>大块搬运会伤害并发的交互式小请求</strong>。BOLT-KV 的解法是<strong>把大块切成字节有界的独立提交</strong>，创造前台工作的窗口。这与我们此前 MFlashKV 的"批量 64 块只要 137 μs"形成对照——<strong>批量带来吞吐但会阻塞小请求，需要按字节上界切分</strong>。注意这在<strong>机密计算下尤其严重</strong>（30% 吞吐损失）。</p>
+<h3 id="6-samepath-full-stack-deterministic-llm-inference-across-gpu-generations-and-vendors">6. SamePath: Full-Stack Deterministic LLM Inference Across GPU Generations and Vendors</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11575">https://arxiv.org/abs/2612.11575</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：全栈确定性 · 跨 GPU 代际与厂商 · 算术不变式</li>
+</ul>
+<p><strong>摘要</strong>：当同一模型 checkpoint、prompt 与种子总是产生逐位相同的 token 与对数概率时，LLM 推理是确定性的；这支撑<strong>稳定的 on-policy 强化学习、可复现评测与可验证服务</strong>。但实践中<strong>非确定性出现在服务栈的每一层</strong>：运行时的调度、投机解码与并行；内核与编译器；以及硬件的指令集与张量核。结果是<strong>每当运行时特性、模型族、GPU 代际或硬件厂商变化时，现有确定性就轻易失效</strong>。作者问：要让确定性<strong>全栈、对运行时与硬件都不可知</strong>，需要什么？<strong>SamePath</strong> 是<strong>首个在 NVIDIA 与 AMD GPU 之间为 BF16 checkpoint 实现逐位确定性的服务系统</strong>。它在服务栈每一层强制一个不变式：<strong>每个输出值都由相同的算术运算按相同顺序计算，无论其请求如何被批处理、调度或并行化</strong>。其三个层级 <strong>Family、Cross、XV</strong> 逐步信任更少的硬件运算因而走得更远：Hopper 与 Blackwell、四代 NVIDIA、以及 NVIDIA 加 AMD。跨八种 GPU 与四个模型，SamePath 在 GPU 家族内<strong>保住默认非确定性吞吐的 60–81%</strong>、跨厂商<strong>最多 55%</strong>，比 SGLang 的同 GPU 确定性模式好最多 <strong>2.6×（Family）与 2.0×（XV）</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"每个输出值由相同算术运算按相同顺序计算，与批处理/调度/并行方式无关"</strong> ——这是跨域可复现性的严格表述。跨域场景下<strong>不同节点批处理方式不同</strong>，而 SamePath 证明了可以做到与此无关（代价是吞吐降到 60–81%）。这与我们此前 BitExact（跨硬件逐位一致）是同一目标，但<strong>SamePath 保留了 BF16 原生格式而非整数 limb</strong>，工程代价小得多。</p>
+<hr />
+<h2 id="3">四、边缘陈旧、流式与前缀树（3 篇）</h2>
+<h3 id="7-the-commitment-tail-do-in-flight-llm-requests-need-rescue-when-an-edge-digital-twin-goes-stale">7. The Commitment Tail: Do In-Flight LLM Requests Need Rescue When an Edge Digital Twin Goes Stale?</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.19471">https://arxiv.org/abs/2612.19471</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：边缘数字孪生 · 承诺尾 · 在飞请求救援</li>
+</ul>
+<p><strong>摘要</strong>：路侧与边缘 GPU 可以为车辆与 IoT 设备服务 LLM 查询，云 GPU 做溢出。<strong>边缘的数字孪生可以决定边缘准入哪些请求</strong>。<strong>一个被准入的请求会占住边缘 GPU 整个解码过程</strong>，所以当另一个作业拖慢 GPU 时，<strong>重建孪生只能修复后续决策</strong>——<strong>已经被承诺给边缘的请求构成了论文所称的"承诺尾"（commitment tail）</strong>。本文：①把减速后的额外 SLO 未达<strong>拆成在飞、检测延迟与恢复三个队列</strong>，对照无减速的配对运行；②加入一个<strong>救援机制</strong>，在每次减速告警时<strong>把运行中的边缘请求迁到云端</strong>，按<strong>每云端美元的预期 SLO 收益</strong>在预算内选择；③在<strong>三天 Azure LLM 推理 trace</strong> 上评测，延迟剖面在笔记本 GPU、服务器 GPU 切片与云 GPU 上实测。<strong>在服务器边缘上，18 次运行中没有任何在飞请求因减速产生额外 SLO 未达，尽管最多有 38 个在飞</strong>。负载 1 时，<strong>告警前准入的请求每次运行多出 18.8 个未达</strong>，而<strong>告警时仍在运行的边缘请求只占其中 3.4 个</strong>，因此<strong>孪生救援在任何预算下都没搬任何请求</strong>。告警时重建的孪生<strong>以低 9.8% 的成本达到距纯云 0.8 个点以内</strong>，并在全部八个种子中<strong>比贪心准入好 3.7 个点</strong>；在笔记本边缘上贪心以低 5% 的成本追平它。</p>
+<p><strong>对广域的启示</strong>：一个反直觉但重要的结论：<strong>"在飞请求"不是主要受害者</strong>（服务器边缘上 18 次运行零额外未达），<strong>真正的损失在告警前准入的请求</strong>（18.8 vs 3.4）。跨域含义：<strong>跨域重路由的收益主要来自"更早的准入决策"，而不是"抢救已经在传的"</strong>。而且它诚实报告了<strong>救援机制在任何预算下都没被触发</strong>——一个负结果比一个勉强为正的数字更有价值。</p>
+<h3 id="8-capkv-caption-indexed-sparse-visual-kv-memory-for-streaming-video-understanding">8. CapKV: Caption-Indexed Sparse Visual KV Memory for Streaming Video Understanding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.19683">https://arxiv.org/abs/2612.19683</a></li>
+<li><strong>时间</strong>：2026-12-12</li>
+<li><strong>方向</strong>：字幕索引 · pre-RoPE 聚类 · 流式多模态</li>
+</ul>
+<p><strong>摘要</strong>：流式视频模型必须在看到未来问题之前<strong>归档过去的观测</strong>。<strong>单一模态的记忆难以同时满足事件定位、视觉保真与查询时复用</strong>：<strong>文本记忆能定位事件但遗漏字幕时未预料到的细粒度视觉属性</strong>，而<strong>视觉 KV cache 支持前缀复用却缺少高层事件边界</strong>。把文本与原始帧配对的混合设计<strong>在检索时仍需视觉重编码与语言模型 prefill</strong>。<strong>CapKV</strong> 是一个免训练框架，在<strong>单个冻结视觉语言模型</strong>中把<strong>周期性带时间戳的字幕</strong>与<strong>逐层稀疏视觉 KV 状态</strong>关联起来。摄入时，CapKV 维持一个<strong>滑动近期缓冲</strong>，同时<strong>归档带时间戳的字幕</strong>与<strong>经 pre-RoPE key 聚类选出的稀疏解码器 K/V 状态</strong>。查询到达时，一个<strong>按需路由器</strong>检查问题的时间范围与近期缓冲，足够时直接从近期帧回答；需要回看时，CapKV <strong>把问题词与字幕匹配以隔离候选区间</strong>，再用<strong>字幕条件化的 pre-RoPE query-key 相似度</strong>给帧排序。<strong>被选中的稀疏 KV 状态保留其原始流式多模态 RoPE 坐标</strong>，作为缓存前缀排在近期帧、字幕与问题之前，在 OVO-Bench 上达 <strong>67.2%</strong>、StreamingBench RTVU 上达 <strong>84.0%</strong>，KV 压缩 <strong>5.9×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"被选中的稀疏 KV 保留原始 RoPE 坐标"</strong> ——这与 LatentJoin 的"RoPE 相位修复"、RedKnot-MLA 的"query 侧重定位"形成三种不同处理。CapKV 的选择是<strong>不重定位，直接保留原坐标</strong>（因为它把稀疏 KV 排在其他内容<strong>之前</strong>当前缀）。跨域含义：<strong>若能把跨域来的 KV 排在接收端上下文的固定位置（作前缀），就完全避开位置重定位问题</strong>。</p>
+<h3 id="9-keytree-efficient-rl-post-training-with-adaptive-prefix-trees">9. KeyTree: Efficient RL Post-Training with Adaptive Prefix Trees</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.19717">https://arxiv.org/abs/2612.19717</a></li>
+<li><strong>时间</strong>：2026-12-12</li>
+<li><strong>方向</strong>：物理感知前缀树 · KV 共享 · 投机分叉</li>
+</ul>
+<p><strong>摘要</strong>：交互式机器人世界模型让策略无需真实交互即可训练与评估，但<strong>策略的上限取决于其模型的物理保真度</strong>。RL 后训练能优化物理一致性，但对这类自回归模型<strong>代价高得令人望而却步，而且大多被浪费</strong>：<strong>物理关键时刻稀疏</strong>，所以<strong>多数帧几乎不携带信号却花费与其他帧同样的成本</strong>。<strong>KeyTree</strong> 把每个片段的 rollout 组织成<strong>物理感知的前缀树</strong>：<strong>以关键moment为根</strong>，<strong>共享前缀只生成一次</strong>，并<strong>只在叶子的物理结果可能分叉处才分叉</strong>。<strong>各 rollout 共享一份 KV cache</strong>，训练<strong>对每个共享前缀只计算与反向传播一次</strong>。由于<strong>共享偏向晚分叉</strong>（这会缩窄奖励分布），KeyTree <strong>逐片段决定何时分叉</strong>——用<strong>投机分叉</strong>只在探针不同时才保留分支；并<strong>决定在何处注入噪声</strong>——用<strong>噪声头</strong>预测奖励敏感区域。在 1B 参数 DROID 世界模型上，相同帧与计分步下相对 vanilla GRPO，<strong>每次更新最多快 9.0×</strong>；在 KeyTree 后训练的世界模型中训练的策略<strong>在真实机器人试验中成功 65.0%</strong>，而在预训练世界模型中训练的同一策略只有 <strong>40.0%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"共享前缀只算一次、只在结果可能分叉处才分叉"</strong> ——这正是跨域分支推理的理想结构，与我们此前 StateCake（版本化状态树）互补：StateCake 管<strong>状态</strong>的版本共享，KeyTree 管<strong>KV</strong>的分支共享。<strong>"分叉太晚会缩窄奖励分布"</strong> 也提示：<strong>跨域分支点不能太晚</strong>，否则各分支的差异被抹平。</p>
+<hr />
+<h2 id="1">五、延迟预测（1 篇）</h2>
+<h3 id="10-estimating-llm-serving-latency-near-and-beyond-the-training-data">10. Estimating LLM Serving Latency Near and Beyond the Training Data</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.25078">https://arxiv.org/abs/2612.25078</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：部署前延迟预测 · roofline 修正 · 分布外泛化</li>
+</ul>
+<p><strong>摘要</strong>：为 LLM 服务选硬件需要<strong>对尚未测量的 GPU 与模型做延迟估计</strong>。本文研究<strong>当 GPU、模型或部署配置与训练数据不同时估计误差如何变化</strong>，以及<strong>在目标 GPU 上跑一次测量能改善多少</strong>。作者用<strong>由公开规格计算的 roofline 上界</strong>加<strong>学习修正</strong>来预测每输出 token 时间（TPOT），从公开 InferenceX 基准的 <strong>3,286 次运行</strong>中留出 GPU、GPU 家族、模型与注意力设计；然后在<strong>十一款 GPU</strong> 上盲测五批自有测量，发布为 <strong>ServeRoofline-Bench</strong>。<strong>在训练数据附近</strong>，学习方法的中位 TPOT 误差为 <strong>11.7–12.4%</strong>，而单纯上界为 <strong>68.5%</strong>。但在自有运行上，<strong>只用 InferenceX 训练的修正在约十次运行中的九次高估延迟</strong>——因为<strong>多数 InferenceX 运行在四或八张 GPU 上服务大模型、远低于上界</strong>，而<strong>多数自有运行用一或两张 GPU、接近上界</strong>。<strong>把 530 次自有运行加入训练数据</strong>后，修正对<strong>三个训练数据中完全没有的 GPU</strong> 的中位误差从 <strong>63.0% 降到 11.5%</strong>。在留出的 InferenceX 运行上，同一加入在六个留出层级中的三个显著降低误差、在一个上升 2.7 点。<strong>在目标 GPU 上跑一次短运行</strong>后，<strong>重缩放上界在每个 NVIDIA 盲测中的中位误差都低于 7%</strong>，在 <strong>AMD MI350X 上为 21.7–23.3%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"在目标硬件上跑一次短运行，比堆更多离线数据更有效"</strong> ——中位误差从 63.0% 降到 11.5%、甚至到 7% 以下。跨域规划同理：<strong>跨域链路的延迟模型必须在目标链路上实测校准一次</strong>，离线数据外推会系统性高估或低估。那条警告也适用：<strong>用四/八卡大模型数据训出的修正，用到单卡场景会高估</strong>——<strong>跨域的"单节点 + 广域链路"正是这类分布外场景</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>fork-join KV 复用给出三个硬数字</strong>（LatentJoin）：<strong>在压缩 latent 空间修复比拆成逐头张量省 8.89×</strong>；<strong>真实两节点 TCP 上 2K 快 6.38×、4K 快 10.41×</strong>（上下文越长优势越大）；<strong>远端 KV 必须配加载前守卫</strong>（攻击成功率 90–95% → 0%，1.40 ms）。</li>
+<li><strong>"先按年龄段分配、再按重要性选"</strong>（Varve）：跨域缓存池应<strong>先按时间分层分配配额</strong>，而不是让所有历史条目在一个池里竞争。</li>
+<li><strong>"计算拐点处吞吐不依赖链路速率"</strong>（OBM）：<strong>计算成瓶颈时多给带宽没用</strong>；而<strong>带前缀缓存时把 prefill 塞进解码线路可避免搬运已缓存 KV，TTFT 最多降 11×</strong>——跨域最省的是"不传"。</li>
+<li><strong>大块传输会伤害并发小请求</strong>（BOLT-KV）：<strong>要按字节上界切分成独立提交</strong>；机密计算下尤其严重（30% 吞吐损失）。</li>
+<li><strong>跨域重路由的收益来自"更早的准入决策"，不是"抢救在传的"</strong>（Commitment Tail）：18 次运行中在飞请求零额外未达，而告警前准入的多出 18.8 个未达。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-07 至 12-15）；重点方向有实质进展（LatentJoin 的 fork-join MLA 复用、Varve 的混合 VLM 分龄缓存）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-16.html"><span class="dir">← 上一期</span><span class="d">12月16日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

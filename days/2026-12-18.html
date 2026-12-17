@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-18</title>
+<meta name="description" content="2026-12-18 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月18日 · 周五</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-18">KV Cache 论文日报 · 2026-12-18</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：循环深度与混合模型的 KV 复用 2 篇（重点方向）· 统一 KV 池与页所有权 2 篇 · 稀疏注意力执行 2 篇 · 驱逐与查询 2 篇 · 可复用视频缓存与缓存上计算 2 篇</p>
+<p><strong>本期主线</strong>：<strong>「混合模型的工具缓存复用」第一次被完整解决</strong>。<em>Reprise</em> 指出周期性上下文压缩后，<strong>相同的工具响应会在不同前缀、不同位置反复出现却仍要重新 prefill</strong>；而现有 KV 复用<strong>要么要求前缀完全相同、要么依赖离线预计算的缓存</strong>，都无法复用<strong>运行时产生的</strong>工具响应。核心难点是：<strong>缓存的工具响应已经编码了它原始前缀的影响，必须以低于全量重算的代价把它移除并替换成新前缀的影响</strong>——<strong>对混合模型尤其难，因为循环状态把前缀与响应压缩在一起</strong>。Reprise 沿<strong>原始与新前缀的均值表示方向</strong>引导缓存的隐状态，<strong>只用少量重算 token 就重建 KV cache 与循环状态</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-13 至 12-16）。arXiv 限速，改用检索 + 直接取摘要。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Reprise: Recovering Tool Caches from Mutable Contexts via Projection Steering</td>
+<td>工具缓存重建（含循环状态）</td>
+<td>arXiv:2612.25827</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SinkLoop: Aligned Shallow-Prefill KV Reuse for Recurrent-Depth LMs</td>
+<td>循环模型浅 prefill 复用</td>
+<td>arXiv:2612.26528</td>
+</tr>
+<tr>
+<td>3</td>
+<td>PD Next: Reconciling Prefill and Decode for Sparse-Attention MoE Serving</td>
+<td>全局统一 KV 池</td>
+<td>arXiv:2612.26609</td>
+</tr>
+<tr>
+<td>4</td>
+<td>CoKV: Accelerating Multi-Agent Serving with KV Page Ownership</td>
+<td>KV 页所有权</td>
+<td>arXiv:2612.23532</td>
+</tr>
+<tr>
+<td>5</td>
+<td>RetroInferV2: Second-Order Estimation and GPU-Centric Fused Execution</td>
+<td>二阶估计稀疏注意力</td>
+<td>arXiv:2612.25912</td>
+</tr>
+<tr>
+<td>6</td>
+<td>KVStripe: Load-Balanced Execution of Decode Attention</td>
+<td>解码注意力负载均衡</td>
+<td>arXiv:2612.20395</td>
+</tr>
+<tr>
+<td>7</td>
+<td>KV-Cheese: Proactive Learned KV Eviction for Long-Horizon Agents</td>
+<td>主动学习驱逐</td>
+<td>arXiv:2612.22802</td>
+</tr>
+<tr>
+<td>8</td>
+<td>QueEn: Query Enrichment for KV Cache Eviction in Long Reasoning</td>
+<td>查询富化驱逐</td>
+<td>arXiv:2612.23010</td>
+</tr>
+<tr>
+<td>9</td>
+<td>MoMA: Query-Anchored Moment Merging for Reusable Video KV Caches</td>
+<td>查询锚定 moment 合并</td>
+<td>arXiv:2612.24377</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Highly Efficient Cache-Compliant Sequence Labelling Using Parallel Decision Probes</td>
+<td>直接在 KV cache 上计算</td>
+<td>arXiv:2612.24258</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="kv-2">一、重点方向：循环深度与混合模型的 KV 复用（2 篇）</h2>
+<h3 id="1-recovering-tool-caches-from-mutable-contexts-via-projection-steeringreprise">1. Recovering Tool Caches from Mutable Contexts via Projection Steering（Reprise）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.25827">https://arxiv.org/abs/2612.25827</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：工具缓存重建 · 投影引导 · 混合模型循环状态</li>
+</ul>
+<p><strong>摘要</strong>：长程 agent 通过多轮工具调用解决复杂任务，其中<strong>工具响应主导了轨迹 token 并带来可观的 prefill 成本</strong>。在<strong>周期性上下文压缩</strong>下，<strong>相同的工具响应经常在不同前缀之后、不同位置重新出现，却仍要重新 prefill</strong>。现有 KV cache 复用技术<strong>要么要求前缀完全相同，要么依赖离线预计算的缓存</strong>，因此<strong>无法有效复用运行时产生的工具响应</strong>。核心挑战是：<strong>一个被缓存的工具响应已经编码了它原始前缀的影响，必须把它移除并替换成新前缀的影响，且代价低于全量重算</strong>——<strong>对混合模型尤其困难，因为它们的循环状态把前缀与响应压缩在一起</strong>。为此提出 <strong>Reprise</strong>：<strong>沿原始前缀与新前缀的均值表示方向引导工具响应的缓存隐状态</strong>，从而<strong>只用少量重算 token 就重建 KV cache 与循环状态</strong>。在 SWE-Bench Pro 与 BrowseComp-Plus 上，Reprise 在 Pi 与 Codex 上的<strong>平均准确率距全量重算不超过 1.66%</strong>；同时<strong>比 SOTA 基线高最多 8.00%</strong>、<strong>把其 agent 超时率降低最多 47.17%</strong>，并<strong>把长工具响应的重上下文化加速 1.46×</strong>。</p>
+<p><strong>对广域的启示</strong>：这是"<strong>混合注意力 + 非前缀复用</strong>"目前最完整的一篇。三问回答：①<strong>能传</strong>——传的是<strong>工具响应的缓存隐状态</strong>；②<strong>传多少</strong>——比全量重算省，且<strong>只需少量重算 token</strong>；③<strong>不能直接用</strong>——必须<strong>沿新旧前缀的均值表示方向做投影引导</strong>，才能把"旧前缀的影响"换成"新前缀的影响"。它明确指出<strong>混合模型更难，因为循环状态把前缀与响应压缩在一起</strong>——这与我们此前 Premix（KV 与状态必须联合调度）、StateTier（运行态 vs 静息态）形成一条完整的线索。<strong>1.66% 的准确率差距</strong>与 <strong>1.46× 的重上下文化加速</strong>是可以直接引用的量级。</p>
+<h3 id="2-sinkloop-aligned-shallow-prefill-kv-reuse-for-long-context-recurrent-depth-language-models">2. SinkLoop: Aligned Shallow-Prefill KV Reuse for Long-Context Recurrent-Depth Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.26528">https://arxiv.org/abs/2612.26528</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：循环模型 · 浅 prefill 复用 · sink 保全</li>
+</ul>
+<p><strong>摘要</strong>：循环深度（looped）语言模型把一个块复用 R 轮，所以<strong>每个前缀 token 要存 R 份 KV cache 并付 R 倍 prefill 计算</strong>，这在长上下文服务中占主导。一个自然的补救是<strong>只用浅循环 prefill 上下文、用便宜的替代品顶替更深的循环</strong>，但作者发现<strong>朴素替代失败的原因不是证据不足，而是它挤掉了 attention sink</strong>：<strong>对齐的浅 key 把第一位置的注意力质量抽走 21× 并溢到相邻位置</strong>。<strong>SinkLoop</strong> 把<strong>前四个位置钉在全深度</strong>、用<strong>逐头 pre-RoPE 缩放-平移</strong>把其余背景 KV 映射到更深的循环（该变换在一个三块 Triton 内核内施加、<strong>从不物化</strong>），并<strong>只对问题关注的 10% token 做惰性加深</strong>。跨 Ouro-1.4B/2.6B/2.6B-Thinking 与 Huginn-3.5B：SinkLoop <strong>移除 63–68% 的前缀 KV 与 prefill FLOPs</strong>，在配对 95% 置信区间内<strong>匹配全深度 LongBench 多跳 F1</strong>，在 8K 变量追踪上<strong>比浅拷贝高最多 22.5 点</strong>，并在单张 40 GB GPU 上<strong>比全深度推理多服务 4× 的并发 8K 请求</strong>。作者进一步识别出一个<strong>所有四个模型共享的经验拷贝兼容边界：相对 key 漂移 0.24–0.27</strong>，并证明<strong>teacher-forced KL 无法预测循环模型 KV 压缩器的自由生成质量</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"朴素替代失败的原因不是证据不足，而是它挤掉了 attention sink"</strong> ——这是对"用浅层缓存顶替深层"最精准的诊断。<strong>把前四个位置钉在全深度</strong>这个补丁极轻，却把 63–68% 的 KV 与 FLOPs 拿掉。跨域含义：<strong>跨域传"浅层版本"时，必须单独保护 sink 位置</strong>，否则接收端的注意力分布会整体偏移。<strong>那个共享的拷贝兼容边界（相对 key 漂移 0.24–0.27）</strong> 也很实用——它给出了一个可测的"跨域缓存还能不能直接用"的判据。<strong>teacher-forced KL 无法预测自由生成质量</strong> 这条警告值得所有跨域缓存评估记住。</p>
+<hr />
+<h2 id="kv-2_1">二、统一 KV 池与页所有权（2 篇）</h2>
+<h3 id="3-pd-next-reconciling-prefill-and-decode-for-high-goodput-sparse-attention-moe-serving">3. PD Next: Reconciling Prefill and Decode for High-Goodput Sparse-Attention MoE Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.26609">https://arxiv.org/abs/2612.26609</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：全局统一 KV 池 · 容量倒置律 · 抢占式专家共享</li>
+</ul>
+<p><strong>摘要</strong>：在长上下文多轮 agent 负载下，<strong>静态 MoE 权重与常驻 KV cache 争夺 HBM</strong>，使<strong>有效 KV 容量（而非 FLOPs）成为主要吞吐瓶颈</strong>。<strong>PD 分离会复制专家权重并切分 KV 池</strong>，而<strong>共置会让 Decode 在 Prefill 期间停顿</strong>。非池化的 Attention-FFN 分离在高 HBM、低精度加速器上遇到<strong>HBM 容量倒置</strong>——<strong>被搁置的 FFN 内存超过省下的权重</strong>，而定制持久内核又锁死执行。作者的硬件与模型不可知分析给出<strong>无量纲容量倒置律</strong>（$N_F M_{gpu}/W_F &gt; 2 + M_{res,F}/W_F$）、<strong>闭式 Gamma-Poisson 路由专家 Roofline</strong>，以及一个<strong>在六种负载与 SLA 设置（含两个槽位受限情形）下无需重拟合即可评估的耦合 P/D/F 稳态模型</strong>。据此 <strong>PD Next</strong> 结合：①<strong>跨所有 Attention 与 FFN GPU 的全局统一 KV 池</strong>（带稀疏访问，可选独占主机 DRAM 层）；②<strong>在 CUDA Graph 边界的协议级抢占式专家共享</strong>（tile-yielding Prefill、双门前瞻、双微批 Prefill、cudaStreamGraphTailLaunch，且<strong>不改动 MoE 库</strong>）。8-GPU NVLink 节点评测：在 KV 受限的 <strong>744B GLM-5.3 NVFP4</strong>（≤10 s TTFT、≤20 ms TPOT）上，AgentX 上比最强缓存感知 1P1D 基线高 <strong>1.73×</strong>（相对 DP8 最高 3.63×）；在权重受限的 <strong>1.6T DeepSeek-V4-Pro NVFP4</strong>（L2=0，1P1D 不可行）上，≤20 ms 时比 DP8+EP8 高 <strong>5.77×</strong>（比 Local-KV AFD 高 1.83×），<strong>无统计显著精度损失</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"有效 KV 容量而非 FLOPs 是瓶颈"</strong> 这条判断在跨域同样成立——<strong>跨域链路的"有效 KV 容量"由带宽与时延共同决定</strong>。而<strong>容量倒置律</strong>给出了一个可判定的条件：<strong>当被搁置的 FFN 内存超过省下的权重时，分离反而更差</strong>——跨域设计前应当先算这个不等式。<strong>全局统一 KV 池</strong>与我们此前 CoRE 的"全局共享逻辑对象"、UnifiedKV 的"跨阶段池化"是同一方向。</p>
+<h3 id="4-cokv-accelerating-multi-agent-serving-with-kv-page-ownership">4. CoKV: Accelerating Multi-Agent Serving with KV Page Ownership</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.23532">https://arxiv.org/abs/2612.23532</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：KV 页所有权 · 目录与存储解耦 · 汇聚 PCIe 带宽</li>
+</ul>
+<p><strong>摘要</strong>：编码 agent 是快速增长的 LLM 服务负载，<strong>每个 agent 在累积的上下文上反复调用模型、复用大量 KVCache 状态</strong>。服务实例通常用<strong>数据并行注意力</strong>扩吞吐，但<strong>每个数据并行 rank 管理私有 KVCache</strong>，使 KVCache 访问<strong>昂贵且不均匀</strong>：<strong>从主机内存或存储到 GPU 内存的前缀加载被限制在单条 PCIe 链路上</strong>，而<strong>跨 rank 加载常常导致缓存未命中并落到更慢的内存层</strong>。由于<strong>所有 rank 锁步执行</strong>，KVCache 加载延迟会<strong>卡住整个实例</strong>并迫使调度器在<strong>缓存亲和性与计算负载均衡之间取舍</strong>。<strong>CoKV</strong> 让一个服务实例的<strong>所有数据并行 rank 共同管理 KVCache</strong>：它<strong>把前缀目录查找与页存储解耦</strong>——<strong>每个 rank 维护一致的前缀目录</strong>，而<strong>每个 KV 页被指派一个所有者</strong>，由该所有者跨内存层存储并把它加载到 <strong>GPU scale-up 域（如 NVLink）以便快速再分发</strong>。这<strong>汇聚了所有 GPU 的 PCIe 带宽</strong>、<strong>每个共享前缀只存一份</strong>，从而<strong>支持不带 KVCache 亲和性约束的灵活请求负载均衡</strong>。八张 NVIDIA B200 服务 GLM-5.3、真实编码 agent trace：prefill 吞吐比 SGLang HiCache 与模拟 LMCache <strong>高最多 37%</strong>，<strong>P95 TTFT 低 5×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"目录查找与页存储解耦"</strong> 是跨域池化的关键结构——<strong>每个节点都该能查到"这份 KV 在哪"，但只有所有者负责存与取</strong>。<strong>汇聚所有节点的 PCIe/网卡带宽</strong>这条对跨域尤其重要：<strong>单节点的单链路是瓶颈，把 N 个节点的带宽合起来就是 N 倍</strong>。<strong>"每个共享前缀只存一份 + 无亲和性约束的负载均衡"</strong> 也正是我们此前 CoRE 的目标。</p>
+<hr />
+<h2 id="2">三、稀疏注意力执行（2 篇）</h2>
+<h3 id="5-retroinferv2-second-order-estimation-and-gpu-centric-fused-execution">5. RetroInferV2: Second-Order Estimation and GPU-Centric Fused Execution</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.25912">https://arxiv.org/abs/2612.25912</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：二阶估计 · GPU 中心融合执行 · 全路径 CUDA Graph</li>
+</ul>
+<p><strong>摘要</strong>：长上下文推理越来越受 <strong>KV cache 容量与内存带宽</strong>限制，稀疏注意力是有前景的方向。<strong>RetroInfer</strong> 用一个<strong>免训练、基于聚类的稀疏注意力引擎</strong>最大化解码吞吐：它<strong>用向量检索取回重要 KV</strong>、<strong>用簇质心估计其余簇的注意力分数</strong>以处理动态稀疏性，同时<strong>把 KV cache 卸载到 CPU 内存</strong>并用 <strong>CPU 管理的 LRU 缓存</strong>减少 PCIe 流量。其效果依赖<strong>准确的注意力估计与细致的系统级优化</strong>。<strong>RetroInferV2</strong> 在算法与系统上进一步改进：算法侧引入<strong>二阶估计</strong>——<strong>通过泰勒展开分析原一阶估计的残差</strong>，并<strong>用对角簇方差做二阶校正</strong>而<strong>无需额外取回 token</strong>；系统侧引入 <strong>GPU 中心融合执行</strong>，包括一个<strong>并行 GPU 侧 CLOCK 内核</strong>（把缓存管理加速最多 <strong>7.3×</strong> 并<strong>使全路径 CUDA Graph 捕获成为可能</strong>），以及一个<strong>融合稀疏注意力内核</strong>（减少冗余 HBM 访问、把注意力延迟<strong>削减最多 81.7%</strong>）。实验显示 RetroInferV2 在 RULER 上把与全注意力的精度差距<strong>缩小 30% 以上</strong>、LongBench 上 <strong>80%</strong>，同时峰值吞吐比原 RetroInfer <strong>高最多 67%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"用簇质心估计 + 二阶校正、无需额外取回 token"</strong> 正是跨域"传摘要"的思路——<strong>远端只需给簇统计量，本地做二阶校正</strong>。而且"<strong>CPU 管理的 LRU</strong> → <strong>GPU 侧 CLOCK 内核</strong>"这个改动（7.3× 加速 + 全路径 CUDA Graph）对跨域有直接价值：<strong>跨域取数的调度不应占用 CPU，更不应打断 CUDA Graph</strong>。</p>
+<h3 id="6-kvstripe-load-balanced-execution-of-decode-attention-in-llm-serving">6. KVStripe: Load-Balanced Execution of Decode Attention in LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.20395">https://arxiv.org/abs/2612.20395</a></li>
+<li><strong>时间</strong>：2026-12-13</li>
+<li><strong>方向</strong>：解码注意力负载均衡 · 范围映射 · 直接写入输出布局</li>
+</ul>
+<p><strong>摘要</strong>：每个解码步让每个活跃请求前进一个 token，但<strong>其注意力任务读取的历史长度相差一个数量级以上</strong>。把长历史切成范围能均衡工作，但<strong>也迫使服务 worker 物化部分结果、归约它们、并以引擎期望的布局交付输出</strong>。这些<strong>实现成本随分片数增长</strong>，所以<strong>一个缩短最大任务的分片仍可能拖慢服务</strong>。<strong>KVStripe</strong> 是一个 worker 级执行接口，它<strong>通过引擎的 graph 运行时发布每步一张范围映射</strong>，并在<strong>每一层把它解析到引擎的 KV 地址映射</strong>上。作者证明：<strong>在固定合并并行度下，一个公共页上限对任何在最大分片、任务数与合并扇入上单调不减的代理成本都是最优的</strong>，这把规划<strong>化为二分搜索并使计划与后端无关</strong>。固定计划后可隔离真正重要的执行选择：在 C550 上，<strong>直接写入调用方的输出布局</strong>把 40 ms goodput 提高 <strong>10.08% 与 10.19%</strong>（与分配规则自身的增益相当），<strong>复用物理页索引</strong>再加 <strong>3.88% 与 3.37%</strong>。跨 SGLang/FlashInfer on H20、vLLM-Ascend on 910C、vLLM on C550 的匹配重放，在 1 s 与 40 ms 目标下 goodput 分别提高 <strong>2.97–4.24%、3.92–4.19%、11.94–12.11%</strong>。在另一个 C550 窗口上，90% 达成率的到达率区间从 <strong>[0.325, 0.35)× 移到 [0.475, 0.50)×</strong>，其 TPOT 期限从约 42 ms 降到 20 ms。</p>
+<p><strong>对广域的启示</strong>：<strong>"切分能均衡工作，但实现成本随分片数增长"</strong> ——跨域分块传输完全同构：<strong>切得越碎，归约与拼装成本越高</strong>。KVStripe 的关键洞察是<strong>"直接写入调用方的输出布局"</strong>（省掉中间物化），这对跨域拼装同样适用：<strong>接收端应当直接写进目标布局，而不是先物化再转换</strong>。而"<strong>公共页上限在单调代理成本下最优</strong>"给了一个可搬的规划简化。</p>
+<hr />
+<h2 id="2_1">四、驱逐与查询（2 篇）</h2>
+<h3 id="7-kv-cheese-proactive-learned-kv-eviction-for-long-horizon-agents">7. KV-Cheese: Proactive Learned KV Eviction for Long-Horizon Agents</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.22802">https://arxiv.org/abs/2612.22802</a></li>
+<li><strong>时间</strong>：2026-12-14</li>
+<li><strong>方向</strong>：主动学习驱逐 · 双增量控制器 · 免重 prefill 回收</li>
+</ul>
+<p><strong>摘要</strong>：在长程工具型 agent 中，<strong>探索性推理与工具观测通常占据常驻上下文的三分之二以上</strong>，耗尽 GPU 内存并在本地多会话服务中引发<strong>前缀缓存抖动</strong>。架构级压缩与量化能降低每 token KV 足迹，但<strong>注意力缓存仍随轨迹长度增长</strong>，而<strong>免训练驱逐启发式常常膨胀模型轮次与工具调用，即使最终通过率看起来没变</strong>。<strong>KV-CHEESE</strong> 把<strong>主动学习式 KV 驱逐</strong>与一个<strong>低侵入稀疏服务运行时</strong>协同设计：一个轻量的<strong>双增量（Dual-Delta）控制器</strong>用<strong>常数大小的循环记忆</strong>追踪 episode 历史与已提交的移除，而运行时<strong>保留逻辑前缀复用</strong>、<strong>不重 prefill 继续解码</strong>、并<strong>异步回收释放的物理槽位</strong>。在 SWE-Bench Pro V2 上驱逐约 <strong>60%</strong> KV cache 时，KV-CHEESE <strong>匹配 FULL-KV 通过率且轨迹开销温和</strong>，避免了免训练驱逐启发式带来的大部分额外轮次、工具调用与上下文增长。多轮服务中，<strong>把被驱逐的 KV 直接转成可用容量而不重 prefill</strong> 使峰值吞吐比弹性池化的无驱逐基线<strong>高约 40%</strong>、接近 FULL-KV 峰值吞吐的<strong>两倍</strong>，并在 Hard-51 上给出<strong>近 3× 于 FULL-KV 的全批量已解任务吞吐</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"免训练驱逐会膨胀轮次与工具调用，即使最终通过率看起来没变"</strong> ——这与我们此前 Context Has a Price 的发现一致（<strong>聚合指标掩盖成本</strong>）。而"<strong>把被驱逐的 KV 直接转成可用容量而不重 prefill</strong>"是跨域的关键：<strong>驱逐的收益只有在"腾出的容量立刻可用"时才兑现</strong>——跨域若驱逐后要重新跨网取回，等于没驱逐。</p>
+<h3 id="8-queen-query-enrichment-for-kv-cache-eviction-in-long-reasoning">8. QueEn: Query Enrichment for KV Cache Eviction in Long Reasoning</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.23010">https://arxiv.org/abs/2612.23010</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：查询富化 · 跨上下文复用 · 批量可扩展调度</li>
+</ul>
+<p><strong>摘要</strong>：KV cache 驱逐通过选择性保留重要 KV 对缓解长推理的内存瓶颈。多数驱逐方法<strong>用最近 token 的 query 所收到的注意力给每个缓存 KV 对打分</strong>。但这些分数<strong>会低估未来解码仍需要的 KV 对</strong>，因为<strong>这些 query 只覆盖近期上下文</strong>，且<strong>在因果掩码下每个 query 都看不到窗口内更靠后的 token</strong>。<strong>QueEn</strong> 是一个免训练方法：<strong>精炼最近 token 的 query 使每个都反映全部近期 token（窗口内精炼）</strong>，并<strong>复用来自更早推理与输入 prompt 的精炼 query（跨上下文复用）</strong>，外加<strong>批量可扩展的复用调度</strong>以<strong>降低被复用 query 的峰值 GPU 内存</strong>从而提高服务吞吐。三个长推理基准上 QueEn 一致优于现有驱逐方法；在 LiveCodeBench 上，它<strong>用少 5.2× 的 KV 内存与高 4.1× 的吞吐匹配全 KV 准确率</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"最近 token 的 query 看不到窗口内更靠后的 token"</strong> 是一条容易被忽略的因果性盲区——<strong>跨域缓存选择若只用最近 query 打分，会系统性低估更早的证据</strong>。QueEn 的"<strong>窗口内精炼 + 跨上下文复用精炼 query</strong>"给了一个低成本的补救：<strong>把打分用的 query 做得更全面，而不是改打分规则</strong>。而且它强调<strong>批量可扩展调度以压低被复用 query 的峰值内存</strong>——复用本身也有成本。</p>
+<hr />
+<h2 id="2_2">五、可复用视频缓存与缓存上计算（2 篇）</h2>
+<h3 id="9-moma-query-anchored-moment-merging-for-reusable-video-kv-caches">9. MoMA: Query-Anchored Moment Merging for Reusable Video KV Caches</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.24377">https://arxiv.org/abs/2612.24377</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：查询锚定合并 · 注意力加权矩 · 可复用视频 KV</li>
+</ul>
+<p><strong>摘要</strong>：视频助手常对同一视频回答多个问题，因此<strong>保留视频的 KV cache 是有用的</strong>。但长视频的缓存<strong>几乎和模型本身一样大</strong>——在 Qwen3-VL-8B 上，1024 帧、448×448 分辨率要 <strong>14.8 GB</strong>，而权重约 17.5 GB。<strong>为未知的未来问题一次性压缩缓存很难</strong>：<strong>token 选择可能丢弃后续问题需要的信息</strong>，而<strong>简单合并无法适应问题如何重新加权 token</strong>。<strong>MoMA（Moment Merging at a query Anchor）</strong>用<strong>在留出视频上标定的查询中心周围的注意力加权矩</strong>来近似每个被合并组的<strong>注意力质量与查询相关输出</strong>。它<strong>无需逐视频拟合</strong>，并提供两种有界读出：<strong>截断泰勒（MoMA-Tc）</strong>与<strong>sigma 点（MoMA-S）</strong>。在 Qwen2.5-VL、Qwen3-VL 与 LLaVA-OneVision 上用 Video-MME 与 OVO-Bench 评测 4× 与 8× 压缩：<strong>MoMA-Tc 在 12 个设置中的 10 个取得选择与合并方法中最低的平均答案 KL 散度</strong>；OVO-Bench 4× 下它相对最强<strong>问题无关</strong>选择器把平均 KL 降 <strong>28–43%</strong>，并优于用 Attention Matching 的逐视频拟合。LVBench 1024 帧上，MoMA-S 在 448×448 输入的 8× 压缩下达到 <strong>53.4%</strong> 准确率，而<strong>未压缩的 224×224 输入只有 49.5%</strong>，同时<strong>存储的 KV 前缀更小（2.82 vs 4.51 GB）</strong>。MoMA 还能与量化组合：约 8× 字节压缩下，<strong>4-bit MoMA-S 把全缓存答案一致率从单独 2-bit 量化的 88.4% 提到 94.2%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"简单合并无法适应问题如何重新加权 token"</strong> ——这是对"跨域传合并摘要"的一个精准警告：<strong>合并会丢失"不同问题对同一组 token 的不同权重"</strong>。MoMA 的解法是<strong>用注意力加权矩（而不是均值）来近似</strong>，从而保留查询依赖性，且<strong>无需逐视频拟合</strong>（对跨域很重要：<strong>接收端不能为每份缓存单独拟合</strong>）。另外那个结果值得记：<strong>448×448 的 8× 压缩（53.4%）胜过 224×224 未压缩（49.5%），且存储更小</strong>——<strong>"传高分辨率的压缩版"优于"传低分辨率的完整版"</strong>，这对跨域带宽分配是个反直觉但可操作的结论。</p>
+<h3 id="10-highly-efficient-cache-compliant-sequence-labelling-using-parallel-decision-probes">10. Highly Efficient Cache-Compliant Sequence Labelling Using Parallel Decision Probes</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.24258">https://arxiv.org/abs/2612.24258</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：直接在 KV cache 上计算 · 并行探针 · 提前退出</li>
+</ul>
+<p><strong>摘要</strong>：作者提出一个用 decoder LLM 做序列标注的高效方法。受 <strong>System-1 决策模型</strong>启发，它用<strong>独立探针直接在 KV cache 上并行地为每个 token 决定一个标签</strong>。它标注文本<strong>最多快 63×</strong>、训练<strong>最多快 2.8×</strong>，同时在四个开源权重模型与三个基准上<strong>匹配或超过微调 LLM 基线的准确率</strong>。<strong>探针独立性</strong>还带来<strong>提前退出</strong>与<strong>训练子采样</strong>的进一步效率增益，以及<strong>选择性标注、流式标注与纠正式标注</strong>，使该方法适合<strong>包括 agent 在内、标注必须以低延迟低成本跟上生成</strong>的 LLM 应用。</p>
+<p><strong>对广域的启示</strong>：<strong>"直接在 KV cache 上计算"</strong> 是一条被低估的复用形态——<strong>跨域取来的 KV 不只可以喂给原模型做生成，还可以直接作为特征供下游任务使用</strong>（分类、标注、安全检查）。这与我们此前 ToRA（第二个模型作为额外一行共享同一份 KV）是同一思路的延伸：<strong>一份 KV 服务多个消费者</strong>，边际带宽成本接近零。对跨域尤其有价值：<strong>把远端 KV 同时用于生成与旁路分析</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>混合模型的工具缓存复用被完整解决</strong>（Reprise）：<strong>沿新旧前缀的均值表示方向引导隐状态，只用少量重算 token 重建 KV cache 与循环状态</strong>；距全量重算 <strong>1.66%</strong>、重上下文化快 <strong>1.46×</strong>、超时率降 <strong>47.17%</strong>。</li>
+<li><strong>"朴素浅层替代失败的原因不是证据不足，而是挤掉了 attention sink"</strong>（SinkLoop）：对齐浅 key 把第一位置的注意力质量抽走 <strong>21×</strong>；<strong>把前四个位置钉在全深度</strong>就拿掉 63–68% 的 KV 与 FLOPs。<strong>拷贝兼容边界（相对 key 漂移 0.24–0.27）</strong> 是四个模型共享的可测判据。</li>
+<li><strong>"目录查找与页存储解耦"</strong>（CoKV）：<strong>每个节点都能查到"这份 KV 在哪"，但只有所有者负责存与取</strong>；汇聚所有节点的带宽，<strong>每个共享前缀只存一份</strong>。</li>
+<li><strong>合并会丢失"不同问题对同一组 token 的不同权重"</strong>（MoMA）：<strong>用注意力加权矩而非均值</strong>来近似，且<strong>无需逐视频拟合</strong>；<strong>448×448 的 8× 压缩（53.4%）胜过 224×224 未压缩（49.5%）且存储更小</strong>——<strong>传高分辨率的压缩版优于传低分辨率的完整版</strong>。</li>
+<li><strong>"驱逐的收益只有在腾出的容量立刻可用时才兑现"</strong>（KV-Cheese）：<strong>免重 prefill 地把被驱逐 KV 转成容量</strong>使峰值吞吐 +40%。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-13 至 12-16）；重点方向有实质进展（Reprise 的工具缓存重建、SinkLoop 的浅 prefill 复用）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-17.html"><span class="dir">← 上一期</span><span class="d">12月17日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-19</title>
+<meta name="description" content="2026-12-19 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月19日 · 周六</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-19">KV Cache 论文日报 · 2026-12-19</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：PIC 编译器与混合模型记忆机理 4 篇（重点方向）· 前缀缓存抖动的稳定性边界 1 篇 · 分片、续写保真与驱逐 3 篇 · 工具等待与技能压缩 2 篇</p>
+<p><strong>本期主线</strong>：<strong>「位置无关复用」第一次有了编程语言基础</strong>。<em>A Compiler for Position-independent KV Cache Reuse</em>（MIT + IBM）指出前缀 KV 缓存在早期"聊天机器人"式的交替追加模式里好用，但<strong>现代负载的数据依赖复杂得多</strong>；作者给出<strong>形式语言、符号推理执行的理论、以及符号推导资源上界的分析</strong>，并实现 JIT 优化编译器 <strong>SpanCompiler</strong>——在 111 个移植程序上，<strong>优化内存时峰值设备内存降 27%（几何平均），代价是延迟 1.25×</strong>；优化延迟时效果中性（0.96×）。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-15 至 12-17）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A Compiler for Position-independent KV Cache Reuse</td>
+<td>PIC 形式语言与编译器</td>
+<td>arXiv:2612.28635</td>
+</tr>
+<tr>
+<td>2</td>
+<td>How Hybrid Language Models Use Attention and Recurrent State for In-Context Memory</td>
+<td>混合模型记忆分工</td>
+<td>arXiv:2612.28608</td>
+</tr>
+<tr>
+<td>3</td>
+<td>SpillKV: Unbounded-Context Hybrid LLMs with O(1) GPU Memory</td>
+<td>四层记忆与可恢复遗忘</td>
+<td>arXiv:2612.24831</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Gated Delta Hyper-Connections: Separating Residual Mixing from State Retention</td>
+<td>显式保留控制</td>
+<td>arXiv:2612.29156</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Prefix-Cache Thrashing: Stability Limits and Admission Control</td>
+<td>抖动稳定性阈值</td>
+<td>arXiv:2612.29390</td>
+</tr>
+<tr>
+<td>6</td>
+<td>CP-KV Sharding: Breaking the KV Capacity Wall in Context Parallelism</td>
+<td>页正交 KV 分片</td>
+<td>arXiv:2612.26616</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Beyond Static Fidelity: Append-Observational Distortion</td>
+<td>续写保真压缩</td>
+<td>arXiv:2612.27765</td>
+</tr>
+<tr>
+<td>8</td>
+<td>DuplexKV: KV Cache Eviction in Full-Duplex Speech Models</td>
+<td>全双工语音驱逐</td>
+<td>arXiv:2612.29415</td>
+</tr>
+<tr>
+<td>9</td>
+<td>ToolKV: Turning Tool Waits into Scheduling Opportunities</td>
+<td>工具等待调度</td>
+<td>arXiv:2612.27994</td>
+</tr>
+<tr>
+<td>10</td>
+<td>SkillZip Pro Max: From Skill Compression to Real Billing Cost Savings</td>
+<td>缓存感知的技能压缩</td>
+<td>arXiv:2612.28833</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="pic-4">一、重点方向：PIC 编译器与混合模型记忆机理（4 篇）</h2>
+<h3 id="1-a-compiler-for-position-independent-kv-cache-reuse">1. A Compiler for Position-independent KV Cache Reuse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.28635">https://arxiv.org/abs/2612.28635</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：PIC 形式语言 · 符号推理 · JIT 编译器</li>
+</ul>
+<p><strong>摘要</strong>：作者为<strong>调用支持位置无关缓存的语言模型的程序</strong>提供编程语言基础。提升 LM 程序效率的<strong>传统机制是前缀 KV cache</strong>——这在早期 LM 程序中特别有效且易利用，因为它们常遵循"聊天机器人"模式（用户与 LM 交替扩展一个增长的前缀）。但<strong>前缀 KV 缓存在现代 LM 负载下根本受限</strong>，因为现代负载呈现<strong>更复杂的数据依赖</strong>。作为回应，<strong>泛化前缀 KV 缓存、走向支持位置无关缓存的 LM</strong> 的研究越来越多，这<strong>需要一个足够表达力的编程模型来捕捉这代模型带来的程序优化机会</strong>。作者给出：<strong>一个形式语言</strong>（用于写这类程序）、<strong>一个符号推理这些程序执行的理论</strong>、以及<strong>一个符号推导执行所耗计算资源上界的分析</strong>。基于这些基础，他们开发了 JIT 优化编译器 <strong>SpanCompiler</strong>。在从现有套件与库移植的 <strong>111 个程序</strong>上，用近似位置无关缓存的现有模型作基底测量编译后程序的执行成本：相对按原样运行（不做优化重写），<strong>优化内存时峰值设备内存降低 27%（语料库几何平均），代价是 1.25× 延迟</strong>；<strong>优化延迟时效果中性，为原样程序的 0.96×</strong>。</p>
+<p><strong>对广域的启示</strong>：这是我们这个方向<strong>最缺的一块</strong>——<strong>"哪些复用机会值得抓"应该由编译器决定，而不是手写</strong>。它给出的两个数字很实用：<strong>内存优化能省 27% 峰值设备内存但付 1.25× 延迟；延迟优化基本中性</strong>。跨域含义：<strong>跨域复用策略可以像 SpanCompiler 那样符号化推导资源上界，再由 JIT 决定"这次调用值不值得跨域取"</strong>——而不是每个应用手写缓存逻辑。</p>
+<h3 id="2-how-hybrid-language-models-use-attention-and-recurrent-state-for-in-context-memory">2. How Hybrid Language Models Use Attention and Recurrent State for In-Context Memory</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.28608">https://arxiv.org/abs/2612.28608</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：混合模型 · 记忆分工 · 干预实验</li>
+</ul>
+<p><strong>摘要</strong>：混合语言模型把<strong>少数 softmax 注意力层</strong>（读完整 KV cache）与<strong>许多线性注意力层</strong>（保持固定大小循环状态，以及在若干架构中的短因果卷积缓冲即 conv window）配对。既有的缓存级干预表明<strong>注意力支撑精确检索、循环状态承载全局属性（如输出语言）</strong>。作者<strong>分别干预 KV cache、循环状态与 conv window</strong> 来重新审视这个分工，实验覆盖：①<strong>五个受控 1.3B 研究序列</strong>（24 层中有 0–8 层 softmax）；②<strong>Qwen3.5/3.6/3.8 与 Olmo-Hybrid 家族的开源 3:1 混合模型</strong>（4B–35B）。在 1.3B 序列中，作者<strong>遮蔽对相关事实的直接注意力</strong>，并测量<strong>从供体上下文给循环状态打补丁</strong>把答案边际改变多少（扣除随机对照、并按纯线性注意力模型归一化）。<strong>五个序列中，该效应在两层 softmax 后降到 0.5 以下、八层时降到 0.05–0.15</strong>。在详细探测的两个序列中，<strong>答案仍可从求和后的线性注意力输出线性解码，但它对边际与 logits 的影响缩小约十倍</strong>——<strong>信号相对残差流被削弱，而非被抹除</strong>。在 4B–35B 开源混合模型上，干预显示<strong>一致的分工：注意力支撑精确复制（事实与格式），循环组件引导全局行为（语言与风格）</strong>。作者警告<strong>常见消融会误导</strong>：<strong>把两个循环缓冲同时清零会退化那些"从真实上下文打补丁能保住"的行为</strong>，而<strong>范数匹配的随机噪声是敏感性诊断、不是中性基线</strong>。在 8K–30K token 上下文里，<strong>只用 prompt 最后 5% 重建循环状态会让某些模型丢失被指示的输出语言</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"注意力管精确复制、循环状态管全局行为"</strong> 是我们此前收录的"How Do RNNs and Transformers Divide Labor"的更严格版本，而且<strong>这次给了解耦证据</strong>。对跨域的直接含义：<strong>跨域只传循环状态会丢失精确事实，只传 KV 会丢失语言/风格</strong>——两者要一起传，但<strong>重要性不对称</strong>。<strong>"只用最后 5% 重建循环状态会丢失输出语言"</strong> 也是对 Reprise / SuffixReplay 那类"少量重算"路线的边界条件。</p>
+<h3 id="3-spillkv-unbounded-context-hybrid-llms-with-o1-gpu-memory">3. SpillKV: Unbounded-Context Hybrid LLMs with O(1) GPU Memory</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.24831">https://arxiv.org/abs/2612.24831</a></li>
+<li><strong>时间</strong>：2026-12-15</li>
+<li><strong>方向</strong>：四层记忆 · 可恢复遗忘 · O(1) GPU 内存</li>
+</ul>
+<p><strong>摘要</strong>：常规 KV cache 的 GPU 内存随上下文长度 T <strong>线性增长</strong>。<strong>SpillKV</strong> 是面向<strong>混合循环-注意力 LLM 的四层记忆架构</strong>，建立在一条原则上：<strong>当信息可恢复时，遗忘是可以接受的</strong>。SpillKV 把 <strong>GPU 内存与每步缓存读取限制在 O(1)</strong>：跨近期 token（L0）、一个固定循环摘要（L1）、以及<strong>学到的逐字片段</strong>（L2），同时把<strong>完整转录镜像为主机文本</strong>（L3）。通过<strong>在冻结 prefill 上对内部缓存状态线索做强化学习</strong>，模型学会<strong>分辨自己记得什么、什么已褪色或溢出</strong>——<strong>事实装得下 GPU 内存就直接答，否则搜 L3 并重读摘录而无需前缀重算</strong>。在 Qwen3.5-9B 与 Qwen3.6-35B-A3B 上三个发现：①<strong>通用技能保持</strong>（五基准平均可比）；②<strong>遗忘在数百万 token 上仍可恢复</strong>——9B 上在平坦 GPU 内存中达到 <strong>8/9 边界精确（5/9 严格）的配对 4M 召回</strong>，而 16× YaRN 只有 1/9，并能<strong>自适应地把 9B 的 1M 查找从 0% 移到 100%（跨 1–10,000 个事实）</strong>；③<strong>选择性记忆强化长程 agent</strong>——把 35B-A3B 的 LongMemEval <strong>翻倍以上</strong>（从 20.5 到 45.3，KV ≤ 768，约为 100K Full-GQA KV 的 <strong>1/130</strong>）。</p>
+<p><strong>对广域的启示</strong>：<strong>"当信息可恢复时，遗忘是可以接受的"</strong> 是跨域最该采纳的原则——<strong>远端不必保留全部 KV，只要保留"可被取回"的路径</strong>。<strong>O(1) GPU 内存 + 主机文本镜像</strong> 意味着跨域长期记忆可以做成<strong>常数大小常驻 + 文本兜底</strong>（与我们此前 SGF 的"固定场 + 轨道记忆"同向）。那个数字很硬：<strong>KV ≤ 768（约 1/130）而 LongMemEval 翻倍</strong>。</p>
+<h3 id="4-gated-delta-hyper-connections-separating-residual-mixing-from-state-retention">4. Gated Delta Hyper-Connections: Separating Residual Mixing from State Retention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.29156">https://arxiv.org/abs/2612.29156</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：多流残差 · 显式保留控制 · 写对齐擦除</li>
+</ul>
+<p><strong>摘要</strong>：<strong>Hyper-Connections（HC）</strong>把 Transformer 残差通路扩展成<strong>多条流</strong>，提供了深度与宽度之外的扩展维度。<strong>Manifold-Constrained Hyper-Connections（mHC）</strong>稳定了跨流混合，但<strong>混合本身并不控制承载的状态保留多少</strong>：在<strong>精确双随机混合</strong>下，<strong>流平均分量在层不断加入新输出时不被衰减</strong>。作者在训练好的模型上测量发现<strong>该分量随深度增长得比其余状态更快</strong>，而<strong>写门在训练中变得更集中并损失质量</strong>。这促使提出 <strong>Gated Delta Hyper-Connections（GDHC）</strong>：在既有读写映射之外加入<strong>显式保留控制</strong>，结合<strong>全局衰减</strong>与<strong>写对齐擦除</strong>。<strong>衰减调节整体保留，擦除沿传入写方向选择性衰减旧内容，且独立于写强度</strong>。在 mHC 与恒等混合器 iHC 上的实验显示，在 4B 与 7B 参数 MoE 模型（0.55B 与 0.91B 激活参数）上<strong>训练与留出损失都更低</strong>。较大模型上十任务均值在 iHC 上提升 <strong>0.86–1.30 点</strong>、在 mHC 上提升 <strong>0.13–0.25 点</strong>。GDHC 还<strong>拉平激活剖面并提高写门质量中位数</strong>；共模剖面在较大 mHC 模型上<strong>从累积转为下降</strong>、在其 iHC 对应物上<strong>变得近乎平坦</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"混合不等于保留控制"</strong> ——架构上需要<strong>显式的保留/衰减机制</strong>。对跨域的直接启示是：<strong>如果模型有显式的衰减与擦除机制，那么"哪些历史该留在状态里"就是模型自己决定的</strong>，跨域只需传<strong>衰减后的状态</strong>。这条与此前 Attention Spoils Recurrence（循环层被注意力"惯坏"）互补：<strong>显式保留控制正是给循环层一个不被惯坏的抓手</strong>。</p>
+<hr />
+<h2 id="1">二、前缀缓存抖动的稳定性边界（1 篇）</h2>
+<h3 id="5-prefix-cache-thrashing-stability-limits-and-admission-control-in-llm-agent-serving">5. Prefix-Cache Thrashing: Stability Limits and Admission Control in LLM Agent Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.29390">https://arxiv.org/abs/2612.29390</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：抖动稳定性 · 准入控制 · 逃逸路由级联</li>
+</ul>
+<p><strong>摘要</strong>：多轮 LLM agent 每轮重发增长的上下文，依赖 GPU 前缀缓存绕过冗余 prefill。<strong>在引擎的"缓存全未命中"吞吐之上，稳态服务需要高 KV 命中率</strong>。在 SGLang 与 vLLM 的 FCFS 调度下、超过该速率时，<strong>1 分钟内涌入 200 个会话会触发持续的 KV 缓存抖动，直到运行结束几乎完全没有命中</strong>（7B/8B 初始运行 <strong>30/30</strong>；48 GB A40 上 <strong>8/8</strong>），<strong>中位会话延迟放大至少 20.8–35.4×</strong>、<strong>未缓存 prefill token 放大 9.5–25.9×</strong>。<strong>把这 200 个会话摊到 10 或 30 分钟仍然在 A100 与 A40 上都造成吞吐崩塌</strong>；在 4-GPU TP4 32B 上<strong>全部 8 次涌入运行都失去命中</strong>（5 次满足其队列增长判据），而基线保持命中。在 FCFS/LRU 排队模型中，作者<strong>证明稳定性阈值等于全未命中容量，与命中代价无关</strong>：<strong>低于它后续请求命中；高于它命中停止、队列线性增长</strong>。SGLang 上细粒度的涌入后削减把<strong>接收负载恢复边界定位到全未命中速率的 1.0055×（[0.9709, 1.0371]）</strong>，与实测深队列速度给出的 1.019 吻合。<strong>限制并发会话数通过无损排队（30/30 运行）或丢弃防止了抖动</strong>，而<strong>过载中途的暂停上限在 A100、A40 与 4/4 TP4 32B 运行上都恢复了命中</strong>。在模型的处理器共享下，<strong>池大小的非暂停上限 n* 在所有速率下消除崩塌</strong>。<strong>跨四个 A100 副本，负载感知的逃逸路由把 400 会话涌入级联到全部 4 个副本（3/3）</strong>，使中位延迟膨胀 <strong>13.7×</strong>、未缓存 prefill 膨胀 <strong>7.8×</strong>，而<strong>逐副本上限在集群范围保持命中（3/3）</strong>。</p>
+<p><strong>对广域的启示</strong>：这是本期<strong>最该记住的工程结论</strong>：<strong>"稳定性阈值等于全未命中容量，与命中代价无关"</strong> ——<strong>一旦负载超过"全未命中也能扛住"的水平，缓存命中率会归零并自我恶化</strong>。跨域场景下这个阈值更低（跨域取数更贵），所以<strong>跨域服务必须先算"全未命中容量"再谈复用收益</strong>。而<strong>"负载感知逃逸路由会把涌入级联到所有副本"</strong> 是跨域多节点的直接教训：<strong>把压力转移给别的节点，会让整个集群一起崩</strong>——<strong>逐副本上限优于全局逃逸</strong>。</p>
+<hr />
+<h2 id="3">三、分片、续写保真与驱逐（3 篇）</h2>
+<h3 id="6-cp-kv-sharding-breaking-the-kv-capacity-wall-in-context-parallelism">6. CP-KV Sharding: Breaking the KV Capacity Wall in Context Parallelism</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.26616">https://arxiv.org/abs/2612.26616</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：页正交 KV 分片 · 无共识条带化 · 层级前瞻预取</li>
+</ul>
+<p><strong>摘要</strong>：<strong>上下文并行（CP）</strong>通过把 query 分区到各 rank 避免重复的 O(S²) Indexer 打分，在 128K 上把长上下文 MoE+MLA+DSA prefill 加速最多 <strong>2.26×</strong>。但<strong>原生 CP 让所有 N_cp 个 rank 都复制常驻 KV cache</strong>，在 <strong>GPU HBM（L1）、主机 HiCache（L2）与 Prefill→Decode 传输</strong>三层造成级联冗余。既有的面向解码的序列分片与远端层分区<strong>遗漏了全局视图的 DSA prefill 预取与引擎内 L1/L2 折叠</strong>；而作者测试的 SGLang Layer-Split 基线<strong>不论序列长度都广播每层分配的 KV 池</strong>，且<strong>缺少流水线并行与同时的 HiCache+MTP 支持</strong>。<strong>CP-KV Sharding</strong> 是<strong>页正交</strong>的常驻 KV 分片设计：用<strong>无共识块条带化（B=16）</strong>分片 <strong>MLA latent KV、DSA index_k 与 MTP draft 状态</strong>，<strong>不修改 radix 前缀树或全局层索引</strong>。读路径上，<strong>rank 正则化的零置换装配、动态 scratch 与双流层级前瞻预取</strong>让 CP 内流量与活跃前缀长度成比例，并把 AllGather 延迟藏在节点内 NVLink 计算后（至 128K）。因为分片与层正交，它<strong>把主机 HiCache 折叠 1/N_cp</strong>、<strong>让分阶段的 P→D 传输对齐本地所有权</strong>，并<strong>原生支持 PP 与 HiCache+MTP</strong>。生产 GLM-5.3 部署上：<strong>HBM 容量扩大 6.68×（TP8+CP8）与 3.30×（TP4×PP2+CP4）</strong>，CP4 下名义 L1+L2 容量翻四倍；256K–512K NIAH 上 <strong>L1 TTFT 降 2.28–2.43×</strong>、L2 TTFT 降最多 <strong>42.3%</strong>；多轮会话上 <strong>SLA 并发提升 3.5×</strong>、峰值输出吞吐 <strong>2.14×</strong>（98.66% 热命中）。</p>
+<p><strong>对广域的启示</strong>：<strong>"页正交分片"</strong> 是跨域池化的关键——<strong>分片单位是页而不是层或序列</strong>，这样<strong>目录、层索引、radix 前缀树都不用改</strong>。而且<strong>分片与层正交带来一个额外好处：能把主机层折叠 1/N_cp</strong>。跨域含义：<strong>跨节点分片若与层/序列耦合，会破坏前缀树与调度</strong>；<strong>页级正交分片是可移植的</strong>。</p>
+<h3 id="7-beyond-static-fidelity-append-observational-distortion-for-kv-cache-compression">7. Beyond Static Fidelity: Append-Observational Distortion for KV Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.27765">https://arxiv.org/abs/2612.27765</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：续写保真 · 追加观测失真 · 混合精度分配</li>
+</ul>
+<p><strong>摘要</strong>：KV cache 压缩对长上下文推理必不可少，但<strong>保住当前注意力输出并不必然保住未来的注意力行为</strong>。在 softmax 注意力中，<strong>历史分区质量的偏差可能对静态压缩目标不可见，却在追加新 token 时变得关键</strong>。作者基于<strong>追加观测失真（AOD）</strong>发展了一个<strong>续写感知</strong>的压缩框架：建立<strong>可分注意力核的表示极限</strong>、推导<strong>量化注意力状态的组合保真保证</strong>，并证明<strong>独立压缩的历史块可以维持而不累积跨块压缩误差</strong>。该分析促使<strong>基于未来可观测失真</strong>（而非仅当前注意力输出误差）的混合精度分配。Qwen2.5-7B 与 Llama-3.1-8B 上在匹配物理存储上限下的受控实验显示：<strong>AOD 引导的分配相对"当前输出误差"分配把留出集下一 token 的平均 KL 散度降约 10%–12%</strong>。该打包压缩框架实现<strong>pre-decode KV 存储四倍削减</strong>，离线剖析大幅降低压缩开销。</p>
+<p><strong>对广域的启示</strong>：<strong>"保住当前注意力输出 ≠ 保住未来行为"</strong> ——这是对所有"压缩后验证"方案的警告：<strong>静态验证会漏掉追加 token 后才显现的误差</strong>。跨域含义更直接：<strong>跨域缓存的用途恰恰是"之后还要追加 token"</strong>，所以<strong>必须用续写感知的指标验收</strong>。那条"独立压缩的历史块不累积跨块误差"的保证对跨域分块传输尤其有价值——<strong>它说明按块独立压缩是安全的</strong>。</p>
+<h3 id="8-duplexkv-understanding-and-learning-kv-cache-eviction-in-full-duplex-speech-models">8. DuplexKV: Understanding and Learning KV Cache Eviction in Full-Duplex Speech Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.29415">https://arxiv.org/abs/2612.29415</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：全双工语音 · L0 门控 · 判官调优</li>
+</ul>
+<p><strong>摘要</strong>：<strong>全双工口语对话模型同时听与说</strong>，双方<strong>每个音频帧都往缓存追加 key-value 状态</strong>，所以<strong>其内存随会话流逝时间增长（即使在静默期间），而不只是随交换的语音量增长</strong>。作者首先在两个全双工模型（MiniCPM-o 4.5 与 Raon-SpeechChat）上分析这份缓存持有什么。<strong>丢失一个 token 的代价不仅取决于其新近度与累积注意力，还取决于其内容以及它属于用户还是 agent</strong>。预算下的驱逐还可能<strong>让模型抢话而回复失去内容</strong>——<strong>下一 token 损失对这种失败跟踪很差，因为它按 token 给定回复打分，而不是给模型在驱逐下生成的整段回复打分</strong>。作者提出 <strong>DuplexKV</strong>：一个轻量 <strong>L0 门</strong>，在固定缓存预算下与骨干<strong>联合训练</strong>、用 <strong>L0 正则目标</strong>，推理时与注意力和新近度结合；外加 <strong>JET（Judged Eviction Tuning）</strong>，用 <strong>LLM 判官对模型生成回复的裁决</strong>来调这个门。在 Full-Duplex-Bench 的用户打断任务上，<strong>DuplexKV + JET 在两个骨干上都取得先前驱逐策略中最高的判官分数（即使在小预算下）</strong>，几乎响应每次打断，且<strong>优势随对话变长而增长</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"内存随流逝时间增长（即使静默）"</strong> ——这是流式场景的通病，跨域流式服务同样要处理。<strong>"下一 token 损失跟踪不了'回复失去内容'这种失败"</strong> 是一条重要的评估警告：<strong>逐 token 指标会漏掉整体性失败</strong>。跨域缓存压缩的验收应当<strong>看生成结果而不只是逐 token 损失</strong>——这与我们此前 Generic Not Wrong（行为漂移）是同一类。</p>
+<hr />
+<h2 id="2">四、工具等待与技能压缩（2 篇）</h2>
+<h3 id="9-toolkv-turning-tool-waits-into-scheduling-opportunities">9. ToolKV: Turning Tool Waits into Scheduling Opportunities</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.27994">https://arxiv.org/abs/2612.27994</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：工具等待调度 · 程序化工具调用 · 两阶段恢复</li>
+</ul>
+<p><strong>摘要</strong>：LLM agent 在模型推理与工具执行之间交替，<strong>在长且可变的等待期间留下可复用的 KV cache 与其他请求竞争 GPU 内存</strong>。<strong>保留这些缓存会限制其他请求可用的内存，而卸载它们又会延迟 agent 的下一轮模型调用</strong>。<strong>ToolKV</strong> 是面向<strong>程序化工具调用</strong>的服务系统——agent 把工具调用组合成<strong>可执行程序</strong>。ToolKV <strong>用演进中的程序估计缓存状态何时会被需要</strong>，并用<strong>新追加的 prompt token 决定有多少恢复能与计算重叠</strong>。它<strong>随工具执行更新到达预测</strong>，并把预测与<strong>恢复成本和排队成本</strong>结合来管理 KV 在 CPU 与 GPU 内存间的放置。其<strong>两阶段恢复</strong>支持<strong>工具执行期间的部分批量预取</strong>与<strong>后缀 prefill 期间的逐层传输</strong>。在 vLLM 与 LMCache 中实现，ToolKV 在四个到达率下相对 Continuum <strong>把平均模型服务时间降 34.1–47.9%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"用演进中的程序估计缓存何时被需要"</strong> ——这比我们此前 BraidKV 的"从工具调用预测加载时间预算"更进一步：<strong>程序本身就是要用什么的最好线索</strong>。<strong>两阶段恢复</strong>（等待期批量预取 + 后缀 prefill 期逐层传输）也给出了跨域的节奏设计：<strong>等待期是批量取数窗口，计算期是逐层补齐窗口</strong>。</p>
+<h3 id="10-skillzip-pro-max-bridging-the-last-gap-from-skill-compression-to-real-billing-cost-savings">10. SkillZip Pro Max: Bridging the Last Gap from Skill Compression to Real Billing Cost Savings</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.28833">https://arxiv.org/abs/2612.28833</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：缓存感知压缩 · 公共前缀提取 · 重压缩决策</li>
+</ul>
+<p><strong>摘要</strong>：自演化 agent 把经验与例外累积成可复用技能。<strong>SkillZip</strong> 压缩技能内的重复指令，<strong>SkillZip Pro</strong> 把它扩展到<strong>渐进加载的文件束</strong>同时保留加载路径与公共入口。但<strong>更少的 token 并不总意味着更少的真实计费成本</strong>。要把 token 削减转成服务成本节省，<strong>编译器还必须保留推理缓存能复用的输入</strong>。<strong>SkillZip Pro MAX</strong> 在选择如何压缩与组织技能文件时<strong>把缓存复用纳入考量</strong>：对每个保住技能需求的选项，它<strong>对完整请求做分词</strong>并<strong>分别按缓存与未缓存 token 计费</strong>计算构建文件与处理输入的总成本。<strong>被私有分支共享的指令被移到公共前缀</strong>，让<strong>使用不同分支的请求能复用缓存计算</strong>。对持续压缩，随着技能演进，<strong>更新被立即应用到技能上</strong>；系统<strong>只在未来请求的预期节省超过重压缩成本、以及重新处理先前已缓存 token 的额外成本时才重压缩</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"更少 token ≠ 更少真实成本"</strong> 是我们此前 Context Has a Price 的又一印证，但这次落到了<strong>计费模型</strong>上。<strong>把被私有分支共享的指令移到公共前缀</strong>是一条极实用的跨域技巧：<strong>让不同分支的请求能复用同一份远端缓存</strong>。而<strong>重压缩的决策条件</strong>（预期节省 &gt; 重压缩成本 + 重新处理已缓存 token 的额外成本）也是跨域缓存更新的通用判据。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>位置无关复用有了编程语言基础</strong>（SpanCompiler）：<strong>内存优化省 27% 峰值设备内存、付 1.25× 延迟；延迟优化中性（0.96×）</strong>。跨域复用策略可以符号化推导资源上界，而不是每个应用手写。</li>
+<li><strong>"注意力管精确复制、循环状态管全局行为"</strong>（混合模型记忆机理）：<strong>跨域只传状态会丢事实、只传 KV 会丢语言风格</strong>；且<strong>只用最后 5% 重建循环状态会丢失被指示的输出语言</strong>。</li>
+<li><strong>"当信息可恢复时，遗忘是可以接受的"</strong>（SpillKV）：<strong>O(1) GPU 内存 + 主机文本镜像</strong>；<strong>KV ≤ 768（约 1/130）而 LongMemEval 翻倍</strong>。</li>
+<li><strong>"稳定性阈值等于全未命中容量，与命中代价无关"</strong>（Prefix-Cache Thrashing）：<strong>超过这个阈值，命中率归零并自我恶化</strong>；而<strong>负载感知逃逸路由会把涌入级联到所有副本</strong>——<strong>逐副本上限优于全局逃逸</strong>。</li>
+<li><strong>"保住当前注意力输出 ≠ 保住未来行为"</strong>（AOD）：跨域缓存的用途恰恰是之后还要追加 token，<strong>必须用续写感知指标验收</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-15 至 12-17）；重点方向有实质进展（PIC 编译器、混合模型记忆机理、SpillKV、GDHC）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-18.html"><span class="dir">← 上一期</span><span class="d">12月18日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

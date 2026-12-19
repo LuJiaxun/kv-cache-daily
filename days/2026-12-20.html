@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-20</title>
+<meta name="description" content="2026-12-20 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月20日 · 周日</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-20">KV Cache 论文日报 · 2026-12-20</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：跨模型 KV 协作的保真与诊断 3 篇（重点方向）· 生产级 KV 存储与端侧万亿参数 2 篇 · 安全与隔离 1 篇 · 循环模型与多模态记忆 2 篇 · 并行策略与多轮编辑 2 篇</p>
+<p><strong>本期主线</strong>：<strong>「无损传 KV」这个直觉被系统性证伪</strong>。<em>Lossless but Meaningless</em> 指出整条潜在通信研究线建立在"<strong>无损</strong>"直觉上——<strong>传连续状态保住了文本序列化会丢弃的信息，所以应该能绕开语言的信息瓶颈</strong>。作者给出可复用诊断 <strong>LCU</strong>（因果消融、可解码性、注意力利用三个探针）与一条原则：<strong>Shannon 无损不等于可用信息</strong>。跨四种通道、两个模型族、七个任务，LCU 揭示两个 regime：<strong>免训练通道是惰性的</strong>（消融或打乱它们准确率不变、内容解码成与问题无关的占位符、接收方几乎不关注它们），<strong>唯一携带可解码信息的是训练过的通道，但即便它也很脆弱</strong>——在单个模型对内其效果<strong>跨任务变号</strong>、<strong>从不优于直接用更强的模型</strong>、且<strong>一旦允许基线做思维链，其表面增益就消失</strong>。<strong>激活的无损传输不是意义的传输。</strong></p>
+<p><strong>说明</strong>：<strong>本期为存量批次</strong>（周六无新公告）。另含一篇<strong>非 arXiv 的生产系统论文</strong>：DeepSeek 3FS vnext（GitHub 开源仓库内的 15 页论文），是本方向<strong>最相关的生产数据</strong>。摘要依据原文整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>3FS: A High-Bandwidth Distributed File System for AI Infrastructure</td>
+<td>生产级 KV 存储（100 PiB）</td>
+<td>GitHub deepseek-ai/3FS</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Lossless but Meaningless: A Diagnostic for Latent Communication in Multi-Agent LLMs</td>
+<td>潜在通信诊断</td>
+<td>arXiv:2612.28783</td>
+</tr>
+<tr>
+<td>3</td>
+<td>FaithKV: Faithfulness Collapse in Heterogeneous KV-Cache Collaboration</td>
+<td>异构 KV 协作保真</td>
+<td>arXiv:2612.28330</td>
+</tr>
+<tr>
+<td>4</td>
+<td>BRACE: Distortion-Budgeted KV-Cache Communication and Repair</td>
+<td>失真预算 KV 通信</td>
+<td>arXiv:2612.17590</td>
+</tr>
+<tr>
+<td>5</td>
+<td>ESPA: Efficient and Secure Personal Assistant on Consumer Devices</td>
+<td>端侧万亿参数</td>
+<td>arXiv:2612.29160</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora</td>
+<td>跨租户泄漏</td>
+<td>arXiv:2612.26615</td>
+</tr>
+<tr>
+<td>7</td>
+<td>LoopTransX: Lossless Acceleration of Looped Transformer Decoding on Mobile NPUs</td>
+<td>循环模型无损加速</td>
+<td>arXiv:2612.08874</td>
+</tr>
+<tr>
+<td>8</td>
+<td>EffiMem: Efficient Multimodal Agent Memory via Joint Fidelity and Cache Optimization</td>
+<td>多模态记忆联合优化</td>
+<td>arXiv:2612.08451</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Evaluating Parallelism Strategies in LLM Inference via Performance Modeling</td>
+<td>多节点并行策略</td>
+<td>arXiv:2612.17570</td>
+</tr>
+<tr>
+<td>10</td>
+<td>ForceEdit: Scaling Multi-Turn Image Editing to 1,000 Turns</td>
+<td>常数内存锚点</td>
+<td>arXiv:2612.16323</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="kv-4">一、生产级 KV 存储与跨模型协作（4 篇）</h2>
+<h3 id="1-3fs-a-high-bandwidth-distributed-file-system-for-ai-infrastructuredeepseek">1. 3FS: A High-Bandwidth Distributed File System for AI Infrastructure（DeepSeek）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://github.com/deepseek-ai/3FS/blob/vnext/docs/3fs_paper.pdf">https://github.com/deepseek-ai/3FS/blob/vnext/docs/3fs_paper.pdf</a></li>
+<li><strong>时间</strong>：2026-12-18（vnext 分支，15 页，开源）</li>
+<li><strong>方向</strong>：生产级 KV 存储 · BIBD 放置 · 纠删码</li>
+</ul>
+<p><strong>摘要</strong>：<strong>3FS（Fire-Flyer File System）</strong>是 DeepSeek 面向 AI 基础设施的高带宽分布式文件系统，为充分榨干现代 SSD 与 RDMA 网络带宽而设计，同时满足生产系统所需的一致性与兼容性。它已作为<strong>共享存储层</strong>部署，支撑数据预处理、模型 checkpointing 与 <strong>KV Cache 存储</strong>。当前<strong>存约 1 EiB 数据、其中 100 PiB 是 KV Cache</strong>，并提供<strong>超过 10 TiB/s 的聚合 KV Cache 读带宽</strong>。作者对 KV Cache 存储的判断很直接：<strong>不满足于"相对较高"的命中率，而要最大化它</strong>——因为在高命中率下，<strong>从 95% 提到 99% 就能消除大部分剩余的未命中计算，为用户省约 57% 成本</strong>。其服务系统中请求上下文很长，而 <strong>KV Cache 块的复用间隔呈长尾（chatbot 的 P99 &gt; 12 小时）</strong>，这类负载要最大化命中率就<strong>需要大容量</strong>：专用 3FS 实例存约 <strong>100 PiB KV Cache</strong>，实现<strong>API 3 天、chatbot 7 天的观测 TTL</strong>，<strong>稳定命中率平均 95% 以上</strong>；访问它需要 <strong>KV Cache 块粒度（约 440 KiB，DeepSeek-V4-Flash）的高随机读写带宽</strong>。三个设计：<strong>数据解耦的 FUSE 客户端</strong>（性能关键的随机 I/O 经零拷贝共享内存绕过 FUSE 数据路径，并<strong>复用 FUSE 的 fd release 信号触发共享内存回收</strong>使快路径崩溃安全）；<strong>负载感知的元数据操作</strong>（只读打开不持久化 fd、批量更新文件大小与 mtime）；<strong>基于 BIBD（平衡不完全区组设计）的数据放置</strong>（让每个节点出现在相同数量的链中以均衡正常负载、每对节点共同出现在相同数量的链中以在节点故障后均匀重分布流量，并<strong>同时适用于复制与纠删码</strong>）。一天服务实测：<strong>平均聚合读带宽 6.3 TiB/s、峰值 10.8 TiB/s</strong>。</p>
+<p><strong>对广域的启示</strong>：这是我们这个方向<strong>最硬的生产基线</strong>，几条可直接引用：①<strong>"从 95% 提到 99% 可省约 57% 用户成本"</strong> ——<strong>命中率的边际收益在高段位陡增</strong>，这解释了为什么值得为几个百分点建 100 PiB；②<strong>复用间隔的长尾（chatbot P99 &gt; 12 小时）决定了必须大容量</strong>——<strong>跨域缓存池的容量需求由复用间隔分布而非上下文长度决定</strong>；③<strong>块粒度约 440 KiB</strong>，与 MFlashKV 的 4 KiB 页是两个不同层级的单位（<strong>跨域应按 440 KiB 这样的块来规划聚合读带宽</strong>）；④<strong>BIBD 放置让客户端能在本地算出块位置</strong>，这对跨域同样关键：<strong>目录/位置信息必须能本地计算，而不是每次远程查询</strong>。</p>
+<h3 id="2-lossless-but-meaningless-a-diagnostic-for-latent-communication-in-multi-agent-llms">2. Lossless but Meaningless: A Diagnostic for Latent Communication in Multi-Agent LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.28783">https://arxiv.org/abs/2612.28783</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：潜在通信诊断 · LCU · 可用信息</li>
+</ul>
+<p><strong>摘要</strong>：越来越多工作让 LLM agent 通过<strong>潜在信号</strong>（KV cache、隐状态、嵌入、融合缓存）而非文本通信，报告相对文本式多 agent 系统与单 agent 的<strong>大幅加速与准确率提升</strong>。这个论证建立在"<strong>无损</strong>"直觉上：<strong>传连续状态保住了文本序列化丢弃的信息，因此应能绕开语言的信息瓶颈</strong>。作者问：<strong>在匹配配置下，潜在通信是否真的买到准确率</strong>？答案是可复用诊断 <strong>LCU（Latent Channel Utility）</strong>，它通过 <strong>V-可用信息</strong>视角读取三个探针（<strong>因果消融、可解码性、注意力利用</strong>），并配一条让直觉精确化的原则：<strong>Shannon 无损不蕴含可用信息</strong>。跨<strong>四种通道、两个模型族、七个任务</strong>，LCU 揭示两个 regime：<strong>免训练通道是惰性的</strong>——<strong>消融或打乱它们准确率不变、其内容解码成与问题无关的占位符、接收方几乎不关注它们</strong>，所以<strong>潜在协作退化为一个昂贵的单 agent</strong>。<strong>唯一携带可解码信息的是训练过的通道，而即便它也很脆弱</strong>：<strong>在单个模型对内其效果跨任务变号</strong>、<strong>从不优于直接用更强的模型</strong>、且<strong>一旦允许基线做思维链，其表面增益就消失</strong>。一条预测性定律解释两个 regime：<strong>潜在通信只在通道被训练成在接收方空间中可解码、且供体提供接收方缺失的信息时才有帮助</strong>。结论：<strong>激活的无损传输不是意义的传输</strong>。</p>
+<p><strong>对广域的启示</strong>：这是本方向<strong>最重要的一篇方法论论文</strong>。三条要记住：①<strong>跨域传 KV 必须验证"接收方是否真的在用"</strong>——LCU 的三个探针（消融不变性、可解码性、注意力利用）可以直接作为跨域缓存的验收标准；②<strong>"传得无损"与"传得有用"是两件事</strong>；③<strong>基线必须允许思维链</strong>——很多"潜在通信更快"的结论在给基线同等推理预算后就消失了。跨域方案同理：<strong>对比对象应当是"同等推理预算下的文本通信"，而不是"更少的推理"</strong>。</p>
+<h3 id="3-faithkv-diagnosing-and-mitigating-faithfulness-collapse-in-heterogeneous-kv-cache-collaboration">3. FaithKV: Diagnosing and Mitigating Faithfulness Collapse in Heterogeneous KV-Cache Collaboration</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.28330">https://arxiv.org/abs/2612.28330</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：异构 KV 协作 · 保真崩塌 · 流形锁定翻译器</li>
+</ul>
+<p><strong>摘要</strong>：<strong>设备-边缘协同推理在"仅 KV 接口"下</strong>——设备端小模型把<strong>长而嘈杂的私有历史</strong>的预计算 KV cache 共享给更强的边缘 LLM，而<strong>原始文本留在本地</strong>——已成为个性化助手的重要范式。直接传预计算缓存<strong>避免边缘重复 prefill 且保持原始历史不出设备</strong>。但通过<strong>不相交供体反事实测试</strong>与<strong>设备独有子集分层</strong>，作者揭示<strong>现有跨模型 KV 基线在嘈杂历史上会迅速退化成"对内容不敏感的软 prompt"</strong>，称之为<strong>保真崩塌（faithfulness collapse）</strong>；同时设备-边缘 KV 协作还面临<strong>跨跳检索盲区</strong>与<strong>受限的无线带宽</strong>。<strong>FaithKV</strong> 面向<strong>冻结的异构 LLM</strong>，核心是恢复<strong>保真的、内容依赖的 KV 协作</strong>：<strong>非对称双视图握手</strong>与<strong>带宽自适应的稀疏低比特上传</strong>在无线预算内交付相关跨跳证据；一个<strong>流形锁定的反捷径边缘翻译器</strong>（结合<strong>岭回归热启动、原生投影子空间锁定、供体对比训练</strong>）促进对传输状态的内容依赖读取。跨<strong>两个模型族、三个异构模型对、五个基准</strong>，FaithKV <strong>用几十到几百 KiB 的流量</strong>在所有开放式与多选基准上给出<strong>最强的反事实保真度 Δ_d</strong>，并在多跳 QA 与长期记忆上取得<strong>实质准确率提升</strong>，同时厘清了<strong>二元先验与跨族边界</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"现有跨模型 KV 基线在嘈杂历史上退化成对内容不敏感的软 prompt"</strong> ——这是对"跨域传 KV 一定有用"最直接的反驳，而且<strong>嘈杂历史正是跨域场景的常态</strong>（远端历史往往不干净）。三问回答：能传（<strong>几十到几百 KiB</strong>）；传得极少；<strong>不能直接用</strong>——需要<strong>流形锁定的翻译器</strong>（岭热启动 + 子空间锁定 + 供体对比训练）才能让接收端做内容依赖的读取。</p>
+<h3 id="4-brace-distortion-budgeted-kv-cache-communication-and-repair-for-efficient-multi-agent-llm-serving">4. BRACE: Distortion-Budgeted KV-Cache Communication and Repair for Efficient Multi-Agent LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17590">https://arxiv.org/abs/2612.17590</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：失真预算 · 跨上下文 KV 复用 · 读级失真模型</li>
+</ul>
+<p><strong>摘要</strong>：多 agent LLM <strong>反复 prefill 那些发送方已经算过 KV cache 的消息</strong>。原样复用这些缓存省工作，但<strong>在不同上下文下可能改变接收方的答案</strong>。<strong>BRACE</strong> 建立在<strong>读级失真模型</strong>上，它测量<strong>跨上下文 KV 复用下归一化的、注意力加权的 value 误差</strong>，并<strong>用实际执行的修复验证该模型</strong>。离线，BRACE <strong>从发送方侧统计训练 token 打分器</strong>，并用<strong>上下文签名与修复剖面</strong>拟合<strong>读特定的失真预测器</strong>。运行时，它用这些估计为<strong>每次消息读取</strong>在<strong>传文本</strong>与<strong>选择性 KV 修复</strong>之间选择，在<strong>每次读取与平均的预测失真上限</strong>内最小化估计的通信与重算成本。在 <strong>Llama-3.1-8B 辩论</strong>任务中，<strong>只修复 10% 的消息 token 就达到 77.3% 准确率</strong>（文本 prefill 为 77.7%）。在同模型的<strong>满载 A100 prefill 池</strong>上，BRACE 把<strong>峰值 SLO goodput 相对前缀缓存文本提高 1.73×</strong>，并在 18.7 offered req/s 下把 <strong>p95 TTFT 从 341 ms 降到 117 ms（降 66%）</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"每次消息读取独立决策：传文本还是选择性修复 KV"</strong> 是跨域最实用的形态——<strong>不是二选一，而是按失真预算逐次选</strong>。关键数字：<strong>只修 10% 的 token 就追平文本 prefill（77.3% vs 77.7%）</strong>，而 TTFT 降 66%。<strong>"读级失真"（注意力加权的 value 误差）</strong> 也给了一个比"重建误差"更贴近跨域需求的度量：<strong>重要的不是缓存重建得多准，而是它对注意力输出的影响多大</strong>。</p>
+<hr />
+<h2 id="2">二、端侧万亿参数与安全（2 篇）</h2>
+<h3 id="5-espa-an-efficient-and-secure-personal-assistant-powered-by-trillion-parameter-models-on-consumer-devices">5. ESPA: An Efficient and Secure Personal Assistant Powered by Trillion-Parameter Models on Consumer Devices</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.29160">https://arxiv.org/abs/2612.29160</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：端侧万亿参数 · 层级专家缓存 · Log-Structured Context</li>
+</ul>
+<p><strong>摘要</strong>：个人 AI 助手提升生产力，但云端推理带来隐私顾虑；在消费级笔记本与手机上本地跑前沿模型仍然困难。作者的关键洞察是：<strong>本地设备的有效推理容量可以通过把输入 token 分块、并把模型权重分布到整个内存层级来显著增强</strong>，而不是只依赖常规为大模型推理分配的内存资源；通过系统性地协同优化计算与访存，<strong>把数据搬运与计算重叠</strong>并<strong>主动预测缓存复用模式</strong>可进一步提升吞吐。<strong>ESPA</strong> 集成三项创新：<strong>LUMI</strong>——层级专家缓存引擎，让超出设备原生内存容量的模型实现<strong>逐位精确推理</strong>；<strong>Log-Structured Context</strong>——通过<strong>增量缓存复用</strong>消除冗余上下文处理；<strong>FusedSearch</strong>——把多轮信息检索合并成单次有界操作。ESPA 在<strong>24 GB GPU 的笔记本上跑 1.6T 参数模型</strong>、在<strong>12 GB 内存的手机上跑 748B 参数模型</strong>，支持的模型分别比先前本地系统大 <strong>2.1× 与 16×</strong>；解码比 oMLX <strong>快最多 15×</strong>，<strong>后续轮 TTFT 从 3 秒降到 0.1 秒以下</strong>，返回给模型的检索文本量降 <strong>6.3×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>Log-Structured Context</strong> 的做法值得跨域直接借用：<strong>把对话当作只追加的日志、系统提示与首轮钉住</strong>；历史达到预算 B 时，<strong>只把最旧的 0.4B 压成至多 500 词的摘要，保留最近 0.6B 逐字，并"迁移其 KV 状态"而不是重新 prefill</strong>。这是"<strong>部分压缩 + KV 状态搬迁</strong>"的组合，比整体摘要更省。<strong>后续轮 TTFT 从 3 秒到 0.1 秒以下</strong>这个数字也说明：<strong>跨域若能把"最近部分"原样保留、"最旧部分"压缩，能同时拿到速度与质量</strong>。</p>
+<h3 id="6-beyond-kv-isolation-cross-tenant-leakage-from-shared-speculative-corpora-in-llm-serving">6. Beyond KV Isolation: Cross-Tenant Leakage from Shared Speculative Corpora in LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.26615">https://arxiv.org/abs/2612.26615</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：跨租户泄漏 · 投机语料 · 接受计数器</li>
+</ul>
+<p><strong>摘要</strong>：投机解码通过在单次目标模型前向中验证多个草稿 token 降低延迟。<strong>基于历史的变体在线自适应</strong>：把实时请求的 token 序列并入语料并检索匹配的后续来生成草稿。但<strong>语料更新与检索缺乏隔离，使一个租户的私有历史能影响另一个租户可观测的解码行为</strong>——<strong>即使 KV cache 的租户隔离已经实施</strong>，仍形成一条稳定的泄漏通道。<strong>不同于从噪声延迟测量推断隐藏状态的时序侧信道</strong>，这条通道<strong>直接通过攻击者自己响应里返回的投机接受计数器可观测</strong>。通过 SGLang 受控实验，作者在 <strong>NGRAM 变体中识别出一个统计判别 oracle</strong>，使攻击者能从其他租户推断受害者内容：<strong>仅一个受害者请求、无管理重置或受害者重放，攻击者在全部 30 次连续试验中都从已知候选中识别出受害者秘密</strong>；在<strong>无候选</strong>的另一轮中，攻击者<strong>精确重建 7/18 个合成秘密（38.9%），平均最长公共子串覆盖率 84.6%</strong>。作者还在 <strong>vLLM 的 suffix 变体</strong>中观察到对共享语料的跨租户影响，把发现扩展到单一服务引擎之外。</p>
+<p><strong>对广域的启示</strong>：<strong>"即使 KV cache 做了租户隔离，共享的投机语料仍会泄漏"</strong> ——这是对跨域多租户的新警告：<strong>隔离必须覆盖所有共享状态，不只是 KV</strong>。而且这条泄漏通道<strong>不需要时序测量</strong>（直接读接受计数器），<strong>检测成本远低于侧信道</strong>。跨域共享池若引入任何"跨租户共享的辅助结构"（索引、草稿语料、选择统计），都应当按同一标准审查。</p>
+<hr />
+<h2 id="2_1">三、循环模型与多模态记忆（2 篇）</h2>
+<h3 id="7-looptransx-lossless-acceleration-of-looped-transformer-decoding-on-mobile-npus">7. LoopTransX: Lossless Acceleration of Looped Transformer Decoding on Mobile NPUs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.08874">https://arxiv.org/abs/2612.08874</a></li>
+<li><strong>时间</strong>：2026-12-05</li>
+<li><strong>方向</strong>：循环模型 · 无损加速 · 延迟循环</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 通过重复施加同一组块降低权重内存，代价是移动设备上解码延迟上升。现有方法用起草 token 做并行验证来降延迟，但<strong>草稿 token 之间的顺序依赖限制了移动 NPU 的并行处理能力</strong>；而且<strong>在单次 NPU 调用中以不同循环深度执行这些计算会带来额外的 KV cache 访问成本</strong>。<strong>LoopTransX</strong> 通过<strong>提高并行度并计入循环特定的执行成本</strong>来无损加速循环 Transformer 解码：它<strong>取回先前生成的 token 与中间循环预测来起草多个 token，而不需要连续的模型预测</strong>；并<strong>自适应地推迟自信 token 的剩余循环，在同一循环深度上稍后计算</strong>。两台商品手机、三个模型、四个基准上：LoopTransX 相对 vanilla 自回归解码取得 <strong>3.30–5.72× 加速</strong>、相对最强自投机基线 <strong>2.22–3.88×</strong>，<strong>同时产生完全相同的 token 序列</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"自适应推迟自信 token 的剩余循环，在同一循环深度上稍后计算"</strong> 是我们见过的最优雅的"延迟满足"——<strong>不丢信息，只调整何时算</strong>。跨域版本：<strong>远端传来的不完整状态可以先用于起草/浅层计算，深层部分等数据到齐后在同一深度上补算</strong>。而且它强调<strong>必须计入循环特定的 KV 访问成本</strong>——不同深度的 KV 访问代价不同，不能一刀切优化。</p>
+<h3 id="8-effimem-efficient-multimodal-agent-memory-through-joint-fidelity-and-cache-optimization">8. EffiMem: Efficient Multimodal Agent Memory through Joint Fidelity and Cache Optimization</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.08451">https://arxiv.org/abs/2612.08451</a></li>
+<li><strong>时间</strong>：2026-12-05</li>
+<li><strong>方向</strong>：多模态记忆 · 保真度与缓存联合优化 · 共享后缀重建</li>
+</ul>
+<p><strong>摘要</strong>：多模态 agent 依赖历史视觉观测支持长程决策，但保留这些证据带来<strong>不断增长的上下文、KV cache 与执行成本</strong>。有效的记忆管理必须<strong>以恰当的保真度保留决策相关信息，同时计入更新缓存历史的成本</strong>。<strong>EffiMem</strong> 整合<strong>压缩条件化的视觉适配、损失引导的记忆分配与缓存感知执行</strong>：它支持<strong>多级历史表示</strong>，<strong>根据预测的决策损失与服务成本联合优化记忆保真度与重写边界</strong>，并<strong>通过共享后缀重建合并记忆更新</strong>。在 AndroTMem-Bench 与 MMLongBench-Doc 上，其<strong>固定批次记忆控制器匹配或优于使用完整历史的性能，同时执行时间降 61–87%</strong>，并在常驻 KV 用量与未缓存计算上额外节省。<strong>联合规划</strong>相对固定批次控制进一步把<strong>历史记忆 token 降 50.2%、未缓存计算降 57.1%</strong>，而 GUI 完成率相当。</p>
+<p><strong>对广域的启示</strong>：<strong>"记忆保真度与重写边界应当联合优化"</strong> ——这是对"先压缩再传输"路线的改进：<strong>压缩到什么程度、在哪里切边界，应该由"预测的决策损失"和"服务成本"共同决定</strong>。<strong>共享后缀重建合并记忆更新</strong>也提示：<strong>多次增量更新可以合并成一次共享后缀重建</strong>，而不是各自重传。</p>
+<hr />
+<h2 id="2_2">四、并行策略与多轮编辑（2 篇）</h2>
+<h3 id="9-evaluating-parallelism-strategies-in-llm-inference-via-performance-modeling-and-benchmarking">9. Evaluating Parallelism Strategies in LLM Inference via Performance Modeling and Benchmarking</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17570">https://arxiv.org/abs/2612.17570</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：多节点并行策略 · 性能建模 · TOP500 超算</li>
+</ul>
+<p><strong>摘要</strong>：LLM 在 agent 与科学计算工作流中越来越重要。随着大型开源权重模型<strong>超出单个 GPU 节点的聚合 HBM 容量</strong>，推理部署常<strong>跨多节点、跨异构互连</strong>。选择合适的并行策略对硬件利用率与最优性能至关重要，但这很困难：<strong>配置空间组合爆炸</strong>，而<strong>计算、内存与通信瓶颈随推理阶段、负载与模型架构变化</strong>。因此当前代 HPC 系统上的多节点推理性能仍缺乏刻画。作者在<strong>两台 TOP500 超算</strong>上做大规模实证研究：用 vLLM 评估<strong>张量、流水线、数据与专家并行</strong>的组合，覆盖稠密与 MoE 模型与多种负载；并<strong>发展一个基于 KV cache 容量与通信成本的性能模型</strong>来解释经验趋势。结果揭示了关键吞吐与延迟瓶颈，并提炼成指导 HPC 与 ML 研究者部署 LLM 推理的观察。</p>
+<p><strong>对广域的启示</strong>：<strong>"性能模型基于 KV cache 容量与通信成本"</strong> ——这正是跨域规划最需要的两个变量。跨域选择并行策略时，<strong>KV 容量（能装多少）与通信成本（跨域传多贵）是两个主约束</strong>，其余并行维度是它们的函数。这篇的方法（<strong>大范围实证 + 性能模型解释趋势</strong>）也适合跨域：<strong>先建一个基于容量与通信成本的模型，再解释观察到的趋势</strong>。</p>
+<h3 id="10-forceedit-scaling-multi-turn-image-editing-to-1000-turns">10. ForceEdit: Scaling Multi-Turn Image Editing to 1,000 Turns</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.16323">https://arxiv.org/abs/2612.16323</a></li>
+<li><strong>时间</strong>：2026-12-10</li>
+<li><strong>方向</strong>：常数内存锚点 · 算子级误差累积 · 状态级传输冲突</li>
+</ul>
+<p><strong>摘要</strong>：少步整流流编辑器在多轮编辑中面临尖锐的<strong>稳定性-可塑性两难</strong>：<strong>像素空间重编码下的链式编辑会累积重建与引导漂移直到场景崩塌</strong>，而<strong>把每一轮都钉在源图上</strong>虽能保住背景，却<strong>通过撤销删除并阻滞全局编辑</strong>。作者把这两种失败分离为<strong>算子级误差累积</strong>与<strong>状态级传输冲突</strong>，并分别处理。算子级，<strong>Debiased Self-Forcing（DSF）</strong>在像素空间自 rollout 上<strong>减去未编辑 token 上的均匀教师偏置</strong>，在 &lt;1.5 GPU 小时内训练出可合并的 rank-16 LoRA 而无需配对目标。状态级，<strong>Progressive Anchor Blending（PAB）</strong>用<strong>一个常数内存锚点替代不断增长的缓存</strong>来引导未编辑的流轨迹，通过<strong>带护栏的掩码提交已验证的局部编辑</strong>，并在全局变化时重置。跨 <strong>11 个开源编辑器（四个家族）</strong>，ForceEdit 在平坦成本下优于过滤、rollout 调优、KV 缓存与稀疏 token 基线，把<strong>重保留与连续主动编辑扩展到 1,000 轮</strong>，与稀疏加速<strong>正交组合</strong>，并<strong>零样本迁移到 3D 视频编辑</strong>（Wan2.2-5B、LTX-2.5 22B，100 个主动轮）。</p>
+<p><strong>对广域的启示</strong>：<strong>"用常数内存锚点替代不断增长的缓存"</strong> ——这是对"缓存必然增长"这一假设的正面挑战。<strong>带护栏的掩码提交已验证的局部编辑</strong> 也给了一个跨域可用的模式：<strong>只提交验证过的局部变更，其余保持锚定</strong>，从而避免全量重传。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"激活的无损传输不是意义的传输"</strong>（Lossless but Meaningless）：<strong>免训练通道是惰性的</strong>（消融不变、内容解码成占位符、接收方几乎不关注），<strong>训练过的通道也从不优于直接用更强的模型</strong>，且<strong>给基线思维链后增益消失</strong>。跨域传 KV 必须用 LCU 式三探针验收。</li>
+<li><strong>"从 95% 提到 99% 可省约 57% 用户成本"</strong>（3FS）：<strong>高命中率区间的边际收益陡增</strong>；而<strong>复用间隔的长尾（chatbot P99 &gt; 12 小时）决定容量需求</strong>。块粒度约 <strong>440 KiB</strong>、聚合读带宽 <strong>6.3/10.8 TiB/s</strong>。</li>
+<li><strong>"嘈杂历史上跨模型 KV 会退化成对内容不敏感的软 prompt"</strong>（FaithKV）：跨域场景的常态正是嘈杂历史；<strong>几十到几百 KiB</strong> 即可，但需要<strong>流形锁定翻译器</strong>。</li>
+<li><strong>"每次读取独立决策：传文本还是选择性修复 KV"</strong>（BRACE）：<strong>只修 10% 的 token 就追平文本 prefill（77.3% vs 77.7%）</strong>，p95 TTFT 降 66%。</li>
+<li><strong>"隔离必须覆盖所有共享状态，不只是 KV"</strong>（Beyond KV Isolation）：<strong>共享投机语料构成稳定泄漏通道</strong>，且<strong>直接通过接受计数器可观测</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>存量批次</strong>（周六无新公告）；含一篇非 arXiv 的生产系统论文（DeepSeek 3FS vnext，GitHub 开源仓库内）。重点方向有实质进展（潜在通信诊断、异构 KV 保真崩塌、失真预算修复）。摘要依据原文整理，具体实验设置与数字以原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-19.html"><span class="dir">← 上一期</span><span class="d">12月19日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

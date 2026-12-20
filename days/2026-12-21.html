@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-21</title>
+<meta name="description" content="2026-12-21 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月21日 · 周一</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-21">KV Cache 论文日报 · 2026-12-21</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合模型循环状态的在线低秩压缩 2 篇（重点方向）· 流式视频的零 KV 占用 1 篇 · 分布式通信刻画与无线边缘编排 2 篇 · 量化偏移与端侧争用 2 篇 · 位置编码、帧锚点与模型系统协同 3 篇</p>
+<p><strong>本期主线</strong>：<strong>混合模型的循环状态首次被"在线"压缩</strong>。<em>ReBasis</em> 发现虽然这些状态<strong>在单个步上是低秩的，但主导子空间随时间漂移</strong>，使<strong>固定或定期刷新的压缩基变得不准确</strong>。它<strong>免训练地只用具压缩状态因子在每个 token 上追踪演化子空间</strong>——利用循环更新的<strong>标量衰减与秩一结构</strong>，<strong>最多在 r+1 个方向内操作、在截断前先算出当前 token 输出、且不重建完整循环状态就恢复秩 r</strong>。五个混合 LLM、六个基准上<strong>循环状态内存降 4–6.2×</strong>、内核加速最多 <strong>5.7×</strong>、解码步 <strong>2.44×</strong>。同一天 <em>FastRebase</em> 从另一侧切入：<strong>秩分配与子空间追踪可以解耦</strong>——<strong>离线校准选头与定秩</strong>，运行时用<strong>低秩历史 + 近期 KV 关联的残差缓冲</strong>混合表示，<strong>周期性 rebase</strong> 把子空间更新成本摊到多个解码步，<strong>全程不做在线 SVD</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-02 至 12-17）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Tracking Evolving Subspaces: Online Low-Rank Recurrent State Compression for Hybrid LLMs</td>
+<td>循环状态在线低秩</td>
+<td>arXiv:2612.27979</td>
+</tr>
+<tr>
+<td>2</td>
+<td>FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding</td>
+<td>秩分配与追踪解耦</td>
+<td>arXiv:2612.28739</td>
+</tr>
+<tr>
+<td>3</td>
+<td>MIRAGE: Unlocking Proactive Video Understanding from Image Streams</td>
+<td>图像 token 不入 KV cache</td>
+<td>arXiv:2612.11602</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Characterizing Communication in Distributed LLM Inference</td>
+<td>分布式通信刻画</td>
+<td>arXiv:2612.27520</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Phase-Aware Orchestration for Generative AI Serving at the Wireless Edge</td>
+<td>无线边缘编排</td>
+<td>arXiv:2612.06571</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Your KV Cache Quantizer Forgot to Subtract the Mean (PRO-KV)</td>
+<td>pre-RoPE 偏移移除</td>
+<td>arXiv:2612.19709</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Contention-Aware On-Device LLM Inference with Quality-Predicted KV Compression</td>
+<td>端侧争用与质量门控</td>
+<td>arXiv:2612.27983</td>
+</tr>
+<tr>
+<td>8</td>
+<td>MiniMax-M4: Scaling Model Intelligence Under Compute Constraints</td>
+<td>MSA2 + MFlashKV</td>
+<td>arXiv:2612.11484</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Pair-Decoupled Rotary Position Embeddings (PD-RoPE)</td>
+<td>跨图相位碰撞</td>
+<td>arXiv:2612.06572</td>
+</tr>
+<tr>
+<td>10</td>
+<td>OVGGT++: Stable KV-Cache Retention for Constant-Cost Streaming Visual Geometry</td>
+<td>帧连贯保留锚点</td>
+<td>arXiv:2612.08657</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：循环状态在线压缩（2 篇）</h2>
+<h3 id="1-tracking-evolving-subspaces-online-low-rank-recurrent-state-compression-for-hybrid-llmsrebasis">1. Tracking Evolving Subspaces: Online Low-Rank Recurrent State Compression for Hybrid LLMs（ReBasis）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.27979">https://arxiv.org/abs/2612.27979</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：混合模型 · 循环状态 · 演化子空间追踪</li>
+</ul>
+<p><strong>摘要</strong>：混合 LLM 通过把许多注意力层换成循环层来降低 KV cache 内存，但<strong>它们的固定大小循环状态仍占可观内存</strong>，且<strong>解码时反复读写带来显著内存流量</strong>，在大 batch 下尤甚。虽然<strong>这些状态在单个步上是低秩的</strong>，作者发现<strong>其主导子空间随时间漂移</strong>，使<strong>固定或定期刷新的压缩基变得不准确</strong>。<strong>ReBasis</strong> 是一个<strong>免训练</strong>方法，<strong>只用压缩后的状态因子在每个 token 上追踪演化子空间</strong>：利用循环更新的<strong>标量衰减与秩一结构</strong>，它<strong>最多在 r+1 个方向内操作</strong>、<strong>在截断前先算出当前 token 的输出</strong>、并<strong>在不重建完整循环状态的情况下恢复秩 r</strong>。五个混合 LLM、六个基准上：<strong>循环状态内存降 4–6.2×</strong> 而准确率大体保持，<strong>即使在现有方法大幅退化的长推理任务上也是如此</strong>；其<strong>融合 GPU 实现</strong>把循环状态内核加速最多 <strong>5.7×</strong>、解码步最多 <strong>2.44×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"子空间随时间漂移，所以固定基不准确"</strong> 是对"压缩一次、永久使用"这一假设的修正——<strong>跨域传回的状态不能靠一次性的基</strong>，接收端必须能<strong>在线追踪</strong>。三问回答：能传（<strong>压缩状态因子</strong>，4–6.2× 更小）；传多少（<strong>秩 r 而非完整状态</strong>）；能直接用——<strong>但接收端必须具备"最多 r+1 个方向内操作 + 截断前先算当前 token 输出"的能力</strong>，而不需要重建完整状态。这条"<strong>先算输出再截断</strong>"的顺序很关键：<strong>它保证了压缩不影响当前步的正确性</strong>。</p>
+<h3 id="2-fastrebase-online-low-rank-state-compression-for-linear-attention-decoding">2. FastRebase: Online Low-Rank State Compression for Linear-Attention Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.28739">https://arxiv.org/abs/2612.28739</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：线性注意力 · 秩分配与追踪解耦 · 周期 rebase</li>
+</ul>
+<p><strong>摘要</strong>：线性注意力用固定大小循环状态替代增长的 KV cache，但<strong>在批式解码中反复访问该状态仍会带来可观的内存流量</strong>。低秩近似是自然的降本方式，但<strong>在线维护这类表示很困难，因为反复做奇异值分解（SVD）代价高昂</strong>。<strong>FastRebase</strong> 在整个推理过程中<strong>把循环状态选择性压缩成混合低秩表示，且不做在线 SVD</strong>。关键洞察是<strong>秩分配与子空间追踪可以解耦</strong>：FastRebase 用<strong>衰减感知的离线校准</strong>选择要压缩的头并确定其秩；其<strong>混合状态把低秩历史与近期 key-value 关联的残差缓冲结合</strong>，使<strong>周期性 rebase 能把子空间更新成本摊到多个解码步</strong>；每次 rebase 时，它用<strong>GPU 高效的投影与小矩阵求解</strong>让子空间适配输入序列。用自定义 Triton 内核实现，在<strong>四个线性注意力模型</strong>（覆盖标量衰减、对角衰减与 delta-rule 转移）上评测：<strong>循环状态流量降 67.1–86.8%</strong>，同时在零样本准确率、长上下文困惑度与检索准确率上贴近稠密基线；H100 上 batch 128 时，流量下降转化为<strong>线性注意力递归 2.42–5.32× 加速、端到端解码 1.49–2.39×</strong>。这些收益延伸到 <strong>Qwen3.5-9B 混合模型</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"秩分配与子空间追踪可以解耦"</strong> 是一个极实用的工程分解：<strong>哪些头压、压到几秩是离线决定的（可预计算、可协商），运行时只做子空间适配</strong>。跨域含义：<strong>发送端与接收端可以事先约定"哪些头压缩、秩是多少"</strong>，传输时只传低秩因子 + 近期残差缓冲。<strong>周期性 rebase 摊薄成本</strong> 也提示：<strong>子空间更新不必每步做</strong>。</p>
+<h3 id="3-mirage-unlocking-proactive-video-understanding-from-image-streams">3. MIRAGE: Unlocking Proactive Video Understanding from Image Streams</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11602">https://arxiv.org/abs/2612.11602</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：跨注意力摄入 · 图像 token 零 KV 占用 · 主动发言</li>
+</ul>
+<p><strong>摘要</strong>：流式视频助手必须<strong>决定何时主动发言</strong>，并以<strong>内存高效的方式记住过去看到的内容</strong>。学习何时说话或保持沉默需要<strong>密集且细粒度的时间标注</strong>。作者提出两条互补的合成数据生成管线，作为预微调使模型具备主动行为：<strong>MIRAPIX</strong> 把现有图文数据集转成<strong>合成图像流</strong>，其答案与回复时间<strong>由构造保证精确</strong>、无需重新标注；<strong>MIRAVID</strong> 用 VLM 为真实视频全长生成多轮对话，采用模块化的"先叙述后讨论"方式。为<strong>在保持内存成本低的同时处理长上下文</strong>，作者<strong>把现有 VLM 改造为通过跨注意力摄入视觉流，使视频每次只被关注一帧；图像 token 因此从不存入 KV cache</strong>。作者展示模型仍通过<strong>给每一帧打标签的结构化文本 token（如时间戳）</strong>携带过去的视觉信息。最后提出一个标准化流式模型评测协议，统一近期基准并更贴近真实部署条件。<strong>MIRAGE</strong> 在主动与时间定位基准上<strong>为流式模型设下新的 SOTA</strong>，在视频理解上极具竞争力，覆盖 0.8B 到 9B 参数的骨干，且<strong>内存随长流保持低水平</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"图像 token 从不存入 KV cache"</strong> 是一个极端但有效的设计——<strong>视觉内容完全不进 KV，因此完全不需要跨域传视觉 KV</strong>。代价是<strong>必须用结构化文本 token（时间戳等）携带视觉信息</strong>，即<strong>把视觉压缩成极小的文本标记</strong>。跨域含义：<strong>如果接收端只需要"知道看过什么"而不是"精确的视觉表征"，那么传几个文本标记比传视觉 KV 划算几个数量级</strong>。这也与 OVGGT++ 的"保留完整锚帧"形成对照：<strong>一个走"零 KV"，一个走"少量完整锚"</strong>。</p>
+<hr />
+<h2 id="2_1">二、分布式通信刻画与无线边缘编排（2 篇）</h2>
+<h3 id="4-characterizing-communication-in-distributed-large-language-model-inference">4. Characterizing Communication in Distributed Large Language Model Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.27520">https://arxiv.org/abs/2612.27520</a></li>
+<li><strong>时间</strong>：2026-12-16</li>
+<li><strong>方向</strong>：分布式通信刻画 · 阶段异质性 · 拷贝操作数</li>
+</ul>
+<p><strong>摘要</strong>：随着 AI 负载从训练转向推理，理解分布式模型服务的通信需求变得关键。LLM 常部署在多 GPU 服务系统上，<strong>模型架构与并行策略决定通信需求</strong>。但分布式推理部署<strong>较新且多为专有</strong>，限制了通信 trace 的获取，使其网络特性不为人所知。本文刻画<strong>聚合式与分离式</strong> LLM 推理在大模型上的通信足迹（A100 与 B200）。三项关键分析：①<strong>在分离式服务中，prefill 主导集合通信的字节量，而 decode 产生大多数集合调用次数</strong>；②<strong>并行化会改变集合算法选择，可能以仅多 10.1% 的字节产生 2.28× 的调用次数</strong>；③<strong>KV-cache 传输的拷贝操作次数相对数据量不成比例地多</strong>——<strong>Qwen3-235B 比 DeepSeek-V3 少传 33% 的字节，却发出约 22× 的拷贝操作</strong>。发现凸显了分布式服务的<strong>异质通信需求</strong>，并促使未来推理系统采用<strong>阶段感知与并行感知</strong>的通信算法。</p>
+<p><strong>对广域的启示</strong>：<strong>"字节少不代表开销小"</strong> ——<strong>Qwen3-235B 少传 33% 字节却多发 22× 拷贝操作</strong>。跨域场景下这尤其致命：<strong>广域链路的小包开销远高于数据中心</strong>，所以<strong>拷贝操作数往往比字节数更重要</strong>。而 <strong>"prefill 主导字节、decode 主导调用次数"</strong> 也说明：<strong>跨域传输的两个阶段需要不同的优化目标</strong>——prefill 阶段优化带宽利用，decode 阶段优化操作次数与延迟。</p>
+<h3 id="5-phase-aware-orchestration-for-generative-ai-serving-at-the-wireless-edgepaeo">5. Phase-Aware Orchestration for Generative AI Serving at the Wireless Edge（PAEO）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.06571">https://arxiv.org/abs/2612.06571</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：无线边缘编排 · 阶段保护 · KV 状态迁移</li>
+</ul>
+<p><strong>摘要</strong>：无线边缘的交互式生成式 AI 必须同时控制 <strong>TTFT、TPOT、有限的 KV cache、异构算力与用户移动性</strong>。<strong>把请求当作不可分割的作业会掩盖一个核心冲突：长 prefill 延迟活跃的 decode，而严格的 decode 优先又会让新会话饿死</strong>。<strong>PAEO</strong> 是一个在线策略，结合<strong>缓存预留准入</strong>、<strong>积压与缓存感知的放置</strong>、<strong>截止期保护的分块 prefill</strong> 与<strong>可行性门控的 KV 状态迁移</strong>。它<strong>只使用在线可得信息</strong>（包括估计的输出长度），且<strong>每个到达只需对候选边缘节点数线性工作量</strong>。可复现的离散事件研究在 20 个共同随机数种子上对比五种策略：<strong>在最高测试负载下，PAEO 把同时满足两个 SLO 的到达比例从 decode-first 的 47.6% 提到 69.9%</strong>，而 decode-first 保持更低的 TPOT。<strong>在中等边缘间带宽与 70% 移动会话下，PAEO 给移动会话成功率加 45.7 个百分点；而在受限回程（backhaul）下，这一优势消失</strong>。结果<strong>暴露了阶段保护、缓存预留、放置与迁移各自何时有用</strong>，而不是宣称普遍占优。</p>
+<p><strong>对广域的启示</strong>：这是本期<strong>最贴近"跨域 KV 传输"的一篇系统论文</strong>。三条直接可用：①<strong>"长 prefill 延迟活跃 decode，严格 decode 优先又饿死新会话"</strong> ——跨域调度的根本冲突；②<strong>KV 状态迁移需要"可行性门控"</strong>——不是所有状态都值得跨节点传；③<strong>"在受限回程下优势消失"</strong> 是一条诚实的边界：<strong>跨域迁移的收益完全取决于链路条件</strong>，应当先测链路再决定策略。作者明确不宣称普遍占优，这种态度值得学习。</p>
+<hr />
+<h2 id="2_2">三、量化偏移与端侧争用（2 篇）</h2>
+<h3 id="6-your-kv-cache-quantizer-forgot-to-subtract-the-mean-pre-rope-offset-removal-with-pro-kv">6. Your KV Cache Quantizer Forgot to Subtract the Mean: Pre-RoPE Offset Removal with PRO-KV</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.19709">https://arxiv.org/abs/2612.19709</a></li>
+<li><strong>时间</strong>：2026-12-12</li>
+<li><strong>方向</strong>：pre-RoPE 偏移移除 · 量化崩塌 · 免训练</li>
+</ul>
+<p><strong>摘要</strong>：推理引擎中的 KV cache 量化<strong>可以让模型彻底崩溃</strong>：每层都量化时，<strong>vLLM 的 TurboQuant（k3v4）与 int4 以及 llama.cpp 的 q4_0 都把 Qwen2.5-7B 在 GSM8K 上从 80% 掉到 0%</strong>。作者把这些崩塌追溯到一个原因：<strong>每个 key 都携带一个所有 token 共享的大偏移，而量化器把它的量程花在了这个偏移上</strong>。<strong>PRO-KV</strong> <strong>从每个请求的 prompt 估计一个均值，在旋转位置编码（RoPE）之前减去它、之后再精确加回</strong>，<strong>无需训练、无需校准、不改变缓存格式</strong>。六个模型族、上下文至 256K token 上，PRO-KV 在这些格式让模型崩塌的地方恢复了准确率，把 <strong>Qwen3-4B 在 TurboQuant 下从 1/60 提到 38/60 的 AIME 题</strong>，并在多 key 检索上<strong>匹配或超过 vLLM "保留四层 16 位"的 TurboQuant 变通方案</strong>。值得注意的是，作者发现<strong>在 RoPE 之后减去均值反而会让准确率低于该格式本身</strong>，而 <strong>PRO-KV 的 prompt 均值匹配或优于在 131K token 上离线标定的均值</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"在 RoPE 之前减、之后加回"</strong> 这个顺序是硬约束——<strong>在 RoPE 之后减均值会更糟</strong>。跨域含义：<strong>跨域量化传输必须约定"减均值的时机是 RoPE 前"</strong>，否则两端不一致会直接毁掉模型。<strong>"共享偏移吃掉量程"</strong> 也解释了为什么跨域传量化 KV 常常莫名失败。<strong>不改变缓存格式</strong>这一点很重要：<strong>接收端可以无感知地解码</strong>。</p>
+<h3 id="7-contention-aware-on-device-llm-inference-with-quality-predicted-kv-cache-compression">7. Contention-Aware On-Device LLM Inference with Quality-Predicted KV Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.27983">https://arxiv.org/abs/2612.27983</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：端侧争用 · 质量代价函数 · 门控拒压</li>
+</ul>
+<p><strong>摘要</strong>：手机、笔记本与嵌入式 GPU 在跑 LLM 推理的同时还跑其他应用（游戏、相机、视觉管线），<strong>都竞争算力、内存与热预算</strong>。在 <strong>Galaxy S25 上跑 Qwen2.5-1.5B 同时跑一款商业 3D 游戏</strong>时，<strong>游戏帧率从 90 FPS 掉到最低 28 FPS，而 LLM 解码延迟增加 3.5×</strong>；严重内存压力下 OS 往往直接终止其中一个进程。现有推理引擎（如 llama.cpp）依赖固定策略且<strong>不感知共跑者</strong>。作者提出一个通用运行时框架，<strong>动态调整 LLM 的 GPU 与 KV cache 用量</strong>以缓解争用；为防止<strong>依赖上下文的画质退化</strong>，框架用<strong>质量代价函数（QCF）</strong>在运行时<strong>预测保住的画质</strong>并动态选择压缩策略，并<strong>用 QCF 门控在预测到即使最佳策略也会严重损失画质时拒绝压缩</strong>。同一 Galaxy S25 设置下，框架把<strong>游戏帧率维持在独立运行水平的 95.6% 以上</strong>，而 llama.cpp 在 8K 上下文下让它掉到 <strong>41.9%</strong>；在 OS 本会终止进程的内存压力场景下，框架<strong>避免了 OOM 终止</strong>。开销至多为解码时间的 <strong>0.5%</strong>，QCF 在所有评测模型与基准上<strong>保住最佳策略至少 91% 的准确率</strong>，而<strong>静态策略最差只保住 3%</strong>。<strong>QCF 门控（阈值 0.20）对 26% 的请求拒绝压缩（BFCL 上 83%）</strong>，并把准确率平均再提高 <strong>12.1 个百分点</strong>（BFCL 上 48.1 个百分点）。</p>
+<p><strong>对广域的启示</strong>：<strong>"预测到严重损失时拒绝压缩"</strong> 是一条重要的设计模式——<strong>压缩不是越狠越好，有时应当拒绝</strong>。那个对比很尖锐：<strong>动态 QCF 保住 ≥91%，静态策略最差只保住 3%</strong>。跨域版本：<strong>跨域缓存压缩也应当带质量门控</strong>——<strong>当预测到这次传输的压缩会毁掉结果时，宁可多传或不传</strong>。门控拒绝 26% 请求但准确率 +12.1pp，这个取舍值得借鉴。</p>
+<hr />
+<h2 id="3">四、位置编码、帧锚点与模型系统协同（3 篇）</h2>
+<h3 id="8-minimax-m4-scaling-model-intelligence-under-compute-constraints">8. MiniMax-M4: Scaling Model Intelligence Under Compute Constraints</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.11484">https://arxiv.org/abs/2612.11484</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：模型-系统协同 · MSA2 · MFlashKV</li>
+</ul>
+<p><strong>摘要</strong>：<strong>MiniMax-M4</strong> 是一个开源权重、原生多模态的 MoE 模型，<strong>总参数 2.74T、每 token 激活 66B、1M token 上下文窗口</strong>。为继续扩展模型智能，作者通过<strong>深度模型-系统协同设计</strong>最大化计算效率，同时把可用算力扩展到更广的加速器范围。通过<strong>硬件感知的模型设计</strong>把训练与推理负载推到<strong>硬件功耗墙</strong>，实现高计算利用率。为<strong>缓解多样硬件上的 HBM 容量约束</strong>，作者引入 <strong>MiniMax Sparse Attention 2（MSA2）</strong> 与 <strong>MFlashKV</strong>，<strong>使运行时 KV cache 能直接卸载到 SSD 而不牺牲延迟</strong>。在此基础上采用<strong>先扩后收（scale-out-then-scale-in）</strong>的 RL 算力策略：先跨多集群与领域专家并行训练专用模型，再通过<strong>多教师 on-policy 蒸馏（MOPD）</strong>把能力合并进单一统一模型。评测显示 M4 推进了开源权重模型的智能前沿，在长程编码与 agent 任务上有竞争力；同时推理效率高——在<strong>昇腾 950DT</strong> 上，M4 的吞吐与延迟<strong>优于许多在 GB300 上运行的更小开源模型</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"运行时 KV cache 直接卸载到 SSD 而不牺牲延迟"</strong> 正是 MFlashKV 专题的核心结论，而这是它的<strong>生产模型级证据</strong>（M4 就是用它服务的）。<strong>"把负载推到硬件功耗墙"</strong> 与我们此前 Qwen4 实测（高并发下 GPU 顶 400W）一致——<strong>真正的瓶颈是功耗而非算力</strong>。<strong>先扩后收 + 多教师蒸馏</strong> 则提示：<strong>能力可以先并行积累再合并，而不必单点训练</strong>。</p>
+<h3 id="9-pair-decoupled-rotary-position-embeddings-resolving-cross-image-phase-collisions-and-2d-collapse-in-vision-language-modelspd-rope">9. Pair-Decoupled Rotary Position Embeddings: Resolving Cross-Image Phase Collisions and 2D Collapse in Vision-Language Models（PD-RoPE）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.06572">https://arxiv.org/abs/2612.06572</a></li>
+<li><strong>时间</strong>：2026-12-03</li>
+<li><strong>方向</strong>：位置编码 · 跨图相位碰撞 · 块结构逐对旋转</li>
+</ul>
+<p><strong>摘要</strong>：多模态 RoPE 在自注意力前给每个 token 分配一个静态坐标向量。在整数 patch 网格上，<strong>这个逐 token 映射无法同时保住平移不变的图内平面偏移、避免跨图空间相位碰撞、并让序列位置增长独立于图像分辨率</strong>。<strong>按图重置空间坐标</strong>（MRoPE-I 与 HoPE）会<strong>在匹配 patch 位置引发强烈的跨图注意力碰撞</strong>，而<strong>把图内网格拉平</strong>（Pure-1D、Circle-RoPE、Vanilla-1D）会让预训练 VLM 上<strong>无网格线的矩阵查找退化 60 多个百分点</strong>。作者提出 <strong>Span-Scoped Pair-Decoupled RoPE（PD-RoPE）</strong>：一个<strong>块结构的逐对旋转算子</strong>，<strong>在每个视觉 span 内施加空时偏移</strong>，而<strong>标量实体时间戳跨 span 与文本每图 +1 递增</strong>。在原子视觉 prefill 下，<strong>PD-RoPE 保持精确的 1× KV cache 内存与零解码开销</strong>，其<strong>单趟融合 Triton 内核</strong>在多图 prefill 上胜过编译版 FlexAttention，在 8:1 GQA 上运行在 <strong>FlashAttention-2 的 6%–14% 以内</strong>。跨多种子的纯文本 LLM 嫁接中，<strong>PD-RoPE-LTA 与 PD-RoPE+ 在 14× 游标压缩下于训练窗口内匹配 VideoRoPE 与 M-RoPE-Interleaved</strong>，并在旋转位置溢出训练视界后优于未缩放基线。</p>
+<p><strong>对广域的启示</strong>：<strong>"跨图注意力碰撞"</strong> 是跨域 KV 复用的一个具体机制：<strong>两个来自不同上下文/不同图像的 KV 片段，若位置坐标相同，会在注意力上相互碰撞</strong>。PD-RoPE 的解法是<strong>块结构 + span 内偏移 + 跨 span 标量递增</strong>——<strong>让不同来源的片段在位置编码上天然可区分</strong>。这对跨域拼接有直接价值：<strong>接收端把多来源 KV 拼在一起时，位置编码方案必须能区分来源</strong>，否则会出现与本文相同的碰撞。</p>
+<h3 id="10-ovggt-stable-kv-cache-retention-for-constant-cost-streaming-visual-geometry">10. OVGGT++: Stable KV-Cache Retention for Constant-Cost Streaming Visual Geometry</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.08657">https://arxiv.org/abs/2612.08657</a></li>
+<li><strong>时间</strong>：2026-12-05</li>
+<li><strong>方向</strong>：帧连贯保留锚点 · 常数成本 · 稳定坐标核</li>
+</ul>
+<p><strong>摘要</strong>：从流式视频重建 3D 几何需要在有界资源下持续推理，但<strong>基于 all-to-all 注意力的几何基础模型因二次代价被困在短的离线序列上</strong>；而<strong>因果注意力变体累积不断增长的 KV cache，几百帧内就耗尽内存</strong>。token 级缓存驱逐能限制成本，但<strong>随着驱逐进行，保留下来的历史被逐 token 碎片化，模型失去长程预测所依赖的稳定、帧连贯的几何参照</strong>。<strong>OVGGT++</strong> 是一个免训练的流式框架，通过<strong>耦合两种互补保留机制</strong>把内存与计算都限制在<strong>固定预算</strong>（与序列长度无关）：<strong>自选择性 token 缓存</strong>按 <strong>FFN 残差幅度</strong>给每个 token 打分并在 token 级压缩缓存，<strong>同时完全兼容 FlashAttention</strong>；<strong>帧连贯保留锚点</strong>保留一小组<strong>完整的锚帧</strong>——<strong>最早的帧被钉住作为稳定坐标核</strong>，同时<strong>几个动态槽位随流探索被重新选择以覆盖视角</strong>，让锚定几何保持稳定而不冻结。为扩展到街级轨迹，长程优化后端通过<strong>鲁棒相似度对齐、回环闭合与解耦接缝平滑</strong>把常数成本的块预测拼接起来。作者贡献 <strong>BLS-20K</strong> 基准评估超长视界上的端到端推理稳定性。跨室内、室外、超长与驾驶基准，OVGGT++ <strong>在常数 VRAM 包络内处理任意长视频</strong>，并在等量内存下<strong>优于纯 token 级驱逐</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"驱逐会把历史逐 token 碎片化，模型因此失去稳定的帧连贯参照"</strong> ——这是对"压缩/驱逐"的一个重要反直觉警告：<strong>保住"完整的锚"比保住"更多的 token"更重要</strong>。跨域版本：<strong>跨域缓存应当保留若干完整的参照块（锚），其余部分可以稀疏化</strong>。而且它明确指出<strong>锚不必冻结</strong>——<strong>少数动态槽位可以重新选择以覆盖视角</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>循环状态可以在线低秩压缩，但基会漂移</strong>（ReBasis / FastRebase）：<strong>固定基不准确，必须追踪演化子空间</strong>；ReBasis <strong>最多在 r+1 个方向内操作、截断前先算当前 token 输出、不重建完整状态</strong>（内存降 4–6.2×）；FastRebase 把<strong>秩分配（离线）与子空间追踪（在线）解耦</strong>，<strong>全程不做在线 SVD</strong>（流量降 67.1–86.8%）。</li>
+<li><strong>"图像 token 从不存入 KV cache"</strong>（MIRAGE）：<strong>通过跨注意力每次只关注一帧</strong>，视觉内容完全不需要跨域传；代价是<strong>用结构化文本 token（时间戳）携带视觉信息</strong>。</li>
+<li><strong>"字节少不代表开销小"</strong>（通信刻画）：<strong>Qwen3-235B 比 DeepSeek-V3 少传 33% 字节却多发 22× 拷贝操作</strong>；<strong>prefill 主导字节、decode 主导调用次数</strong>——跨域链路的小包开销更高，这个差异会被放大。</li>
+<li><strong>跨域迁移的收益完全取决于链路</strong>（PAEO）：<strong>中等边缘间带宽下移动会话成功率 +45.7 个百分点，而受限回程下优势消失</strong>；作者明确不宣称普遍占优。</li>
+<li><strong>压缩应当带质量门控</strong>（端侧争用）：<strong>动态 QCF 保住 ≥91% 准确率，静态策略最差只保住 3%</strong>；<strong>门控拒绝 26% 的请求反而让准确率 +12.1pp</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-02 至 12-17）；重点方向有实质进展（ReBasis / FastRebase 的循环状态在线低秩压缩）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-20.html"><span class="dir">← 上一期</span><span class="d">12月20日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

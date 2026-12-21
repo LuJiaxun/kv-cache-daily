@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-22</title>
+<meta name="description" content="2026-12-22 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月22日 · 周二</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-22">KV Cache 论文日报 · 2026-12-22</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合模型的恢复义务与有界流式缓存 2 篇（重点方向）· 远程 KV 的多速率编码与存储层 2 篇 · 恢复停顿、稀疏路由与硬件量化 3 篇 · 块边界、多尺度记忆与长程退化 3 篇</p>
+<p><strong>本期主线</strong>：<strong>「远程 KV 该怎么编码」第一次有了可伸缩的答案</strong>。<em>EmbedKV</em> 开门见山：<strong>远程存储的 KV cache 必须经由带宽因请求而异的链路发送</strong>，而 <strong>CacheGen、KVTC 这类熵编码 KV 编解码器在编码时就固定了码率</strong>，所以<strong>要服务多个码率就得存多份拷贝</strong>。EmbedKV 是<strong>嵌入式变换编解码器，只编码一次</strong>：用 <strong>Karhunen-Loève 变换去相关所有层的通道</strong>、<strong>按实测敏感度加权失真</strong>、在 GPU 上把系数<strong>按死区位平面做熵编码</strong>；<strong>位平面按率失真斜率排序（如 JPEG 2000）</strong>，因此<strong>任意前缀的完整段都能解码成一个更低码率的缓存</strong>。八个 LongBench 任务上：<strong>单一码流从 0.5 bpe（32×）起与 BF16 得分统计上不可区分</strong>，在 <strong>0.13–0.24 bpe（67–123×）仍保住 95%</strong>；31.5k token 上下文在 10 Gbit/s 下<strong>首 token 0.09 秒，而重算是 0.96 秒</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>（12-02 至 12-18）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Obligo: Serving Hybrid LLM Agents via Recovery Obligations</td>
+<td>恢复义务准入</td>
+<td>arXiv:2612.30793</td>
+</tr>
+<tr>
+<td>2</td>
+<td>StreamScribe: Streaming Audio-Visual Dense Video Captioning for Long Videos</td>
+<td>有界可复用 KV 的流式推理</td>
+<td>arXiv:2612.10902</td>
+</tr>
+<tr>
+<td>3</td>
+<td>EmbedKV: Scalable KV Cache Compression via Embedded Transform Coding</td>
+<td>嵌入式多速率编码</td>
+<td>arXiv:2612.30841</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Building Agentic Inference Platforms: The Case for Storage</td>
+<td>存储层为一等资源</td>
+<td>arXiv:2612.29155</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Reducing KV Cache Restoration Stalls in LLM Serving (Perry)</td>
+<td>恢复停顿</td>
+<td>arXiv:2612.29939</td>
+</tr>
+<tr>
+<td>6</td>
+<td>MappedAttention: Grouping Similar Keys into Virtual Pages</td>
+<td>虚拟页稀疏路由</td>
+<td>arXiv:2612.30315</td>
+</tr>
+<tr>
+<td>7</td>
+<td>LLM-Codec: Energy-Aware Hardware IP for KV Cache Quantization</td>
+<td>硬件 IP 量化</td>
+<td>arXiv:2612.30101</td>
+</tr>
+<tr>
+<td>8</td>
+<td>The Block Boundary Curse: Block Diffusion LMs Bring Back the Reversal Curse</td>
+<td>块边界诅咒</td>
+<td>arXiv:2612.13531</td>
+</tr>
+<tr>
+<td>9</td>
+<td>MemE-WAM: Memory-Efficient World Action Models</td>
+<td>多尺度记忆</td>
+<td>arXiv:2612.03426</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Temporal Dynamics of Semantic Lenia: Autoregressive Senescence</td>
+<td>长程 KV 退化</td>
+<td>arXiv:2612.17946</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：混合模型的恢复义务与有界流式缓存（2 篇）</h2>
+<h3 id="1-obligo-serving-hybrid-llm-agents-via-recovery-obligations">1. Obligo: Serving Hybrid LLM Agents via Recovery Obligations</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.30793">https://arxiv.org/abs/2612.30793</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：混合模型 · 恢复义务 · 准入控制</li>
+</ul>
+<p><strong>摘要</strong>：在混合语言模型上服务多轮 agent，<strong>复用前缀同时需要注意力 KV 页与一个匹配的循环检查点</strong>。<strong>物理缓存占用会在两个方向上误导准入控制</strong>：<strong>工具等待期间的驱逐释放了返回会话还会再需要的页</strong>，而<strong>上下文编辑会留下过时的后缀在内存里</strong>。<strong>Obligo</strong> 把准入建立在每个会话的<strong>恢复义务</strong>上——即<strong>恢复其保留前缀所需的页</strong>。一个<strong>持久账本在被驱逐后仍统计这些页</strong>，而<strong>非对称护盾优先照顾高前缀复用的返回轮次</strong>，并允许它们<strong>回收原本受保护的页</strong>。Obligo <strong>用最近消息的排名预测下一个 prompt 会在哪里分叉</strong>；<strong>在这个边界之前捕获检查点</strong>让 Obligo 能<strong>裁剪后缀、减少义务、准入更多会话</strong>。在 <strong>Qwen3.5 与 Nemotron-H</strong> 上带工具等待，Obligo 在相同准入策略下把<strong>平均峰值在线 goodput 相对 FlashStates 提高 14–31%</strong>。负载漂移下，标准 Session-SLO 达成率相对外部系统提高 <strong>11.8–29.3 个百分点</strong>；<strong>无需重调</strong>即在标准目标下超过同后端最佳固定并发上限 <strong>5.3 点</strong>、严格目标下 <strong>8.1 点</strong>。在带滚动编辑的实况 τ²-Bench Retail 任务上，<strong>分叉捕获把耦合恢复损失降 60%、墙钟时间降 15%</strong>（相对仅尾部检查点，任务奖励相当）。</p>
+<p><strong>对广域的启示</strong>：这是<strong>"混合注意力 + 非前缀复用"在准入层面的直接答案</strong>。三问回答：能传（<strong>KV 页 + 匹配的循环检查点</strong>）；传多少（<strong>恢复义务决定</strong>——不是物理占用）；<strong>不能直接用</strong>——必须两者配对。核心洞察是<strong>"物理缓存占用会误导准入"</strong>：<strong>被驱逐的页返回时还要用</strong>、<strong>上下文编辑留下的后缀已经过时</strong>——<strong>跨域缓存的准入应当基于"恢复这个会话需要多少"，而不是"现在占了多少"</strong>。<strong>"在预测分叉点之前捕获检查点"</strong> 也是跨域的关键技巧：<strong>在分叉前存，比在分叉后补便宜</strong>。</p>
+<h3 id="2-streamscribe-streaming-audio-visual-dense-video-captioning-for-long-videos">2. StreamScribe: Streaming Audio-Visual Dense Video Captioning for Long Videos</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.10902">https://arxiv.org/abs/2612.10902</a></li>
+<li><strong>时间</strong>：2026-12-07</li>
+<li><strong>方向</strong>：有界可复用 KV · 流式推理 · 训练-推理对齐</li>
+</ul>
+<p><strong>摘要</strong>：尽管音视频密集视频描述（DVC）近期有进展，<strong>现有基准与方法仍 largely 受限于五分钟以下的短片段</strong>。而真实视频往往长得多、带有连续的视觉与听觉事件，<strong>长形式音视频 DVC 缺乏系统评估</strong>。作者提出 <strong>LongAVCap-Bench</strong>：包含 <strong>260 个长音视频视频（共 154.7 小时，平均 35.7 分钟）</strong>、带人工验证的检查清单，用 <strong>SODA_m 评内容覆盖</strong>、<strong>多尺度 Fluency 评话语连贯性</strong>。除评估外，把现有模型扩展到长视频面临<strong>根本两难</strong>：<strong>全上下文处理要么超出上下文限制、要么因注意力在过多 token 上稀释而降低描述质量</strong>，而<strong>稀疏采样不可避免地漏掉事件与细节</strong>。<strong>StreamScribe</strong> 是一个<strong>流式框架</strong>，<strong>逐帧处理输入流并在检测到的语义边界发出片段描述</strong>；它把<strong>流式 DVC 推理</strong>（在长流上<strong>维持一个有界、可复用的 KV cache</strong>）与<strong>流一致性训练</strong>（让训练上下文与流式推理对齐）耦合起来。实验显示 StreamScribe 达到 SOTA，<strong>超过 Gemini 3.6 Flash</strong>，其生成的密集描述<strong>有益于下游视频问答</strong>并<strong>跨多种骨干泛化</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"有界、可复用的 KV cache"</strong> 正是跨域长期记忆需要的形态——<strong>不追求保留全部历史，而是维持一个有上界的、可反复复用的窗口</strong>。而那个两难值得记住：<strong>全上下文会因注意力稀释而降低质量，稀疏采样会漏事件</strong>——<strong>跨域"传得越多越好"是错的</strong>。<strong>"训练上下文与流式推理对齐"</strong> 也是一条常被忽略的要求：<strong>如果模型是在全上下文上训练的，把它放到流式/有界缓存下推理会失配</strong>——跨域接收端同理。</p>
+<hr />
+<h2 id="kv-2">二、远程 KV 的多速率编码与存储层（2 篇）</h2>
+<h3 id="3-embedkv-scalable-kv-cache-compression-via-embedded-transform-coding">3. EmbedKV: Scalable KV Cache Compression via Embedded Transform Coding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.30841">https://arxiv.org/abs/2612.30841</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：嵌入式变换编码 · 多码率 · 位平面排序</li>
+</ul>
+<p><strong>摘要</strong>：<strong>远程存储的 KV cache 必须经由带宽因请求而异的链路发送</strong>。<strong>熵编码 KV 编解码器如 CacheGen 与 KVTC 在编码时就固定了码率</strong>，所以<strong>服务多个码率意味着存多份拷贝</strong>。<strong>EmbedKV</strong> 是一个<strong>嵌入式变换编解码器，只编码一次</strong>：它用 <strong>Karhunen-Loève 变换去相关所有层的通道</strong>、<strong>按实测敏感度加权失真</strong>、并在 GPU 上把系数<strong>按死区位平面做熵编码</strong>。<strong>位平面按率失真斜率排序（如 JPEG 2000）</strong>，因此<strong>任意前缀的完整段都能解码成一个更低码率的缓存</strong>。Qwen2.5-7B 与 Llama-3.1-8B 上八个 LongBench 任务：<strong>单一码流从 0.5 bpe（32×）起与 BF16 得分统计上不可区分</strong>，在 <strong>0.13–0.24 bpe（67–123×）仍保住 95%</strong>；在 <strong>0.25 bpe 得 57.5 与 60.9 分</strong>，与<strong>两倍码率</strong>的 KVTC（0.51/0.52 bpe 的 57.9 与 60.3）持平。两个视觉语言模型上，<strong>0.25 bpe 时八个模型-数据集对中的七个距 BF16 不超过 1 分</strong>。<strong>31.5k token 上下文在 10 Gbit/s 下 0.09 秒出首 token，而重算要 0.96 秒</strong>。</p>
+<p><strong>对广域的启示</strong>：这是<strong>本期最直接可用的一篇</strong>。跨域链路的带宽<strong>每次请求都不同</strong>（并发、拥塞、节点距离），而固定码率的编解码器<strong>要么按最坏情况存、要么存多份</strong>。EmbedKV 的<strong>"只编码一次、截断前缀即得低码率"</strong> 正好匹配：<strong>远端存一份，传输时按当前带宽截断</strong>。关键数字：<strong>0.13–0.24 bpe（67–123×）仍保住 95%</strong>，以及<strong>31.5k 上下文 0.09 秒 vs 重算 0.96 秒</strong>——<strong>跨域取回比本地重算快 10× 以上</strong>。</p>
+<h3 id="4-building-agentic-inference-platforms-the-case-for-storage">4. Building Agentic Inference Platforms: The Case for Storage</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.29155">https://arxiv.org/abs/2612.29155</a></li>
+<li><strong>时间</strong>：2026-12-17</li>
+<li><strong>方向</strong>：存储层 · 容量与算力解耦 · 一阶容量模型</li>
+</ul>
+<p><strong>摘要</strong>：<strong>agent 负载改变了 LLM 推理的内存剖面</strong>：会话跨多轮持续存在，并把<strong>大量墙钟时间花在等待工具调用与人类输入上</strong>。<strong>一个未在活跃生成的会话的 KV 状态仍必须保留</strong>，而<strong>这个工作集可能超过服务它的 GPU 集群的聚合 HBM 与 DRAM</strong>。<strong>靠增加 GPU 服务器来扩展这个容量，把一个内存问题绑到了一次加速器采购上</strong>。<strong>存储层打破了这种耦合</strong>，而<strong>分布式存储层能在不触及计算足迹的情况下扩展容量与带宽</strong>。这让<strong>现有的 GPU 服务器集群能通过消除冗余 KV Cache prefill 更好地服务现有负载</strong>。作者发展了一个<strong>agent 推理的一阶容量模型</strong>，并分析这类部署能有效利用的<strong>存储性能上下界</strong>。结论是：<strong>一个容量独立于计算扩展的外部共享推理状态层（如 KV Cache），应当作为一等资源进入推理平台设计</strong>。</p>
+<p><strong>对广域的启示</strong>：这是对 3FS（DeepSeek 100 PiB）的<strong>理论化论证</strong>，而且给了一条关键区分：<strong>"增加 GPU 服务器来扩展容量"把内存问题绑到加速器采购上</strong>——<strong>跨域存储层的价值正在于容量与算力解耦</strong>。<strong>"一阶容量模型 + 存储性能上下界"</strong> 也是跨域规划最需要的工具：<strong>先算清"这个工作集需要多大、能承受多慢"，再决定要不要建存储层</strong>。</p>
+<hr />
+<h2 id="3">三、恢复停顿、稀疏路由与硬件量化（3 篇）</h2>
+<h3 id="5-reducing-kv-cache-restoration-stalls-in-llm-servingperry">5. Reducing KV Cache Restoration Stalls in LLM Serving（Perry）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.29939">https://arxiv.org/abs/2612.29939</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：恢复停顿 · DMA 队头阻塞 · SM 争用</li>
+</ul>
+<p><strong>摘要</strong>：<strong>把 KV cache 恢复与推理重叠</strong>是隐藏从 CPU 内存取回 KV 延迟的常见做法。但作者发现<strong>现有方法遭受显著的推理停顿</strong>，<strong>平均 TTFT 最高达到理想恢复的 24×</strong>。分析揭示停顿来自三个来源：<strong>CPU 上过多的拷贝提交开销</strong>、<strong>DMA 引擎上的队头阻塞</strong>、以及<strong>流式多处理器（SM）上的资源争用</strong>。<strong>Perry</strong> 是一个协调 <strong>CPU、DMA 引擎与 SM</strong> 之间数据搬运的 KV 恢复引擎：它<strong>把延迟关键的模型输入传输与批量 KV cache 传输隔离</strong>，并<strong>把细粒度拷贝聚合成大的 DMA 传输、再在 GPU 本地做轻量散射</strong>。实验显示 Perry 相对 SOTA 方法<strong>把平均 TTFT 降 15%–96%、平均端到端延迟降 5%–92%</strong>，同时<strong>达到可用 PCIe 带宽的 95%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"TTFT 最高达理想恢复的 24×"</strong> 是对"重叠恢复就够了"这一假设的定量否定。三个停顿源在跨域全部成立且更严重：<strong>CPU 提交开销</strong>（广域下每次提交更贵）、<strong>队头阻塞</strong>（大批量传输挡住小请求，与 BOLT-KV 一致）、<strong>SM 争用</strong>。<strong>"聚合细粒度拷贝成大 DMA + GPU 本地轻量散射"</strong> 正是跨域该做的：<strong>远端收大块、本地再散开</strong>，而不是远端就按目标布局传。</p>
+<h3 id="6-mappedattention-grouping-similar-keys-into-virtual-pages-for-sparse-attention">6. MappedAttention: Grouping Similar Keys into Virtual Pages for Sparse Attention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.30315">https://arxiv.org/abs/2612.30315</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：虚拟页 · 稀疏路由 · 混合模型全注意力层</li>
+</ul>
+<p><strong>摘要</strong>：原生稀疏注意力通过把 token 分组成页、每页给一个 router key 打分、只关注 top 页来削减注意力成本。<strong>每个 router 在每个解码步都得扫描所有 key</strong>——例如在<strong>一百万 token</strong> 时，<strong>router 占 Qwen4-35B-A3B 每个解码步的 32.3%</strong>（batch 32）。<strong>扩大连续页能加速扫描，但会混入不相关的相邻 token 并稀释页上下文</strong>。<strong>MappedAttention</strong> 是一个<strong>免训练</strong>的 router，它<strong>用连贯的页 key 扩大页</strong>同时在多个模型与任务上保持性能：提出一个<strong>因果在线规则</strong>，<strong>基于 key 相似度与旋转跨度（rotary span）加局部邻接奖励，把相似块分组成虚拟页，而不需要移动 KV cache</strong>。<strong>分裂平面 NVFP4 页 key 配分裂刷新节奏进一步把 router key 读取削减 12.64×</strong>。一百万 token 下，<strong>模型内 router 快 7.88×、解码步比原实例快 1.39×</strong>。Qwen4 在五个推理、长代码与检索任务上<strong>平均 77.6%</strong>，而原 router 为 76.3%、扩大连续页为 75.8%。<strong>无需任何标定</strong>即可推广到 DeepSeek-V4-Flash 与 GLM-5.3-Flash，并<strong>稀疏化三个混合模型的全注意力层</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"不需要移动 KV cache 就能重组页"</strong> 是关键——<strong>虚拟页是索引层的抽象，不改存储布局</strong>。跨域含义：<strong>跨域传回的 KV 可以先按"相似 key + 旋转跨度"分组成虚拟页，而不必按原始位置重排</strong>。而且它明确<strong>稀疏化混合模型的全注意力层</strong>——<strong>对混合模型，全注意力层才是 KV 大头，稀疏化它们比压缩循环状态更直接</strong>。<strong>router 占解码步 32.3%</strong> 这个数字也说明：<strong>稀疏注意力自身的路由开销已经不容忽视</strong>。</p>
+<h3 id="7-llm-codec-energy-aware-hardware-ip-for-high-throughput-llm-kv-cache-quantization">7. LLM-Codec: Energy-Aware Hardware IP for High-Throughput LLM KV Cache Quantization</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.30101">https://arxiv.org/abs/2612.30101</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：硬件 IP · 随机 Hadamard · 能耗感知</li>
+</ul>
+<p><strong>摘要</strong>：长上下文 LLM 推理越来越受 <strong>KV cache 搬运</strong>约束。<strong>基于 GPU 的量化降低了数据搬运成本，但也引入可观的处理开销</strong>。<strong>LLM-Codec</strong> 是一个硬件 IP，把<strong>随机 Hadamard 变换</strong>与<strong>异构的主-残差量化数据通路</strong>结合以降低 KV cache 流量。作者做了<strong>能耗感知的设计空间探索</strong>，考虑 <strong>Hadamard 旋转轮数、算术精度与码本参数</strong>，在量化误差与 <strong>RTL 级功耗、性能、面积（PPA）</strong> 之间权衡。端到端评估显示，在选定配置下，LLM-Codec 在 <strong>NVIDIA H100 SXM 与 TPU v4</strong> 上分别带来<strong>最多 3.23× 与 2.46× 的解码加速</strong>，同时<strong>能耗降低最多 55.0% 与 46.6%</strong>（相对 BF16 基线），<strong>精度退化可忽略</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"GPU 量化降低了搬运成本但引入可观处理开销"</strong> ——这与我们此前 ZipFusion 的结论一致（解压的整数运算量会吃掉收益）。<strong>用硬件 IP 而非 GPU 来做量化</strong> 是一条被低估的路径：<strong>跨域传输的两端如果都有专用量化/解量化硬件，压缩就不再吃计算预算</strong>。<strong>能耗降 46.6–55.0%</strong> 也很重要——<strong>跨域的能耗成本常被忽略</strong>。</p>
+<hr />
+<h2 id="3_1">四、块边界、多尺度记忆与长程退化（3 篇）</h2>
+<h3 id="8-the-block-boundary-curse-how-block-diffusion-language-models-bring-back-the-reversal-curse">8. The Block Boundary Curse: How Block Diffusion Language Models Bring Back the Reversal Curse</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.13531">https://arxiv.org/abs/2612.13531</a></li>
+<li><strong>时间</strong>：2026-12-08</li>
+<li><strong>方向</strong>：块扩散 · 块边界诅咒 · 前缀 KV 复用</li>
+</ul>
+<p><strong>摘要</strong>：<strong>块扩散语言模型</strong>通过用<strong>块内双向、块间自回归</strong>的固定大小块替代全序列双向注意力，<strong>实现了 KV 缓存与变长生成</strong>。作者证明<strong>这种跨块自回归在事实跨越两个块时把反转诅咒带回来了</strong>，称之为<strong>块边界诅咒</strong>。微调三个块扩散模型后，<strong>同一批事实的反向准确率从块内的 68–82% 掉到跨块最多 0.8%</strong>。在块因果训练下，<strong>没有任何损失从后文预测更早的块</strong>。<strong>重排序类修复</strong>补上了这个损失，但模型会<strong>从可见片段补全部分被掩码的目标</strong>；<strong>掩码类修复</strong>让更早的块能向前关注，但在<strong>带干净与噪声两份副本的双流训练</strong>中，<strong>后面的干净块已经读到实体并把它回声回来</strong>。<strong>FoldBlock</strong> 是一个微调方法，<strong>混合未改动的文档与单流反向视图</strong>：每个反向视图<strong>没有干净副本</strong>，并把<strong>下采样、打乱的一组后续句子折叠到一个重度掩码的目标块之前</strong>。推理<strong>不加参数</strong>，并<strong>保持原生块因果掩码、解码器与前缀 KV cache</strong>。六个基准上，FoldBlock 把<strong>整体反向召回从 0.8–5.3% 提到 55.7–63.1%</strong>，超过所有原生掩码基线并<strong>保住正向召回</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"块边界诅咒"</strong> 是对分块复用的一个具体警告：<strong>事实跨越块边界时，分块自回归会丢失反向推理能力</strong>。跨域场景完全同构——<strong>跨域传回的分块 KV 在拼接边界上会有类似的信息损失</strong>。而且它指出<strong>两种常见修复各有陷阱</strong>（重排序会被可见片段"作弊"、掩码法会被双流训练"泄漏"）。<strong>"推理不加参数、保持原生前缀 KV cache"</strong> 也说明：<strong>修复应当发生在训练/微调阶段，而不是改变推理时的缓存格式</strong>。</p>
+<h3 id="9-meme-wam-memory-efficient-world-action-models-with-multiscale-context-and-latent-transition-supervision">9. MemE-WAM: Memory-Efficient World Action Models with Multiscale Context and Latent Transition Supervision</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03426">https://arxiv.org/abs/2612.03426</a></li>
+<li><strong>时间</strong>：2026-12-02</li>
+<li><strong>方向</strong>：多尺度记忆 · 训练期潜动作专家 · 渐进压缩</li>
+</ul>
+<p><strong>摘要</strong>：世界动作模型（WAM）在机器人操作上展现了有前景的能力，但<strong>它们对历史观测的有限访问妨碍了在依赖记忆的任务上的表现</strong>。<strong>保留大量历史带来可观的计算成本，而激进压缩又有丢弃关键时间动态与细粒度空间细节的风险</strong>。<strong>MemE-WAM</strong> 结合<strong>多尺度视觉上下文</strong>与<strong>潜转移（LT）监督</strong>：其<strong>多尺度表示以更高的时空分辨率保留近期观测，同时渐进压缩远期历史</strong>，实现高效的长程上下文建模。关键在于，作者<strong>不是为策略推理联合生成潜动作，而是用一个仅训练期的潜动作专家预测过去与未来的转移</strong>，从而<strong>塑造被压缩的历史表示以保留任务相关的时空信息，而不增加推理期计算</strong>。实验在 RMBench（<strong>87.0%</strong>）、RoboMME（<strong>69.5%</strong>）与真实操作任务上表现强劲。动作块推理上，MemE-WAM 默认相对 LingBot-VA <strong>加速 2.8×</strong>，两者用相同优化时 <strong>4.0×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"用仅训练期的专家来塑造压缩表示，不增加推理期计算"</strong> 是一条很好的思路：<strong>把"该保留什么"的知识在训练期教给模型，推理期零额外开销</strong>。<strong>多尺度（近期高分辨率、远期渐进压缩）</strong> 也与 ESPA 的 Log-Structured Context、OVGGT++ 的锚帧保留一致——<strong>三条独立的线都指向"按时间分尺度保留"</strong>。对跨域：<strong>远期历史传压缩版、近期传完整版，是被反复验证的策略</strong>。</p>
+<h3 id="10-temporal-dynamics-of-semantic-lenia-from-autoregressive-senescence-to-certified-positive-entropy-invariant-subsystems">10. Temporal Dynamics of Semantic Lenia: From Autoregressive Senescence to Certified Positive-Entropy Invariant Subsystems</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.17946">https://arxiv.org/abs/2612.17946</a></li>
+<li><strong>时间</strong>：2026-12-11</li>
+<li><strong>方向</strong>：长程 KV 退化 · 闭环反馈 · 认证正熵</li>
+</ul>
+<p><strong>摘要</strong>：在<strong>KV 上下文不断增长</strong>的长程 LLM 生成中，解码动态常退化为重复。受 Lenia 启发，<strong>Semantic Lenia</strong> 通过<strong>结合目标吸引与上界排斥天花板的闭环单峰反馈</strong>来调控 logits。作者分三阶段研究其动态。第一，在 <strong>Llama-3.1-8B（FP16）与 Llama-3.1-70B（4-bit NF4）</strong> 上单 prompt 至 800 token 的运行中，<strong>归一化终端注意力熵在 70B 上下降</strong>，而两个模型都表现出<strong>间歇性的 Fisher 敏感度下降（自回归衰老）</strong>。<strong>排斥天花板把长窗口 4-gram 重复延迟 3.0×–5.5×</strong>，并在 3/6 个 seed-42 对比中降低共同视界的中位统计惯性；而<strong>过度排斥会导致交替</strong>，晚期重复仍然存在。第二，在一个<strong>与 KV 缓存增长解耦的三角色自治场</strong>上，区间算术<strong>认证了一个混沌马蹄（拓扑熵 ≥ ln 2）</strong>，而<strong>移除排斥则强制不动点收敛</strong>。在固定上下文 BF16 递归下（16 个种子、两个任务），<strong>排斥提高了场扰动增长与上尾孪生分离</strong>而不显著提高晚期均值分离；一个<strong>精确实值耦合模型认证了一个紧致前向不变子系统，拓扑熵 ≥ ln 2</strong>。第三，一个单步启发式<strong>复现了 70B 上所需耦合强度的上移</strong>，并指向<strong>中间层残差控制</strong>。</p>
+<p><strong>对广域的启示</strong>：这篇角度独特：<strong>它把"长上下文下解码退化为重复"当作一个动力系统问题，并给出可认证的数学结构</strong>。对跨域有两条间接但有用的启示：①<strong>"与 KV 缓存增长解耦"的自治场</strong> 说明<strong>退化不只是缓存大小的问题</strong>，也是动力学问题——<strong>跨域传回更多上下文不一定能解决重复</strong>；②<strong>"排斥天花板延迟重复 3.0–5.5×，但过度排斥导致交替"</strong> 是一条调参警告：<strong>任何缓解手段都有过冲风险</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>远程 KV 应当"只编码一次、按带宽截断"</strong>（EmbedKV）：<strong>固定码率编解码器要服务多码率就得存多份</strong>；嵌入式位平面排序让<strong>任意前缀解码成更低码率</strong>。<strong>0.13–0.24 bpe（67–123×）仍保住 95%</strong>；<strong>31.5k 上下文 0.09 秒 vs 重算 0.96 秒</strong>。</li>
+<li><strong>准入应当基于"恢复义务"而非"物理占用"</strong>（Obligo）：<strong>被驱逐的页返回时还要用、上下文编辑留下的后缀已过时</strong>；<strong>在预测分叉点之前捕获检查点</strong>可裁剪后缀、减少义务。</li>
+<li><strong>"重叠恢复"不等于没有停顿</strong>（Perry）：<strong>TTFT 最高达理想恢复的 24×</strong>，三个来源是 CPU 提交开销、DMA 队头阻塞、SM 争用；解法是<strong>聚合细粒度拷贝成大 DMA + GPU 本地轻量散射</strong>。</li>
+<li><strong>虚拟页可以在不移动 KV 的前提下重组</strong>（MappedAttention）：<strong>按 key 相似度 + 旋转跨度分组</strong>；<strong>router 在百万 token 下占解码步 32.3%</strong>；并可<strong>稀疏化混合模型的全注意力层</strong>。</li>
+<li><strong>"按时间分尺度保留"被三条独立的线验证</strong>（MemE-WAM / ESPA / OVGGT++）：<strong>近期高分辨率、远期渐进压缩</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为新公告批次（12-02 至 12-18）；重点方向有实质进展（Obligo 的恢复义务准入、StreamScribe 的有界可复用流式缓存）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-21.html"><span class="dir">← 上一期</span><span class="d">12月21日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-24</title>
+<meta name="description" content="2026-12-24 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月24日 · 周四</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-24">KV Cache 论文日报 · 2026-12-24（补遗）</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：循环/混合模型的 KV 复用与状态 6 篇（重点方向）· 前缀共享与缓存修复 2 篇 · 多跳证据与早停探针 2 篇</p>
+<p><strong>本期主线</strong>：<strong>循环深度模型的 KV 复用被「读/写策略耦合」这一条卡住了</strong>。<em>Good Readers Can Be Poor Writers</em> 指出：<strong>循环 Transformer 每 token 把同一批层跑 R 遍，每一遍都写入新的 KV</strong>；而<strong>每一遍既读更早的 KV、又向后传隐状态，所以哪怕被丢弃的一遍也会重塑后面的写入</strong>——<strong>读缓存的能力与建缓存的方式被耦合在一起</strong>。在冻结的 Ouro 与 ARLoop 上分离两种角色后发现<strong>强读者可以是差写者</strong>：在 Ouro-1.4B（1,280 条 MMLU-Pro）上，<strong>half-KV 策略 1133 在 Ouro 自己的缓存上领先 1222 4.4 个点，在各自建缓存时反而落后 8.0 个点</strong>；在 ARLoop 上，<strong>把一种策略的写入与另一种策略的读取配对能同时超过两者</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为补遗批次</strong>——12-24 与 12-25 两期定时任务未执行，故与 12-26 一起补齐（本页补 12-24 名额）。论文覆盖 <strong>12-19 至 12-24 公告</strong>。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Good Readers Can Be Poor Writers: KV Cache Reuse in Looped Language Models</td>
+<td>循环模型读写耦合</td>
+<td>arXiv:2612.41143</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Post-Training Loops Do Work in Hybrid LLMs</td>
+<td>混合模型第二轮循环</td>
+<td>arXiv:2612.36244</td>
+</tr>
+<tr>
+<td>3</td>
+<td>HyLin: Modality-Aware Hybrid Attention for Long-Context VLMs</td>
+<td>模态路由混合注意力</td>
+<td>arXiv:2612.41283</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SURCO: Survivor Compensation for Recurrent State Pruning of SSMs</td>
+<td>循环状态剪枝补偿</td>
+<td>arXiv:2612.40980</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Enabling DRAM- and Energy-Efficient Pipelined Self-Speculative Decoding of Looped Transformers on an Edge GPU</td>
+<td>循环层共享一份 KV</td>
+<td>arXiv:2612.34918</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Everett: Exact and Efficient State Restoration for Autoregressive World Models</td>
+<td>精确状态回滚</td>
+<td>arXiv:2612.40198</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Unlocking Prefix Sharing in Time Series Foundation Models</td>
+<td>时序模型前缀共享</td>
+<td>arXiv:2612.34053</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Edit-Path Cache Repair for Long-Context Editing</td>
+<td>编辑后缓存修复</td>
+<td>arXiv:2612.38268</td>
+</tr>
+<tr>
+<td>9</td>
+<td>BridgeChain: Online Bridge-Evidence Recovery for Constant-Budget KV Compression</td>
+<td>多跳桥接证据恢复</td>
+<td>arXiv:2612.36074</td>
+</tr>
+<tr>
+<td>10</td>
+<td>DualGate: Early Stopping for Reasoning LMs via Selective KV Cache Probing</td>
+<td>KV 探针早停</td>
+<td>arXiv:2612.41054</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="kv-6">一、重点方向：循环/混合模型的 KV 复用与状态（6 篇）</h2>
+<h3 id="1-good-readers-can-be-poor-writers-kv-cache-reuse-in-looped-language-models">1. Good Readers Can Be Poor Writers: KV Cache Reuse in Looped Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41143">https://arxiv.org/abs/2612.41143</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：循环模型 · 读写策略耦合 · 前缀类别</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer <strong>每个 token 把同一批层跑 R 遍，每一遍都写入新的 key 与 value</strong>。由于<strong>每一遍都读更早的 KV 并把隐状态往后传</strong>，<strong>即使被丢弃的一遍也会重塑后续的写入</strong>——这<strong>把"一个策略读缓存读得多好"与"它建出什么缓存"耦合在了一起</strong>。在冻结的 <strong>Ouro 与 ARLoop</strong> 上分离这两种角色，作者发现<strong>强读者可以是差写者</strong>：在 <strong>Ouro-1.4B（1,280 条 MMLU-Pro）</strong>上，<strong>half-KV 策略 1133 在 Ouro 的缓存上领先 1222 4.4 个点，而在各自建自己的缓存时反而落后 8.0 个点</strong>；在 ARLoop 上，<strong>把一种策略的写入与另一种策略的读取配对能同时超过两者</strong>，且<strong>改动会穿过"未被读取的遍"传播进生成与对话</strong>。追踪读依赖给出<strong>精确的 prefill 关键路径</strong>（带前瞻时对 prompt 长度线性）、<strong>拷贝上界</strong>、以及 <strong>2R−3 个前缀类别</strong>（对应 2^R−R−1 种两槽策略）。在 vLLM 中，<strong>按类别打标签的前缀可防止静默损坏</strong>，并把 <strong>8K 上下文、8-token 回复的服务时间减半</strong>（256 时为 1.04×）；<strong>只读终端复用（RTR-RO）</strong>让一个训练深度的前缀跨深度共享（<strong>prefill 快 2.97×；12 遍时 72 GiB → 24 GiB</strong>），并显示<strong>何时额外循环胜过原生长度</strong>。</p>
+<p><strong>对广域的启示</strong>：三问回答：①<strong>能传</strong>——同一 token 在不同循环遍上的 KV 不同，<strong>必须带上"遍/深度"标签</strong>；②<strong>传多大</strong>——<strong>RTR-RO 那份共享前缀可从 72 GiB 降到 24 GiB（12 遍）</strong>；③<strong>不能直接用</strong>——<strong>读策略与写策略耦合</strong>，<strong>同一份缓存换一个复用策略就会失效</strong>（缓存上领先 4.4 点、自建反落后 8.0 点）。<strong>"按类别打标签的前缀防静默损坏"</strong> 这条对跨域是硬要求：<strong>循环模型的跨节点缓存必须按 (前缀类别, 深度) 做键，否则会静默读到错误的 KV</strong>。</p>
+<h3 id="2-post-training-loops-do-work-in-hybrid-llms">2. Post-Training Loops Do Work in Hybrid LLMs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.36244">https://arxiv.org/abs/2612.36244</a></li>
+<li><strong>时间</strong>：2026-12-22</li>
+<li><strong>方向</strong>：混合模型 · 循环中间层 · 共享注意力缓存</li>
+</ul>
+<p><strong>摘要</strong>：循环 Transformer 通过复用层让<strong>每个 token 花更多计算</strong>。一个预训练模型<strong>能否通过把中间层跑两遍来学得更好</strong>？作者证明<strong>仅靠后训练就足够</strong>（9B 与 27B 混合模型）：<strong>训练共享的中间层、冻结周边层，并用一个小门控控制第一遍传给第二遍的内容</strong>。在数学与科学题上、<strong>两次都用恰好 1,024 个思考 token</strong> 时，循环<strong>比匹配的单遍模型在 9B 上高 4.8 个百分点、27B 上高 4.7</strong>。给 <strong>65K 生成预算</strong>时，其 27B 模型在数学、科学、代码上得 <strong>88.3%</strong>（预训练模型 86.0%），<strong>平均少用 50% 思考 token</strong>。在 9B 上，<strong>保留各自独立的循环状态、但共享一份注意力缓存</strong>，在同等思考长度下<strong>保住 91% 的第二遍收益，无需重训练、且每个 token 不增加注意力 KV 内存</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"分开循环状态、共享注意力缓存"</strong> 是跨域可用的折中：<strong>循环状态留在本地（不传），只共享注意力 KV</strong>，就保住 91% 的收益且<strong>每 token 不增注意力 KV 内存</strong>。三问回答：能传（注意力 KV）；传多少（<strong>不增加每 token 的注意力 KV</strong>）；<strong>能直接用</strong>（共享一份注意力缓存即可）。<strong>"小门控控制第一遍传给第二遍的内容"</strong> 也提示：<strong>回路之间传递的是可控的少量信息，而不是全部状态</strong>。</p>
+<h3 id="3-hylin-modality-aware-hybrid-attention-for-efficient-long-context-vision-language-models">3. HyLin: Modality-Aware Hybrid Attention for Efficient Long-Context Vision-Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41283">https://arxiv.org/abs/2612.41283</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：模态路由 · 混合线性注意力 · 保留 25% 全注意力</li>
+</ul>
+<p><strong>摘要</strong>：大型视觉语言模型走向超长序列时，<strong>softmax 注意力的二次复杂度成为多模态理解与视频生成的双重瓶颈</strong>。现有<strong>层间混合仍保留昂贵的全注意力层</strong>，<strong>层内均匀混合忽略模态结构</strong>，而<strong>稀疏视频方法常常保留完整 KV cache</strong>。作者主张高效注意力必须<strong>把全局上下文压缩与精确 token 级检索结合起来</strong>。分析揭示<strong>模态、头与深度之间存在可观异质性</strong>：<strong>视觉行往往弥散且可压缩，文本行则要求精确 token 级检索</strong>，而<strong>异质跨模态质量使"统一替换"不安全</strong>。因此提出 <strong>HyLin</strong>：以<strong>模态路由混合注意力模块（HLWA）</strong>为核心的混合线性架构。在可替换的 VLM 层中，<strong>HLWA 把视觉 query 路由到常状态全局线性注意力流、全文前缀仍做因果 softmax 注意力</strong>，然后<strong>恢复多模态行序</strong>。理论引导的标定与下游敏感度识别高风险层，<strong>保留 25% 为全注意力</strong>，并做<strong>四阶段课程</strong>（算子对齐、层选择、视觉-语言蒸馏、监督微调）。视频 DiT 上实例化为双向算子。<strong>HyLin-7B 在众多基准上紧贴其全注意力教师</strong>，同时 <strong>64K token 上 prefill 快 2.1×、decode 快 3.6×、内存降 3.4×</strong>；视频 DiT 变体加速 HunyuanVideo-13B <strong>1.94×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"视觉行弥散可压缩、文本行要精确 token 级检索"</strong> ——这是对<strong>多模态跨域缓存</strong>最直接的分流建议：<strong>视觉 KV 可以粗压缩，文本 KV 必须保留精确检索</strong>。而且<strong>"异质跨模态质量使统一替换不安全"</strong> 警告：<strong>不要用同一策略处理跨模态 KV</strong>。<strong>保留 25% 全注意力层</strong> 也给了"混合比例"的参考点。</p>
+<h3 id="4-surco-survivor-compensation-for-recurrent-state-pruning-of-state-space-models">4. SURCO: Survivor Compensation for Recurrent State Pruning of State Space Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40980">https://arxiv.org/abs/2612.40980</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：循环状态剪枝 · 幸存者补偿 · 闭式最小二乘</li>
+</ul>
+<p><strong>摘要</strong>：状态空间语言模型用<strong>固定大小的循环状态</strong>替代不断增长的 KV cache，但<strong>这个状态在规模上仍可成为可观开销</strong>。近期的状态剪枝方法显示<strong>循环状态维度可以大幅削减而保住有用质量</strong>，使状态剪枝成为降低推理成本的直接杠杆。作者研究一个<strong>正交问题</strong>：<strong>当剪枝掩码与状态预算固定后，能否重新优化幸存状态来提升准确率</strong>？<strong>SURCO</strong> 是一个<strong>免训练框架</strong>，把<strong>幸存者补偿</strong>与<strong>逐层状态分配</strong>加到循环状态剪枝上：利用 <strong>Mamba-3 输出的精确加性分解</strong>，SURCO <strong>从已实现的 state 响应构造输出空间 Gram 矩阵</strong>、<strong>按条件必要性对剪枝单元排序</strong>，并在<strong>整个剪枝掩码固定之后，解一个闭式最小二乘问题</strong>来<strong>重新加权幸存的读出，以重建稠密层响应</strong>。所得的<strong>标量增益折进原有读出参数、不增加解码时操作</strong>。在 Mamba-3 SISO/MIMO 上<strong>移除 50% 状态</strong>时，SURCO 比先前剪枝方法<strong>高 2–6% 准确率</strong>（随模型规模变化）。当缩减后的状态被实际物化时，Mamba-3 SISO-443M 上<strong>移除 50% 状态带来 batch-256 吞吐 1.72×、峰值内存低 38%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"剪枝掩码固定后，幸存者可以被闭式补偿"</strong> ——这条对跨域很有用：<strong>压缩/剪枝后的状态不必是最终形态，接收端可以做一次零训练的闭式补偿来恢复响应</strong>。三问回答：能传（<strong>剪掉 50% 维度的状态</strong>）；传多大（<strong>峰值内存低 38%</strong>）；<strong>能直接用</strong>——<strong>只要把补偿增益折进读出参数，解码时零额外操作</strong>。<strong>"按条件必要性排序 + 闭式最小二乘"</strong> 是一个可直接复用的两步法。</p>
+<h3 id="5-enabling-dram-and-energy-efficient-pipelined-self-speculative-decoding-of-looped-transformers-on-an-edge-gpu">5. Enabling DRAM- and Energy-Efficient Pipelined Self-Speculative Decoding of Looped Transformers on an Edge GPU</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.34918">https://arxiv.org/abs/2612.34918</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：循环层共享 KV · 少量化+早退 · 共享子集</li>
+</ul>
+<p><strong>摘要</strong>：单用户 LLM 在边缘设备上解码<strong>受限于小而昂贵的 DRAM</strong>，因为<strong>每个 token 都要取回全部权重与 KV cache 条目</strong>。循环 Transformer 通过<strong>在循环迭代（LI）中复用同一层堆</strong>以小得多的权重达到大模型的推理精度，近期工作把它流水化为<strong>自投机解码</strong>以<strong>一次取权重、并行出多个 token</strong>。但<strong>每个 LI 都保留各自独立的 KV cache</strong>，这些缓存<strong>在短上下文之外造成大部分 DRAM 访问并压垮 DRAM 存储</strong>。为抑制这一点，作者提出：①<strong>一个微调方法，让现有循环 Transformer 在所有 LI 之间共享一份 KV cache</strong>；随后把三项已有技术适配到这份共享缓存：②<strong>在更早的 LI 上用更少的 KV 位，并配合早退</strong>——因为<strong>只有当 token 跳过后面的 LI 时，更少位才真正省 DRAM 访问</strong>；③<strong>为所有 LI 只取一个选定的 KV cache 子集，而不是各 LI 子集的并集</strong>；④<strong>能量感知的投机控制器只跑那些"省下的能量大于其新增"的额外草稿 token</strong>。在 <strong>Jetson AGX Thor、32K 上下文</strong>上，这四项相对 SOTA 的 LoopCache 在四个循环 Transformer 上<strong>把每个被接受 token 的能量降 2.0–3.5×、DRAM 容量降低 2.4–3.1×</strong>；相对原始 BF16 模型<strong>五个推理与编码任务平均准确率只掉 0.1%–1.3%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"所有循环迭代共享一份 KV cache"</strong> + <strong>"所有 LI 取一个子集而非并集"</strong> 直接把<strong>循环模型的跨域传输量砍到一份</strong>。三问回答：能传（<strong>一份共享 KV</strong> 而非 R 份）；传多大（<strong>DRAM 容量降低 2.4–3.1×</strong>）；<strong>能直接用</strong>（需微调让模型适应共享缓存，但只掉 0.1%–1.3% 准确率）。<strong>"更少位只有搭配早退才真的省"</strong> 也提醒：<strong>压缩必须与跳过层/跳过遍配对</strong>。</p>
+<h3 id="6-everett-exact-and-efficient-state-restoration-for-autoregressive-world-models">6. Everett: Exact and Efficient State Restoration for Autoregressive World Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40198">https://arxiv.org/abs/2612.40198</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：精确回滚 · 依赖三角 · 最小输入日志</li>
+</ul>
+<p><strong>摘要</strong>：生成式视频模型正迅速演进为<strong>世界模型</strong>（自动驾驶、机器人、游戏的可学习模拟器）。与线性视频流不同，这些负载<strong>非线性执行</strong>：它们<strong>反复回滚到任意过去状态</strong>以从完全相同的世界状态评估不同动作。现有视频服务系统假设<strong>只前进的滚动 KV 窗口</strong>，被迫做三难权衡：<strong>保留历史 KV 几秒内就耗尽内存</strong>、<strong>从根或周期检查点重放延迟随历史深度增长</strong>、<strong>近似压缩或重编码引入累积漂移</strong>。<strong>Everett</strong> 是一个推理系统，提供<strong>到任意历史块边界的逐位精确回滚，且恢复延迟与每块存储都与历史长度无关</strong>。关键洞察是：<strong>KV 依赖以块粒度回链到根，但在模型层粒度检视它们会暴露一个依赖三角</strong>——其<strong>跨度由模型深度与窗口大小固定，底边是每个块的一份紧凑输入张量</strong>。Everett <strong>为每个已提交块记录这份最小输入</strong>，并<strong>跨内存层级自适应物化中间隐状态</strong>以加速常见回退，同时<strong>不削弱最坏情况界</strong>。它进一步提供<strong>带显式生命周期控制的 point-and-branch API</strong>，并<strong>把可塑、去重的重放计划与前向生成一起动态调度在共享 GPU 上</strong>。在游戏探索、驾驶安全测试与机器人操作、三个模型族上，Everett <strong>保住逐位精确恢复</strong>，同时<strong>平均首帧时间（TTFF）降最多 11×、可恢复的视频历史比基线多 24–1,441×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"记录最小输入 + 依赖三角，就能把任意历史点的恢复变成与历史长度无关"</strong> ——这是跨域"可恢复性"的漂亮答案：<strong>跨域不必保存全部 KV，只要保存每个块的紧凑输入与一条依赖链</strong>。三问回答：能传（<strong>每块一份最小输入张量</strong>）；传多大（<strong>与历史长度无关</strong>）；<strong>能直接用</strong>——<strong>可在任意块边界逐位精确恢复</strong>。<strong>"近似压缩会引入累积漂移"</strong> 也说明：<strong>对需要精确回滚的场景，记录输入比压缩状态更稳</strong>。</p>
+<hr />
+<h2 id="2">二、前缀共享与缓存修复（2 篇）</h2>
+<h3 id="7-unlocking-prefix-sharing-in-time-series-foundation-models">7. Unlocking Prefix Sharing in Time Series Foundation Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.34053">https://arxiv.org/abs/2612.34053</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：时序基础模型 · 前缀共享判据 · 掩码+短窗重算</li>
+</ul>
+<p><strong>摘要</strong>：时序基础模型（TSFM）<strong>用同一份历史生成多条采样路径、或在不同未来协变量情景下预测</strong>，但<strong>多数实现每次预测都重算该历史</strong>。语言模型用<strong>共享 prompt 的 KV cache</strong> 避免这一点，但<strong>这种复用只在"历史的表示不依赖于各次预测之间的差异"时才精确</strong>。作者在 <strong>14 个 TSFM</strong> 上追踪这一依赖，发现<strong>因果注意力既非共享完整历史的必要条件、也非充分条件</strong>：<strong>采样</strong>在固定归一化下通常允许共享，而<strong>未来协变量</strong>在历史会关注它们时会破坏共享。对这些模型，作者<strong>掩掉那部分注意力</strong>，并<strong>让每个情景重算一小段近期历史</strong>，可选地<strong>在原模型作教师的监督下按掩码微调</strong>；其注意力内核 <strong>FlashBranch</strong> 在<strong>单次融合 pass</strong> 中读共享历史与各预测自己的 token。相对独立执行的加速在 <strong>Chronos-T5 采样上达 2.9×、TimesFM 3.0 情景预测上达 23×</strong>；<strong>不微调</strong>时 <strong>Timestral 在 14 个长历史任务上与全注意力准确率相差 0.7% 以内、速度 4.5–10.2×</strong>；训练时共享让<strong>同样成本下每份历史配更多情景</strong>，把 <strong>Chronos-3 的模拟反事实效应误差降 13–15%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"前缀复用是否精确，取决于表示是否依赖差异部分"</strong> ——这是一条比"前缀相同就能复用"更根本的判据：<strong>跨域复用的前提不是"共享前缀相同"，而是"历史编码不依赖各请求之间的差异"</strong>。当差异是未来协变量时，<strong>部分掩码 + 每个情景重算一小段近期历史</strong>即可恢复精确。<strong>FlashBranch 在单次融合 pass 读共享历史 + 各自 token</strong> 也是跨域"一份共享 + 各自增量"的干净实现。</p>
+<h3 id="8-edit-path-cache-repair-for-long-context-editing">8. Edit-Path Cache Repair for Long-Context Editing</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.38268">https://arxiv.org/abs/2612.38268</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：编辑后修复 · 残余因果陈旧 · 编辑路径</li>
+</ul>
+<p><strong>摘要</strong>：长上下文推理会<strong>复用预取的 KV cache</strong>，但<strong>上下文常常在缓存建好之后被编辑</strong>。作者研究<strong>编辑后缓存修复</strong>：<strong>就地编辑后更新缓存，使生成与完全重算一致</strong>。<strong>位置修复</strong>能<strong>让复用的状态对齐到新位置</strong>，但<strong>它们仍编码着编辑前的旧前缀</strong>——作者称之为<strong>残余因果陈旧（residual causal staleness）</strong>。当<strong>被编辑的事实很远下游才被消费</strong>时，<strong>生成会返回编辑前的答案</strong>。这种陈旧<strong>沿一条"编辑路径"传播</strong>：从<strong>紧接编辑的位置开始，穿过消费该编辑事实的状态，直到读取它们的那个问题</strong>。作者证明<strong>它通过"对编辑文本的注意力"进入某个状态，并通过"对该状态支付的注意力"到达生成</strong>。<strong>EPCR（Edit-Path Cache Repair）</strong>是一个<strong>免训练方法</strong>，<strong>按因果顺序重放入口以及编辑所到达、生成所读取的下游窗口</strong>。在两个公开多跳编辑基准上，<strong>EPCR 在插入、删除与替换上优于位置修复与选择性重算</strong>，在 <strong>MQuAKE 上平均与完全重算一致 94%</strong>；<strong>在 31k token 上仍成立</strong>，是<strong>唯一对近、远依赖都强的方法</strong>，且<strong>更新缓存比完全重算快 4.4–6.6×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"位置修好了，但内容还是旧的"</strong> ——跨域复用里最容易被忽略的失效模式：<strong>复用的状态编码的是"编辑前"的前缀</strong>。而且<strong>陈旧会沿一条可定位的路径传播</strong>（入口 → 消费该事实的状态 → 读取它们的问题），<strong>所以修复也可以只重放这条路径</strong>（4.4–6.6× 快于完全重算、94% 一致）。跨域含义：<strong>接收端上下文若相对缓存构建时发生过编辑，必须沿编辑路径重放，而不能只做位置对齐</strong>。</p>
+<hr />
+<h2 id="2_1">三、多跳证据与早停探针（2 篇）</h2>
+<h3 id="9-bridgechain-online-bridge-evidence-recovery-for-constant-budget-kv-cache-compression">9. BridgeChain: Online Bridge-Evidence Recovery for Constant-Budget KV Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.36074">https://arxiv.org/abs/2612.36074</a></li>
+<li><strong>时间</strong>：2026-12-22</li>
+<li><strong>方向</strong>：多跳证据 · 在线恢复 · LSE 重建</li>
+</ul>
+<p><strong>摘要</strong>：<strong>query 感知的 KV cache 压缩</strong>用<strong>尾随观测窗口的直接注意力</strong>驱逐前缀 token，常常<strong>丢弃在多种推理中与问题只有弱直接注意力、却承载下游桥接证据的 token</strong>。<strong>BridgeChain</strong> 是一个<strong>免训练的在线恢复方法</strong>，<strong>零额外前向 pass、固定保留的 prompt KV 预算</strong>。由于<strong>流式注意力已经产生逐行因果 log-sum-exp（LSE）</strong>，BridgeChain <strong>在一小组探针层上缓冲这些统计量</strong>，并<strong>以线性内存按需重建任意注意力列</strong>。<strong>在 prompt 尾部的锚显著性引导下</strong>，BridgeChain <strong>为每个头设一个替换配额</strong>，<strong>前向与后向追踪相连子句</strong>同时<strong>抑制弥散的模板干扰</strong>，并<strong>一对一交换低分基础槽位而不覆盖保留在链上的证据</strong>。三个模型、四个压缩器上，BridgeChain 把 <strong>16K 五跳实体召回提高 9.66 个百分点、未见过的 LONGCODEU DRA 标识符 F1 提高 9.05 个百分点</strong>；<strong>在保持通用长上下文准确率的同时，16K 上只增加 3.30% 的 TTFT 开销</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"attn 低不代表没用，它可能是多跳中的桥"</strong> ——这是对"按注意力驱逐/压缩"最有力的反例，对跨域尤其重要：<strong>跨域时若按本地注意力丢弃 KV，会把远端证据链上的桥梁 token 丢掉</strong>。<strong>用流式注意力已产生的 LSE 统计量在线重建注意力列</strong>（零额外前向）也让<strong>跨域接收端可以"事后补回"关键 token</strong>。</p>
+<h3 id="10-dualgate-early-stopping-for-reasoning-language-models-via-selective-kv-cache-probing">10. DualGate: Early Stopping for Reasoning Language Models via Selective KV Cache Probing</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41054">https://arxiv.org/abs/2612.41054</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：早停 · KV 探针 · 冗余与正确性分离</li>
+</ul>
+<p><strong>摘要</strong>：推理语言模型<strong>常在答案已稳定之后继续思考</strong>，但<strong>收敛并不保证正确</strong>，而<strong>生成试探答案来检查是否该停会增加解码开销、并让混合循环架构的状态恢复变复杂</strong>。<strong>DualGate</strong> 是一个<strong>自适应早停框架</strong>，<strong>通过选择性 KV cache 探针把冗余检测与正确性预测分开</strong>。<strong>第一个门</strong>监控<strong>表示漂移、相对 KV 范数、页级缓存相似度</strong>以捕捉持续的冗余迹象；<strong>只有它触发后，第二个门</strong>才激活一个<strong>学习到的只读探针</strong>去<strong>查询全注意力层的 KV cache</strong>以预测<strong>此刻停止是否仍会给出正确答案</strong>。DualGate <strong>只在两门都同意时才结束推理</strong>，从而<strong>避免试探解码与状态回滚</strong>。在 <strong>Qwen3.5-9B 的离线重放</strong>上（用按已完成轨迹长度抽样的检查点），三探针集成在 <strong>GSM8K、MATH-500、AIME 上分别省下 72.1%、43.1%、13.8% 的总 token</strong>，<strong>配对 95% 准确率差的置信下界在三个基准上都高于 −1 个百分点</strong>。在一个<strong>16 对配对的实况测试、2K 上限</strong>下，DualGate 给出 <strong>1.59× 加速</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把冗余检测与正确性预测分开，只在两门都同意时才停"</strong> ——这是一个很实用的设计：<strong>单看"答案稳定了"会过早停（收敛≠正确）</strong>。对跨域的含义有两层：<strong>① 早停可以省 token，但判断依据应当是 KV 里的表示信号而不是只看输出文本</strong>；<strong>② 避免状态回滚</strong>对混合循环架构特别重要——<strong>跨域若涉及状态回传，回滚的代价很高</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>循环模型的读/写策略是耦合的</strong>（Good Readers Can Be Poor Writers）：<strong>同一份缓存换一个复用策略，效果会从领先 4.4 点变成落后 8.0 点</strong>；<strong>跨域必须按"前缀类别 + 深度"打标签</strong>，否则静默读到错误 KV（<strong>8K 服务时间减半</strong>、<strong>RTR-RO 让 prefill 快 2.97×、72→24 GiB</strong>）。</li>
+<li><strong>"分开循环状态、共享注意力缓存"是划算的折中</strong>（Post-Training Loops）：<strong>保住 91% 的第二遍收益、不增加每 token 注意力 KV</strong>。<strong>所有 LI 共享一份 KV cache + 取一个子集而非并集</strong>（边缘循环 Transformer）可把 <strong>DRAM 容量降 2.4–3.1×</strong>。</li>
+<li><strong>"视觉行可压缩、文本行要精确检索"</strong>（HyLin）：<strong>不要用同一策略处理跨模态 KV</strong>；<strong>保留 25% 全注意力层</strong>、64K 上 prefill 2.1×/decode 3.6×。</li>
+<li><strong>"attn 低不代表没用，它可能是多跳中的桥"</strong>（BridgeChain）：<strong>按注意力驱逐会丢掉桥接证据</strong>；<strong>用流式 LSE 在线重建注意力列</strong>可零额外前向地补回。</li>
+<li><strong>"位置修好了，内容还是旧的"</strong>（EPCR）：<strong>编辑后复用的状态仍编码旧前缀</strong>；<strong>沿编辑路径重放</strong>即可以 4.4–6.6× 快于完全重算达到 94% 一致。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>补遗批次</strong>（补 12-24 名额；12-24/25 两期定时任务未执行），论文覆盖 12-19 至 12-24 公告；「混合注意力 + 非前缀复用」本期有实质进展（循环深度模型的 KV 复用、混合模型共享注意力缓存、模态路由混合注意力）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-23.html"><span class="dir">← 上一期</span><span class="d">12月23日</span></a><a class="pager-link next" href="2026-12-25.html"><span class="dir">下一期 →</span><span class="d">12月25日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-26</title>
+<meta name="description" content="2026-12-26 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月26日 · 周六</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-26">KV Cache 论文日报 · 2026-12-26（补遗）</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：KV 容量驱动的亚稳态 2 篇 · 分层缓存与 I/O–准入协同 4 篇 · 混合精度、首层保护与跨层共享 2 篇 · 视觉 token 复用与权重燃烧 2 篇</p>
+<p><strong>本期主线</strong>：<strong>「KV 容量」被当成一个会自激恶化的系统状态来研究</strong>。<em>Understanding and Preventing KV Capacity Driven Metastability</em> 给出两个结论：对<strong>非 agent 服务</strong>，<strong>活跃 KV cache 需求随请求负载超线性增长</strong>，所以<strong>即使 GPU 内存利用率看起来很低，服务器也可能已在逼近容量上限</strong>；对 <strong>agent 服务</strong>，存在更严重的失效模式 <strong>metastability（亚稳态）</strong>——<strong>一次短暂的到达突发就能把服务器推到 KV 存储容量上限，触发 prefix KV 驱逐 → 后续调用重算 KV → 性能崩溃</strong>，而且<strong>因为正反馈回路，崩溃会在突发结束后持续很久</strong>。作者提出 <strong>RampMeter</strong>：<strong>估计已打开会话的期望 KV 需求，并控制新会话准入以防 KV 存储被耗尽</strong>；两条生产 agent trace 上，<strong>RampMeter 阻止了亚稳态崩溃、让近 90% 的调用重新回到 SLO 内</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为补遗批次</strong>（补 12-26 名额；12-24/25 两期定时任务未执行），论文覆盖 <strong>12-19 至 12-24 公告</strong>。<strong>「混合注意力 + 非前缀复用」本期无新作</strong>（相邻进展见 2KB Token 的跨层共享 KV 与 TokenBox 的视觉 token 复用）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Understanding and Preventing KV Capacity Driven Metastability in Agentic LLM Serving</td>
+<td>亚稳态与准入</td>
+<td>arXiv:2612.38927</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in vLLM</td>
+<td>短 prompt 也会触发</td>
+<td>arXiv:2612.37815</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Atrium: Toward Oracle-Level KV Cache Management</td>
+<td>单一主副本缓存层级</td>
+<td>arXiv:2612.38356</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SluiceKV: Coordinating KV Cache I/O and GPU Admission</td>
+<td>I/O 与准入协同</td>
+<td>arXiv:2612.39579</td>
+</tr>
+<tr>
+<td>5</td>
+<td>ZipBack: Agentic LLM Serving with Lossless KV Compression and Write-Back</td>
+<td>写回+无损压缩主机层</td>
+<td>arXiv:2612.34404</td>
+</tr>
+<tr>
+<td>6</td>
+<td>KVSteer: Configuration-Aware Mixed-Precision KV Cache Allocation for Sparse MoE</td>
+<td>MoE 配置感知混合精度</td>
+<td>arXiv:2612.40477</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Locating the Errors That Matter in a Quantized KV Cache（KeepL0）</td>
+<td>保护首层 key</td>
+<td>arXiv:2612.38796</td>
+</tr>
+<tr>
+<td>8</td>
+<td>TokenBox: Reusing Vision Tokens for Fast and Efficient VLM Serving</td>
+<td>视觉 token 复用</td>
+<td>arXiv:2612.40534</td>
+</tr>
+<tr>
+<td>9</td>
+<td>The 2KB Token: Attending Directly to a Shared Cross-Layer KV Cache</td>
+<td>跨层共享 2KB token</td>
+<td>arXiv:2612.40502</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Godwit: Burning Model Weights for KV Cache During a Single Generation</td>
+<td>燃烧权重换取 KV</td>
+<td>arXiv:2612.40182</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="kv-2">一、KV 容量驱动的亚稳态（2 篇）</h2>
+<h3 id="1-understanding-and-preventing-kv-capacity-driven-metastability-in-agentic-llm-serving">1. Understanding and Preventing KV Capacity Driven Metastability in Agentic LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.38927">https://arxiv.org/abs/2612.38927</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：KV 容量超线性 · 亚稳态 · 准入控制</li>
+</ul>
+<p><strong>摘要</strong>：高效地为 LLM 服务配置 GPU 需要理解<strong>服务器在满足 SLO 的前提下还能承受多少额外负载</strong>。但服务性能<strong>对容量上限附近的微小负载波动高度敏感</strong>。本文研究这种敏感性。对<strong>非 agent 服务</strong>，作者建立<strong>解码性能的解析模型</strong>并证明<strong>活跃 KV cache 需求随请求负载超线性增长</strong>——结果是<strong>即使 GPU 内存利用率很低，服务器也可能已在逼近容量上限</strong>。对 <strong>agent 服务</strong>，作者识别出更严重的失效模式：<strong>metastability（亚稳态）</strong>。他们发现<strong>一次临时到达突发即可把服务器推到 KV 存储容量上限</strong>，触发性能崩溃——<strong>因为 prefix KV 驱逐迫使后续调用重算它们的 KV</strong>；而<strong>由于正反馈回路，性能崩溃会在突发结束后持续很久</strong>。为防止亚稳态，作者提出 <strong>RampMeter</strong>：<strong>它估计已打开会话的期望 KV 需求，并控制新会话的准入以防止 KV 存储容量被耗尽</strong>。用两条生产 agent trace 评测显示，<strong>RampMeter 阻止了亚稳态崩溃，让近 90% 的调用重新回到 SLO 内</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"活跃 KV 需求随负载超线性增长，所以内存利用率低也可能已到容量上限"</strong> ——这是容量规划的一条硬约束：<strong>跨域缓存的容量不能按"平均占用"配，必须按"负载峰值下的超线性需求"配</strong>。<strong>亚稳态的正反馈</strong>（驱逐 → 重算 → 更多竞争 → 更多驱逐）在跨域会更慢也更难恢复：<strong>跨域重算要取回数据，恢复时间更长</strong>。<strong>RampMeter 的做法（按"已打开会话的期望 KV 需求"做准入）</strong> 对跨域直接可用：<strong>准入应当基于"这些会话将要占用多少"，而不是"现在用了多少"</strong>。</p>
+<h3 id="2-short-prompts-still-trapped-a-metastable-prefix-cache-failure-in-vllm">2. Short Prompts, Still Trapped: A Metastable Prefix-Cache Failure in vLLM</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.37815">https://arxiv.org/abs/2612.37815</a></li>
+<li><strong>时间</strong>：2026-12-22</li>
+<li><strong>方向</strong>：短 prompt 复现 · 预注册测试 · 负载测试方法</li>
+</ul>
+<p><strong>摘要</strong>：AI agent <strong>每一轮都重发增长的对话</strong>，所以服务引擎会<strong>缓存早前轮次的计算状态</strong>。近期预印本描述了一种<strong>亚稳态失效</strong>：<strong>一次短突发把状态挤出缓存，之后引擎在它本可承受的负载下仍长期又慢又无缓存</strong>。那些报告里 prompt 增长超过 1 万 token，且<strong>多数测试负载至少是引擎"无缓存"可服务水平的 1.35×</strong>（按作者估计）；后来的一个报告在 1.25× 失去缓存、旁边有保持缓存的对照；另有在 1.15×、但没有这类对照的测试。作者<strong>在 2–4 千 token 的 prompt、1.11× 水平上就发现了该失效</strong>。在 <strong>Qwen3-4B、vLLM 0.32.0、单张 RTX 3090</strong> 上，在一个<strong>预先固定的测试</strong>里：<strong>三分钟无关请求的突发让引擎失去缓存、积压持续增长，在整个 75 分钟观察窗内一直如此</strong>——<strong>4 个预先筛过"避免突发、贴近计划负载"的调度里 4 个如此</strong>；<strong>没有突发时它保住了缓存</strong>。<strong>中位 TTFT 从 0.1 秒升到约三分钟</strong>。<strong>把负载减半让积压在 40–50 分钟内清掉</strong>，缓存回来了，随后原负载正常运行。在另外五个调度、观察 50 分钟的测试中，<strong>当每轮都等上一轮回复（agent 的做法）时，5 个运行里 5 次都持续失效</strong>；而<strong>按计划时间发送（即使还没收到回复）时 0/5 失效</strong>。作者说<strong>这个差异有多少来自这种重叠尚不清楚</strong>。结论：<strong>agent 的负载测试应当包含突发、让轮次等待回复、并在突发结束后继续观察很久</strong>。结果只覆盖一个模型、一张 GPU、合成对话，且设置是<strong>故意挑选以便让失效出现</strong>的。</p>
+<p><strong>对广域的启示</strong>：<strong>"2–4 千 token 的短 prompt 也会触发亚稳态，而且只需 1.11× 负载"</strong> ——这比此前报告的阈值低得多，说明<strong>跨域不能假设"prompt 短就安全"</strong>。更重要的是方法学：<strong>①负载测试必须包含突发；②必须让轮次等待回复（agent 真实行为）；③必须在突发后观察很久</strong>。而<strong>"按计划时间发送时 0/5 失效"</strong> 给出一个耐人寻味的线索：<strong>并发模式本身可能就是触发条件</strong>。跨域场景的<strong>等待时间更长</strong>（取数延迟），这个效应可能被放大。</p>
+<hr />
+<h2 id="io4">二、分层缓存与 I/O–准入协同（4 篇）</h2>
+<h3 id="3-atrium-toward-oracle-level-kv-cache-management">3. Atrium: Toward Oracle-Level KV Cache Management</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.38356">https://arxiv.org/abs/2612.38356</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：单一主副本 · 统一目录 · oracle 命中率</li>
+</ul>
+<p><strong>摘要</strong>：<strong>agent 会话每轮把整段历史重发</strong>，所以一轮里几乎所有的输入 token 都已在更早的轮次处理过。在<strong>分离式 LLM 服务</strong>中，<strong>prefill 会重算每一个其 KV 状态已不再缓存的输入 token</strong>。因此<strong>吞吐量由缓存命中率界定，而命中率由"系统能保留多少不同 KV 块、放在 prefill 能读到的地方"界定</strong>。现有缓存<strong>没有把系统的 GPU 内存与主机内存当作一个缓存来管理</strong>：引擎的缓存是单服务器私有的、引擎背后的共享存储<strong>会把一个正在运行轮次的 KV 存两份或三份</strong>、而<strong>decode GPU 会丢弃刚收到的 KV 或只为自己实例保留</strong>。作者观察到<strong>分离式服务本来就在做"独占缓存层级"所需的数据搬运</strong>，因为它<strong>把每个 prompt 的 KV 从 prefill 交给 decode</strong>。<strong>Atrium</strong> <strong>让 decode 收到的那一份成为每个块的唯一主副本</strong>，于是<strong>存一轮不搬任何字节、一个运行中请求的 KV 只被计一次</strong>。<strong>一个目录</strong>在<strong>两个阶段的 HBM 与主机内存</strong>上放置、降级与驱逐这些副本，而<strong>任何 prefill GPU 都能用单边（one-sided）传输读它们</strong>。作者把目标定为 <strong>oracle 界</strong>——<strong>用系统 KV 容量构成一个缓存时的命中率、且以零开销达成</strong>——以及该命中率下 prefill 允许的吞吐。在两个引擎、两个 <strong>NVL72</strong> 系统上：<strong>实测命中率达到 oracle 命中率的 99.1–100.0%</strong>；<strong>decode 饱和时，Atrium 把 decode 步时间改变不到 1%</strong>。<strong>在 GB300 NVL72 上，带 Atrium 的 TensorRT-LLM 最大吞吐是无 Atrium 的 1.48×；在 Vera Rubin NVL72 上，带 Atrium 的 SGLang 最大吞吐是 SGLang 的 1.68×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"让 decode 收到的那一份成为唯一主副本"</strong> ——这是消除冗余拷贝的干净办法，<strong>存储不搬字节、运行中请求只计一次</strong>。对跨域：<strong>不要既在共享存储又在节点上存副本</strong>——<strong>选一份主副本、其余都是引用</strong>。<strong>"任何 prefill GPU 都能用单边传输读它们"</strong> 正是跨域池化需要的语义：<strong>读的一方不需要写的一方配合</strong>。<strong>命中率达 oracle 的 99.1–100.0%</strong> 也说明<strong>"把系统当一个缓存管理"的收益上限很高</strong>。</p>
+<h3 id="4-sluicekv-coordinating-kv-cache-io-and-gpu-admission-in-llm-serving">4. SluiceKV: Coordinating KV Cache I/O and GPU Admission in LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.39579">https://arxiv.org/abs/2612.39579</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：页生命周期账本 · 丢弃 vs 驱逐 · 早停读取</li>
+</ul>
+<p><strong>摘要</strong>：LLM 服务系统用<strong>分层 KV cache</strong> 降低 TTFT。<strong>从 SSD 取回 KV 状态可能比重算还慢</strong>。<strong>预取超时</strong>让 SGLang 重算缺失的 KV 状态，但<strong>一次阻塞读仍可能取回服务器随后就丢弃的页</strong>；<strong>即使及时取回的页也可能在用之前被从 DRAM 驱逐</strong>。<strong>命中率与聚合读放大掩盖了这个区别</strong>。在<strong>一个由传输丢弃主导的 Mooncake 负载</strong>上，<strong>停止慢读比优先处理就绪请求带来更高 goodput</strong>；而<strong>在第二个负载上由驱逐主导时，结论相反</strong>。这种反转促使作者提出 <strong>SluiceKV</strong>：一个<strong>为不同 TTFT 目标请求协同存储 I/O 与 GPU 准入的控制面</strong>。在 SluiceKV 中，其 <strong>Page Lifecycle Ledger</strong> 在<strong>使用之前</strong>区分<strong>传输丢弃</strong>与<strong>驱逐</strong>。SluiceKV <strong>只在观察到这类驱逐之后才考虑推进就绪请求</strong>，并<strong>基于紧急请求的等待时间限制这些推进</strong>。当<strong>一次读威胁到截止期且重算看起来更快时</strong>，<strong>StreamRelease 跨张量并行 rank 协调提前停止</strong>——各 rank <strong>保留它们全部确认的最长连续前缀</strong>。SluiceKV <strong>切分后台写入</strong>以便读在块之间推进。在三个模型上评测：<strong>Llama 3.1 8B + SATA SSD</strong> 上，SluiceKV 把<strong>平均 TTFT 目标达成率从 SGLang 原生 write-through 政策的 91.46% 提到 94.38%</strong>，<strong>磁盘读量降 37.4%</strong>；<strong>写量增加</strong>，<strong>每请求最长 token 间间隔的 95 分位也增加</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"命中率和读放大掩盖了'取回来却没用上'的区别"</strong> ——跨域也常被总命中率骗：<strong>要区分"传输丢弃"（取回来了、但不用了）与"驱逐"（用之前被踢掉）</strong>。而且结论会<strong>反转</strong>：<strong>丢弃主导时，停止慢读更好；驱逐主导时，优先就绪请求更好</strong>——<strong>没有单一策略通吃</strong>。作者诚实报告了代价：<strong>写量增加、p95 最长 token 间间隔变差</strong>。跨域取数应当带<strong>页生命周期账本</strong>。</p>
+<h3 id="5-zipback-agentic-llm-serving-with-lossless-kv-compression-and-write-back">5. ZipBack: Agentic LLM Serving with Lossless KV Compression and Write-Back</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.34404">https://arxiv.org/abs/2612.34404</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：写回策略 · 无损压缩 · 固定长度码</li>
+</ul>
+<p><strong>摘要</strong>：LLM 越来越作为 agent <strong>每个任务多次调用模型</strong>，每次调用都<strong>重发增长的历史</strong>。服务引擎<strong>复用这份历史的 KV cache，并在 GPU 内存耗尽时把缓存扩展到主机内存</strong>。但<strong>主机内存正变得稀缺且昂贵</strong>。重放一条 agentic SWE-bench 轨迹，作者发现<strong>两个 regime</strong>：<strong>recompute regime</strong> 下活跃会话工作集<strong>超过 GPU 与主机层合起来能装的大小</strong>，重算严重拖累服务；<strong>reuse regime</strong> 下工作集装得下，只剩存储与载入的成本。作者证明<strong>write-through（多数引擎的默认）让主机层成为 GPU 层的包含层</strong>，所以<strong>它用更小的工作集就进入 recompute regime</strong>，且<strong>要达到同样 SLO 需要最多两倍的主机内存</strong>（write-back 不需要）；<strong>在 reuse regime 两者成本差不多</strong>。于是作者提出 <strong>ZipBack</strong>：一个<strong>把无损压缩集成进 write-back 的主机 KV 层</strong>。ZipBack <strong>在 GPU 上用固定长度码压缩与解压</strong>，<strong>利用每次驱逐时的 GPU 空闲时间</strong>，并<strong>限制解压占用的 GPU 资源</strong>。即使带压缩，它的存储与载入<strong>仍比原生 SGLang 快</strong>；<strong>固定大小的槽位让主机层能装 1.4× 多的 token</strong>。ZipBack <strong>用比 write-through 少 2–2.9× 的主机内存达到 SLO</strong>，同时<strong>在 reuse regime 匹配或超过 write-back 的吞吐</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"write-through 让主机层成为 GPU 层的包含层"</strong> ——一条常被忽略的容量浪费：<strong>包含关系让"能装"变小</strong>。跨域同理：<strong>如果远端缓存是本地缓存的超集且重复保存，有效容量会大幅缩水</strong>。<strong>"用固定长度码 + GPU 空闲时间做压缩/解压"</strong> 也解决了我们此前记录的矛盾（压缩的解压开销）：<strong>把解压成本放进空闲时间</strong>。<strong>少 2–2.9× 主机内存达成 SLO</strong> 是直接可引用的量级。</p>
+<h3 id="6-kvsteer-configuration-aware-mixed-precision-kv-cache-allocation-for-sparse-moe-models">6. KVSteer: Configuration-Aware Mixed-Precision KV Cache Allocation for Sparse MoE Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40477">https://arxiv.org/abs/2612.40477</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：MoE 混合精度 · 配置感知 · 认证搜索</li>
+</ul>
+<p><strong>摘要</strong>：跨层混合精度量化<strong>把固定 KV cache 预算重新分配到各层</strong>以缓解低比特压缩的性能损失。多数现有方法<strong>按局部重建误差或静态层敏感度估计给层排序</strong>。在<strong>稀疏 MoE 模型</strong>中，作者发现<strong>局部 KV 误差下降更大的层组并不总是带来更大的端到端功能增益</strong>：<strong>精度变化还会改变下游专家选择</strong>，从而放大或侵蚀这些增益。更重要的是，<strong>即使缓存预算固定，提高同一层组的精度在一种配置下会减少功能损失、在另一种配置下反而增加</strong>。这些发现把焦点从"估计单个层组的敏感度"转向<strong>"在完整配置上优化功能性能"</strong>。作者提出 <strong>KVSteer</strong>：一个<strong>带认证的自适应功能搜索方法</strong>。KVSteer <strong>用自然执行中的功能反馈引导层组之间的精度交换</strong>，并通过<strong>共享前缀复用与认证候选消除</strong>降低搜索成本。在<strong>六个稀疏 MoE 模型</strong>上，KVSteer 的平均 KL 散度都低于基于局部敏感度的精度分配；在主要实验中，KVSteer <strong>在三个预算下都取得最高的平均下游任务分</strong>，在 <strong>5 bit 时相对最强基线把平均 KL 降 7.2%</strong>。KVSteer 还取得 <strong>3.31× 前向速度提升</strong>同时保住搜索结果。</p>
+<p><strong>对广域的启示</strong>：<strong>"局部误差下降大 ≠ 端到端增益大；同一层组提高精度在一种配置下有益、在另一种下有害"</strong> ——这是对"按敏感度表静态分配精度"的否定，<strong>跨域在传输前做混合精度规划时也必须看端到端功能，而不是局部重建误差</strong>。<strong>"用共享前缀复用 + 认证候选消除降低搜索成本"</strong> 也是跨域可借的：<strong>搜索用的前缀可以共享，从而摊薄搜索成本</strong>。</p>
+<hr />
+<h2 id="2">三、首层保护与跨层共享（2 篇）</h2>
+<h3 id="7-locating-the-errors-that-matter-in-a-quantized-kv-cachekeepl0">7. Locating the Errors That Matter in a Quantized KV Cache（KeepL0）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.38796">https://arxiv.org/abs/2612.38796</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：首层 key · 共享偏移 · 误差能量</li>
+</ul>
+<p><strong>摘要</strong>：<strong>对量化 KV cache 的两种修正对给定 key 有相同的误差范数，却在 100 道数学题上得到 89% 与 5.3% 的准确率</strong>。作者在 Qwen2.5-7B 上<strong>只对第一层 key 做舍入、并把该层注意力用 FP32 跑</strong>来隔离差异。<strong>一个共享偏移在精确注意力中会抵消，但会改变 8 位浮点（FP8）对每个 key 的舍入方式</strong>。<strong>沿该偏移消除误差只去掉 prompt key 误差能量的 5.44%，却把准确率从 6% 提到 89%</strong>；而<strong>能量相等的随机修正平均只有 5.3%</strong>。在另一个实验中，作者<strong>在其余为 FP8 的缓存中恢复一层的 key，代价是每 token 512 额外字节</strong>：<strong>居中的相对误差最大的那一层在 200 道未见题上给出 8 个正确答案，而第一层给出 169 个</strong>。作者的 vLLM 实现 <strong>KeepL0</strong> <strong>只保护第一层 key</strong>，<strong>保留 FP8 容量的 98.25%</strong>；<strong>在四个测试负载上中位解码吞吐与 FP8 的差距在 1% 以内</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"误差范数相同但准确率 89% vs 5.3%"</strong> ——这对跨域量化是极硬的一条：<strong>不能按"误差能量"来分配比特或决定传什么</strong>。<strong>一个共享偏移在精确注意力中抵消、却改变 FP8 舍入</strong>——这解释了我们此前 PRO-KV 的发现（考前减均值）；此处进一步说明<strong>误差要沿"抵消方向"看，而不是看范数</strong>。<strong>只保护第一层 key（512 字节/token）就能把 169/200 提到 8/200 的反差</strong>（原文如此：第一层恢复给 169 正确、最大居中相对误差层给 8）——<strong>首层极其关键</strong>。跨域：<strong>若带宽只够保一层高精度，保第一层</strong>。</p>
+<h3 id="8-the-2kb-token-attending-directly-to-a-shared-cross-layer-kv-cache">8. The 2KB Token: Attending Directly to a Shared Cross-Layer KV Cache</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40502">https://arxiv.org/abs/2612.40502</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：跨层共享 2KB token · 不解包直接注意力 · int4 码</li>
+</ul>
+<p><strong>摘要</strong>：长上下文推理受 KV cache 瓶颈限制。在 <strong>Qwen3-4B</strong> 上，<strong>一个 token 的 key 与 value 用 bf16 存要 147 KB</strong>，所以 24 GB GPU 在<strong>仅四个并发 32k-token 序列</strong>时就 OOM（Llama-3.1-8B 上是两个）。作者把<strong>一个 token 的所有层的 key 与 value 压缩 64–72× 成一个共享的 2 KB int4 码</strong>，并<strong>在融合 Triton 内核里直接对这份码做注意力，从不把 key 或 value 解包回 bf16</strong>。<strong>每一层只读该码的一个"深度局部循环切片"</strong>，<strong>把每层内存流量降到 bf16 的 2.67× 以下且零近似</strong>（原文：cutting per-layer memory traffic 2.67x below bf16 with zero approximation——即在 2 KB 码上读切片）。<strong>保持所有权重冻结</strong>，作者<strong>在单张 GPU 上离线用数小时</strong>、通过<strong>自蒸馏 KL 愈合</strong>训练轻量线性编码器与解码器。在 Qwen3-4B 与 Llama-3.1-8B-Instruct 上，<strong>2 KB token 在 8 项 LongBench 上保住精确 bf16 的 98.8–99.3%</strong>、<strong>在 32k RULER 针检索上与 bf16 持平</strong>，并<strong>可与 SnapKV 组合做到 1 KB/token（144×）且零准确率下降</strong>。在单张 24 GB L4 上，<strong>解码在匹配 batch 下比 FlashDecoding bf16 更快</strong>（比逐层重建 K/V 快 <strong>7.9–9.0×</strong>），并<strong>解锁 21–32× 更大的 batch：最多 64 个并发 32k 序列（超过 2M 缓存的 token）与 2.0–5.25× 更高峰值吞吐</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把整个 token 的跨层 KV 压成一个 2 KB 共享码、且不解包直接注意力"</strong> ——这是<strong>跨层共享 + 直接读取</strong>的极端形态：<strong>一个 token 从 147 KB 到 2 KB（64–72×）</strong>，而且<strong>零近似地按层读切片</strong>。三问回答：能传（<strong>2 KB/token 的自包含码</strong>）；传多大（<strong>64–72×，组合 SnapKV 可达 144×</strong>）；<strong>能直接用</strong>——<strong>但接收端要有配套的融合 Triton 内核与训练好的编解码器</strong>（权重冻结、离线数小时即可训）。<strong>"不需要解包回 bf16"</strong> 正是跨域该学的：<strong>收到的是压缩态，计算也直接在压缩态上做</strong>。</p>
+<hr />
+<h2 id="token-2">四、视觉 token 复用与权重燃烧（2 篇）</h2>
+<h3 id="9-tokenbox-reusing-vision-tokens-for-fast-and-efficient-vlm-serving">9. TokenBox: Reusing Vision Tokens for Fast and Efficient VLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40534">https://arxiv.org/abs/2612.40534</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：视觉 token 复用 · 双缓存容量划分 · 按请求决策</li>
+</ul>
+<p><strong>摘要</strong>：视觉语言模型（VLM）越来越多地用于视频理解，视频 agent 的兴起使<strong>高效 VLM 服务</strong>成为重要的系统问题。<strong>许多并发用户与 agent 会反复读取同一批视频帧</strong>，这让<strong>复用早前的计算</strong>成为高效服务的核心。现有服务系统用<strong>KV cache、embedding cache 或两者</strong>来做，但这些缓存<strong>在大量并发用户下扩展性差</strong>：<strong>太大而难以保留、难以跨 prompt 与跨模型复用、而且彼此孤立地管理</strong>。相比之下，<strong>视觉 token 小到足以被许多用户保留、且可跨 prompt 与跨模型复用</strong>。<strong>TokenBox</strong> 是一个<strong>把视觉 token 与 KV cache 一起存、并从两者同时服务 VLM 请求</strong>的系统：它<strong>一起管理两者、随负载变化在两者之间划分存储容量</strong>，并<strong>为每个请求决定"取哪些 KV cache、从视觉 token 重算哪些"</strong>。集成进 vLLM、在四个视频负载上评测，TokenBox <strong>把平均 TTFT 降低最多 45.6%、维持最多 1.9× 的 goodput（相对最优基线）</strong>，且<strong>用最多 7× 更少的存储容量达到相同命中率</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"视觉 token 比 KV cache 小、且可跨 prompt 与跨模型复用"</strong> ——跨域含义极直接：<strong>如果同一批视频帧会被多个请求/多个模型复用，传视觉 token 比传 KV cache 划算得多</strong>（<strong>同样命中率用最多 7× 更少存储</strong>）。<strong>"随负载在两种缓存间划分容量、逐请求决定取 KV 还是重算"</strong> 也是跨域该有的双轨：<strong>KV 与原始 token 都是可传的表示，按成本选</strong>。</p>
+<h3 id="10-godwit-burning-model-weights-for-kv-cache-during-a-single-generation">10. Godwit: Burning Model Weights for KV Cache During a Single Generation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40182">https://arxiv.org/abs/2612.40182</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：烧权重换 KV · 嵌套子配置 · 有限时域控制</li>
+</ul>
+<p><strong>摘要</strong>：一个<strong>权重固定</strong>的语言模型有硬性上限：<strong>一旦权重 W 与增长的 KV cache 填满设备内存 M，生成就停止</strong>。作者研究 <strong>Godwit Endurance Inference（GEI）</strong>：一个<strong>带嵌套子配置</strong>的模型在单次生成中<strong>自上而下烧掉自己的权重</strong>，<strong>把腾出的内存交给 KV cache</strong>。他们把问题表述为<strong>不可逆燃烧约束 W(c_t)+K_t ≤ M 下的有限时域控制</strong>，用<strong>动态规划的燃烧调度</strong>求解，并度量该方法依赖的三个条件。<strong>何时燃烧有用</strong>：<strong>任务累积的上下文内存必须与可燃烧的权重预算相当</strong>；在当前训练好的嵌套检查点上，<strong>这在批式服务下成立、对单序列不成立</strong>。<strong>框架要提供什么</strong>：<strong>每个燃烧等级必须是一次分配、不与任何保留的权重共享</strong>，且<strong>缓存必须能在不重拷贝的情况下增长</strong>。<strong>缓存在切换后能否存活</strong>：在 <strong>Gemma 3n E4B</strong> 上，<strong>一个小子配置读取由大父配置写下的缓存</strong>会出现可测的分布偏移，但<strong>未检出准确率代价</strong>（从 184 token 到 16k token 的"外源缓存"、回答中途、以及在一个预注册的最坏情形下从第一个 token 起）。<strong>燃烧按其算术预测延长了时限</strong>：Qwen3-8B 上 batch 1 <strong>恰好延长预测的 36,864 个 token</strong>；训练过的 Gemma 3n E4B 上 batch 16 在预注册运行中<strong>每序列延长 19,455 个 token，与注册预测相差一个 token 以内</strong>。四项分析在数据存在前就已预指定。<strong>在同等内存下，一旦 prompt 是驱逐预算的若干倍，燃烧就优于 KV cache 驱逐</strong>：<strong>4k-token prompt 上 GEI 解出 62% 的题，SnapKV 是 36%、StreamingLLM 是 0%</strong>；<strong>16k-token prompt 上 40% vs 6% vs 0%</strong>。</p>
+<p><strong>对广域的启示</strong>：这是一个<strong>把"内存从权重里挤出来"的极端想法</strong>——<strong>燃烧不可逆、只向下</strong>。对跨域的直接含义是那个<strong>"外源缓存"实验</strong>：<strong>小配置读大配置写下的缓存，有可测分布偏移但未检出准确率代价</strong>——这为<strong>跨模型共享 KV</strong>提供了一点乐观证据（但注意<strong>只在同族嵌套检查点上</strong>）。而 <strong>"4k/16k prompt 上燃烧 62%/40%，驱逐 36%/6%"</strong> 说明：<strong>当上下文远超缓存预算时，"换一种内存来源"可能比"压缩/驱逐已有内容"更好</strong>——跨域也可以问：<strong>是否该多买容量，而不是丢内容</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>活跃 KV 需求随负载超线性增长</strong>（亚稳态）：<strong>GPU 内存利用率低也可能已到容量上限</strong>；<strong>一次突发即可触发 prefix 驱逐 → 重算 → 崩溃的正反馈</strong>；<strong>RampMeter 按"已打开会话的期望 KV 需求"做准入</strong>，让近 90% 调用回到 SLO 内。</li>
+<li><strong>短 prompt 也不安全</strong>（Short Prompts, Still Trapped）：<strong>2–4 千 token、1.11× 负载就会触发</strong>，且<strong>只在"每轮等待上轮回复"时复现</strong>（0/5 vs 5/5）——<strong>负载测试必须含突发、等回复、长观察</strong>。</li>
+<li><strong>"让 decode 收到的那一份成为唯一主副本"</strong>（Atrium）：<strong>存一轮不搬字节、运行中请求只计一次</strong>；<strong>命中率达 oracle 的 99.1–100.0%</strong>、<strong>GB300 上 1.48×、Vera Rubin 上 1.68×</strong>。</li>
+<li><strong>"命中率与读放大掩盖了'取回来却没用上'"</strong>（SluiceKV）：<strong>要区分传输丢弃与驱逐</strong>，<strong>且两者主导时最优策略相反</strong>；<strong>异常处</strong>：写量增加、p95 最长 token 间间隔变差。</li>
+<li><strong>"误差范数相同，准确率 89% vs 5.3%"</strong>（KeepL0）：<strong>不能按误差能量分配传输/比特</strong>；<strong>共享偏移在精确注意力中抵消却改变 FP8 舍入</strong>；<strong>只保护第一层 key（512 B/token）即可</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>补遗批次</strong>（补 12-26 名额；12-24/25 两期定时任务未执行），论文覆盖 12-19 至 12-24 公告；「混合注意力 + 非前缀复用」本期无新作（相邻进展见 2KB Token 的跨层共享 KV、TokenBox 的视觉 token 复用）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-25.html"><span class="dir">← 上一期</span><span class="d">12月25日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

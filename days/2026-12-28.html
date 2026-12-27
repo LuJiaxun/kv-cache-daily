@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-28</title>
+<meta name="description" content="2026-12-28 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月28日 · 周一</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-28">KV Cache 论文日报 · 2026-12-28</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：验证引导的缓存构建与复用 3 篇 · 稀疏选择与安全 2 篇 · 流式视频与全模态记忆 3 篇 · 智能体服务与预测性卸载 2 篇</p>
+<p><strong>本期主线</strong>：<strong>「构造出来的 KV 要能验证」第一次被系统化</strong>。<em>SSP: Self-Speculative Prefill</em> 指出：长上下文 + 短输出（文档问答、检索、代码补全）的推理<strong>由 prefill 主导</strong>；现有 KV 构建方法<strong>靠避免精确计算来加速 prefill，但常常做开环决策、不评估构造出的缓存条目是否可接受</strong>，于是陷入<strong>质量—速度的艰难取舍</strong>。作者因此提出<strong>"识别哪些草稿 KV 条目可以安全使用"，而不是要求每个草稿都精确</strong>——<strong>SSP</strong> 是<strong>验证引导的缓存构建</strong>框架，含<strong>构造、验证、路由、回退</strong>四个部件，并分析其理论边界。其实现 <strong>ACSSP</strong> 用<strong>低秩残差 KV 映射</strong>构造（<strong>原模型权重冻结</strong>）、用<strong>免训练的注意力加权验证分数</strong>验证草稿、<strong>逐 token 路由</strong>选择"激进接受"或"续接到保守锚点"、并在续接时<strong>复用验证边界状态</strong>。相对 POP：<strong>LongBench 与 RepoBench 平均质量最多高 7.47 点</strong>，<strong>RULER 32K/128K 上 TTFT 分别最多快 1.25×/1.34×</strong>，<strong>Llama-3.1-8B-Instruct 上七个下游任务平均 prefill matmul FLOPs 最多降 20.19%</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为存量批次</strong>——周日仍无新公告（arXiv API 最新提交日期仍为 12-24），故继续从 12-18 至 12-24 尚未收录的候选中选。<strong>「混合注意力 + 非前缀复用」本期无新作</strong>；相邻进展见 SSP 的验证引导缓存构建、REPRISE 的扩散模型复用缓存、TreeChunk 的前缀树训练。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SSP: Self-Speculative Prefill</td>
+<td>验证引导缓存构建</td>
+<td>arXiv:2612.33266</td>
+</tr>
+<tr>
+<td>2</td>
+<td>REPRISE: Long-Context Diffusion Inference via Distillation through Reused KV Caches</td>
+<td>复用缓存蒸馏</td>
+<td>arXiv:2612.34146</td>
+</tr>
+<tr>
+<td>3</td>
+<td>TreeChunk: Memory-Efficient Prefix-Tree Training via Chunked Backpropagation</td>
+<td>前缀树分块反传</td>
+<td>arXiv:2612.35191</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SIEVE: Estimate-Aware Clustering in the Query-Induced Space for Sparse Attention</td>
+<td>查询诱导空间聚类</td>
+<td>arXiv:2612.40324</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Safety and KV Compression Do Not Couple</td>
+<td>KV 压缩与安全解耦</td>
+<td>arXiv:2612.37759</td>
+</tr>
+<tr>
+<td>6</td>
+<td>StreamingReTAKE: Causal Evidence Budgeting for Streaming Video</td>
+<td>因果证据预算</td>
+<td>arXiv:2612.39466</td>
+</tr>
+<tr>
+<td>7</td>
+<td>CASK: Video KV Cache Compression via Coverage-Aware Selection</td>
+<td>覆盖感知替换</td>
+<td>arXiv:2612.31482</td>
+</tr>
+<tr>
+<td>8</td>
+<td>OmniRefill: Reclaiming Audio KV Budgets for Active Visual Refilling</td>
+<td>音频预算回收</td>
+<td>arXiv:2612.30684</td>
+</tr>
+<tr>
+<td>9</td>
+<td>ORAS: Opportunistic Runahead for Memory-Constrained Agent Serving</td>
+<td>机会式超前执行</td>
+<td>arXiv:2612.31797</td>
+</tr>
+<tr>
+<td>10</td>
+<td>CadenceKV: Predictive KV Cache Offloading for Robotic World Modeling</td>
+<td>预测性 KV 卸载</td>
+<td>arXiv:2612.31771</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3">一、缓存构建、验证与复用（3 篇）</h2>
+<h3 id="1-ssp-self-speculative-prefill">1. SSP: Self-Speculative Prefill</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.33266">https://arxiv.org/abs/2612.33266</a></li>
+<li><strong>时间</strong>：2026-12-20</li>
+<li><strong>方向</strong>：验证引导 · 低秩残差 KV · 逐 token 路由</li>
+</ul>
+<p><strong>摘要</strong>：<strong>长上下文、短输出</strong>的推理（文档问答、检索、代码补全常见）<strong>常由 prefill 主导</strong>。现有 KV 构建方法<strong>靠避免精确计算来加速 prefill，但常常做开环决策、不评估构造出的缓存条目是否可接受</strong>，造成<strong>质量—速度的艰难取舍</strong>。这促使作者<strong>识别哪些草稿 KV 条目可以安全使用，而不是要求每个草稿都精确</strong>。<strong>Self-Speculative Prefill（SSP）</strong>是一个<strong>验证引导的缓存构建</strong>框架，含四个部件：<strong>构造、验证、路由、回退</strong>；作者还分析了 <strong>KV 缓存构建与验证的理论边界</strong>。其实现 <strong>ACSSP</strong>：<strong>用低秩残差 KV 映射构造 KV 条目（原模型权重冻结）</strong>；<strong>用免训练的注意力加权验证分数验证草稿</strong>；<strong>用逐 token 路由选择"激进接受"或"续接到保守锚点"</strong>；并在<strong>续接时复用验证边界状态</strong>。相对 POP，<strong>ACSSP 在 LongBench 与 RepoBench 上把平均质量提高最多 7.47 点</strong>，<strong>在 RULER 32K 与 128K 上分别取得最多 1.25× 与 1.34× 的 TTFT 加速</strong>，并在 <strong>Llama-3.1-8B-Instruct 的七个下游任务上把平均 prefill matmul FLOPs 最多降 20.19%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"不必每个草稿都精确，但要能验证哪些可以安全接受"</strong> ——这给跨域缓存复用提供了一个<strong>带验证的接受机制</strong>：<strong>先便宜地构造/取回，再用免训练分数验证，逐 token 决定接受还是回退到锚点</strong>。三问回答：能传（<strong>低秩残差 KV 映射</strong>）；传多大（<strong>FLOPs 最多降 20.19%</strong>）；<strong>能直接用</strong>——<strong>需带验证分数与回退锚点</strong>。<strong>"续接时复用验证边界状态"</strong> 也提示：<strong>验证本身产生的状态不要浪费</strong>。</p>
+<h3 id="2-reprise-efficient-long-context-diffusion-inference-via-distillation-through-reused-kv-caches">2. REPRISE: Efficient Long-Context Diffusion Inference via Distillation through Reused KV Caches</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.34146">https://arxiv.org/abs/2612.34146</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：扩散模型 · 复用缓存蒸馏 · 选择性重放</li>
+</ul>
+<p><strong>摘要</strong>：<strong>双向扩散语言模型</strong>在生成时会<strong>反复重算长 prompt 的 KV 状态</strong>，带来可观的推理成本。<strong>稀疏注意力与缓存复用</strong>能降低该成本，但<strong>要让模型适应这些近似状态才能保住生成质量</strong>。<strong>REPRISE</strong> <strong>用稀疏注意力与复用缓存把冻结的稠密教师蒸馏进学生</strong>。其<strong>选择性重放（selective replay）</strong>利用<strong>会覆盖历史生成 KV 的生成刷新</strong>，<strong>只重建被选中的预测所需的缓存计算</strong>，从而<strong>让后续损失去训练 prompt 缓存的构造</strong>。推理时<strong>把稀疏 prompt 注意力与分开的 prompt、生成刷新调度结合起来</strong>。在 <strong>UltraLLaDA-8B</strong> 上对 <strong>RULER 与 LongBench V1/V2</strong> 评测：在共享并行解码下，<strong>REPRISE 相对 Dual Cache 在 RULER 32K 与 LongBench V1 子集上分别取得 5.05× 与 1.55× 的完整生成加速，并带来 8.59 点的 RULER 分数提升</strong>。在<strong>固定轨迹、相同选中损失的匹配后块测试</strong>中，<strong>选择性重放与"激活检查点式全历史重建"的梯度匹配，却只用其 8.7%–17.6% 的更新时间和 22.4%–46.6% 的峰值 GPU 内存</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"让模型适应近似状态，而不是要求状态精确"</strong> ——这是跨域复用的另一条路：<strong>与其花大代价传精确 KV，不如让学生模型在近似/复用缓存上训练</strong>。<strong>"只重建被选中预测所需的缓存计算"</strong> 与 BridgeChain、EPCR 同源：<strong>只修需要修的部分</strong>。<strong>8.7%–17.6% 的更新时间、22.4%–46.6% 的峰值内存</strong> 说明<strong>选择性重放比重建全历史便宜一个量级</strong>。</p>
+<h3 id="3-treechunk-memory-efficient-prefix-tree-training-via-chunked-backpropagation">3. TreeChunk: Memory-Efficient Prefix-Tree Training via Chunked Backpropagation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.35191">https://arxiv.org/abs/2612.35191</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：前缀树训练 · 分块反传 · 共享祖先缓存</li>
+</ul>
+<p><strong>摘要</strong>：<strong>agentic RL 与多轮 rollout</strong> 会产生<strong>共享长前缀的成批轨迹</strong>，天然形成<strong>前缀树</strong>。虽然近期的<strong>树注意力内核</strong>在前向与反向都能达到 <strong>FlashAttention 级硬件利用率</strong>，但<strong>直接在全前缀树上训练仍超出 GPU 内存</strong>，因为<strong>激活随树中唯一 token 总数增长</strong>。<strong>TreeChunk</strong> <strong>把分块反传推广到前缀树</strong>，并配一个<strong>内存感知的动态规划（DP）规划器</strong>。<strong>TreeChunk 按逆序调度变长、按 DFS 排序的区间</strong>，<strong>只构建一次共享祖先 KV 缓存</strong>，并在<strong>每个分支的梯度算完立即释放其激活</strong>。在真实 agentic RL rollout 树、<strong>四个 Qwen3 模型规模（0.6B 到 8B）</strong>、统一 GPU 内存预算下：<strong>相对稠密序列打包训练加速 7.76×–9.19×、相对 SplitTree 加速 1.06×–1.24×、相对 AReaL-DTA（Adaptive B）加速 1.12×–1.35×</strong>，而<strong>只增加 0.7%–1.9% 的前缀前向时间开销</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"共享祖先 KV 缓存只建一次，每个分支梯度算完就释放激活"</strong> ——这是<strong>前缀树复用</strong>在训练侧的对偶：推理侧共享前缀 KV，<strong>训练侧共享前缀缓存与激活</strong>。跨域含义：<strong>若多分支共享前缀，缓存可以只存一份</strong>；<strong>DP 规划器决定调度顺序</strong>这条也提示：<strong>共享与释放的时机应当由规划器算，而不是按到达顺序</strong>。</p>
+<hr />
+<h2 id="2">二、稀疏选择与安全（2 篇）</h2>
+<h3 id="4-sieve-estimate-aware-clustering-in-the-query-induced-space-for-sparse-attention">4. SIEVE: Estimate-Aware Clustering in the Query-Induced Space for Sparse Attention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40324">https://arxiv.org/abs/2612.40324</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：查询诱导空间 · 聚类索引 · 残差 logit 误差</li>
+</ul>
+<p><strong>摘要</strong>：稀疏注意力<strong>每步只用 KV cache 的一小部分</strong>，而<strong>基于聚类的索引</strong>通过质心来<strong>对 key 分组排序与估计</strong>。现有方法<strong>按角度相似度聚类 key</strong>，但<strong>注意力取决于 key 与解码 query 的内积</strong>——<strong>角度接近的 key 可能诱导非常不同的 logits</strong>，于是<strong>重要 key 在检索与估计两端都被稀释</strong>。<strong>SIEVE</strong> <strong>在由 query 分布诱导的分数空间中聚类 key</strong>：其目标<strong>在稳健的查询诱导度量下最小化残差 logit 误差</strong>，并<strong>对可能成为重要检索目标的 key 施加额外权重</strong>。作者证明<strong>该目标控制了注意力估计的误差、以及重要 key 未被检索到的概率</strong>。在长上下文基准上，<strong>SIEVE 在同等预算下优于免训练稀疏注意力基线</strong>，且<strong>只用很小一部分 KV cache 就接近全注意力</strong>；在<strong>长推理基准</strong>上，<strong>平均准确率与全注意力无显著差异</strong>，并<strong>比稀疏基线保住更多多样本覆盖</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"按角度聚类不对，要按 query 分布诱导的分数空间聚类"</strong> ——跨域<strong>压缩/索引 KV 时同样要按"它对注意力的影响"分组，而不是按向量方向相似度</strong>。<strong>"角度近的 key 可能诱导很不同的 logits"</strong> 也解释了我们此前多次看到的"按相似度合并会掉检索"。<strong>"对可能成为重要检索目标的 key 施加额外权重"</strong> 是一个可搬的先验。</p>
+<h3 id="5-safety-and-kv-compression-do-not-couple-harmfulness-refusal-guided-token-deletion-against-jailbreaks">5. Safety and KV Compression Do Not Couple: Harmfulness-Refusal-Guided Token Deletion against Jailbreaks</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.37759">https://arxiv.org/abs/2612.37759</a></li>
+<li><strong>时间</strong>：2026-12-22</li>
+<li><strong>方向</strong>：KV 压缩与安全 · 轨迹分离 · 预填充前删 token</li>
+</ul>
+<p><strong>摘要</strong>：<strong>KV-cache 压缩</strong>近来被用作<strong>免训练的输入级越狱防御</strong>，其假设是<strong>注意力重要性排序（RobustKV）与 key 空间几何（AnchorKV）能对安全决策有贡献</strong>。作者证明<strong>在他们测试的模型上安全与 KV 压缩并不耦合</strong>：<strong>(i) 基于注意力的 token 重要性既与危害性无关、也与拒绝无关</strong>，所以<strong>按它排序的驱逐无法定位有害请求</strong>；<strong>(ii) key 投影中没有任何方向因果地中介拒绝</strong>，因为<strong>key 路由注意力、却不决定被拒绝的内容</strong>。作者识别出一条<strong>"危害性—然后—拒绝"轨迹</strong>：<strong>危害性信号在请求处达到峰值、拒绝信号紧接其后</strong>——<strong>模型先识别请求有害，再构造拒绝</strong>。因此提出 <strong>HaRD</strong>：<strong>在 prefill 之前删 token，模型与推理保持不变</strong>。HaRD <strong>读取危害性与拒绝方向</strong>来检测越狱并定位有害 query，然后<strong>删掉围绕它的越狱提示</strong>，<strong>暴露 query、让模型自身的对齐去拒绝</strong>。在<strong>三个模型、七种越狱攻击</strong>上评测：<strong>Llama-3.1-8B-Instruct 上相对无防御，把聚合危害率从 69% 降到 10%、把显式拒绝从 30% 提到 86%</strong>；<strong>效用代价极小、没有增加过度拒绝或延迟</strong>，并<strong>显著降低攻击 prompt 的内存与 KV cache 大小</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"安全与 KV 压缩不耦合"</strong> ——这是一条<strong>明确的负面结论</strong>：<strong>不要用"KV 压缩/驱逐"当作安全机制</strong>，<strong>注意力重要性不能定位有害请求</strong>。而 <strong>"危害性在请求处达峰、拒绝紧随其后"</strong> 也提示：<strong>安全信号在轨迹的不同位置出现</strong>。对跨域的含义有两层：<strong>① 跨域若为了省带宽压缩 KV，不应指望它顺带带来安全性</strong>；<strong>② 安全检测应当发生在 prefill 之前</strong>（HaRD 的做法），<strong>这正好也是跨域传输之前的位置</strong>。</p>
+<hr />
+<h2 id="3_1">三、流式视频与全模态记忆（3 篇）</h2>
+<h3 id="6-streamingretake-causal-evidence-budgeting-for-streaming-video-understanding">6. StreamingReTAKE: Causal Evidence Budgeting for Streaming Video Understanding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.39466">https://arxiv.org/abs/2612.39466</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：因果证据预算 · 联合选择 · 有界存储</li>
+</ul>
+<p><strong>摘要</strong>：流式视频理解需要模型在有限上下文与内存预算内处理<strong>不断增长的视觉历史</strong>。现有方法通过<strong>视觉 token 压缩或 KV cache 管理</strong>来减压，但<strong>常常在帧到达时就固定要保留什么</strong>、<strong>没有把更早与更晚的证据放在一起考虑</strong>。这种<strong>早期决策会丢掉未来问题所需的证据，而之后的检索无法把它找回来</strong>。为弥补这一错配，作者提出 <strong>StreamingReTAKE</strong>：一个<strong>免训练的因果证据预算框架</strong>，<strong>随时间分配视觉 token 与 KV 容量</strong>。<strong>视觉 token 容量被导向信息量大的帧</strong>以<strong>构建紧凑的证据池</strong>；<strong>随着更多帧到达，再从池中联合选择共享证据</strong>。<strong>检索把证据重要性与问题相关性结合起来</strong>以构建回答上下文。<strong>该框架在流增长时对视觉历史存储与回答上下文都给出界</strong>。大量实验显示其达到 SOTA：<strong>OVO-Bench Real-Time 75.52%、StreamingBench Real-Time 81.80%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"不要在第一帧到达时就决定保留什么"</strong> ——这是对<strong>在线缓存决策</strong>的通用警告：<strong>早期决策会丢掉未来需要的证据</strong>。跨域含义：<strong>远端缓存的保留策略应当"延后决定、联合选择"</strong>，而不是在数据到达时一次性定。<strong>"随时间分配视觉 token 与 KV 容量"</strong> 与 ATP 的"保留多少是 prompt 的输出"同向。</p>
+<h3 id="7-video-kv-cache-compression-via-coverage-aware-selectioncask">7. Video KV Cache Compression via Coverage-Aware Selection（CASK）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.31482">https://arxiv.org/abs/2612.31482</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：覆盖感知 · 替换代价 · 子模贪心</li>
+</ul>
+<p><strong>摘要</strong>：视频 Transformer 把过去 token 的 KV 存进缓存以加速推理，但<strong>对不断增长的输入（如流式视频），这个缓存需要大量内存与计算</strong>。<strong>相邻视频帧常显示重复内容，产生相似的 KV</strong>，而<strong>它们的冗余应当按"对注意力输出的影响"来判定</strong>。现有方法通常依赖<strong>单个 KV 分数或特征相似度</strong>，<strong>没有以注意力输出的方式量化这种视觉冗余</strong>。作者因此<strong>通过"替换"来评估冗余</strong>：<strong>从"一个 KV 替换另一个时一阶注意力输出变化的上界"导出成对替换代价</strong>。把该代价当作 KV 之间的不相似度，作者提出 <strong>CASK（Coverage-Aware Selection of KVs）</strong>：一个<strong>最大化覆盖</strong>（即<strong>被选中的 KV 能多好地替代被驱逐的 KV</strong>）的视频 KV 压缩方法。由于<strong>精确最大化覆盖是 NP-hard</strong>，CASK <strong>把因子化代价与基于覆盖的单调、子模结构的高效贪心算法结合起来</strong>。实验显示，<strong>同等 KV cache 预算下，CASK 把最强基线的准确率在视频理解基准上提高最多 10.8%</strong>，并<strong>同时改善视频生成质量</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"冗余要按'对注意力输出的影响'来判定，而不是按特征相似度"</strong> ——这是本期第二次强调（与 SIEVE 一致）：<strong>跨域压缩/去重不能按向量相似度，要按替换后注意力输出的变化</strong>。<strong>"最大化覆盖：选中的 KV 能多好地替代被驱逐的 KV"</strong> 是一个比"选最重要的"更合适的目标——<strong>跨域删减时应保证"剩下的能替代删掉的"</strong>。<strong>"从一阶输出变化上界导出替换代价"</strong> 也给了可计算的定义。</p>
+<h3 id="8-omnirefill-reclaiming-audio-kv-budgets-for-active-visual-refilling-in-omni-modal-videos">8. OmniRefill: Reclaiming Audio KV Budgets for Active Visual Refilling in Omni-Modal Videos</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.30684">https://arxiv.org/abs/2612.30684</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：全模态 KV · 音频预算回收 · 逆熵融合</li>
+</ul>
+<p><strong>摘要</strong>：<strong>统一全模态语言模型</strong>把<strong>稠密音频流与稀疏视频帧</strong>存在<strong>共享 KV cache</strong> 中。现有免训练压缩器<strong>只剪枝缓存 token，无法恢复错过的视觉细节</strong>。跨<strong>三代模型</strong>，白盒探针与随机驱逐对照揭示了瓶颈：<strong>音频 token 占据音视频槽位的 61.9%–77.8%，并按比例挤占视觉注意力</strong>。为扭转这一取舍，作者提出 <strong>OmniRefill</strong>：一个<strong>主动重分配 KV 预算</strong>的免训练框架。<strong>OmniRefill 就地丢弃低重要性音频 token，用稠密局部帧按单调顺序回填腾出的槽位</strong>，并<strong>通过逆熵融合把全局与局部预测合并</strong>。跨三个基准：<strong>OmniRefill 在 0.835× 活跃 KV 下超过全 KV 准确率</strong>，并在<strong>长视频上只用 0.449× KV 就提升 +4.52 点</strong>。它<strong>在全部十二个匹配预算设置上都优于三个近期全模态压缩器</strong>，并<strong>把 30B MoE 级联加速 1.42×–1.73×</strong>（准确率相当）。</p>
+<p><strong>对广域的启示</strong>：<strong>"音频 token 占了 61.9%–77.8% 的槽位、按比例挤占视觉注意力"</strong> ——<strong>预算分配失衡</strong>是跨域多模态缓存的通病：<strong>某一模态可能霸占大部分 KV 预算</strong>。<strong>"就地丢弃低重要性音频、把腾出的槽位回填给高价值视觉帧"</strong> 是一种<strong>回收—回填</strong>机制（不只是剪枝）。<strong>"0.835× 活跃 KV 下超过全 KV"</strong> 也说明<strong>预算重分配可以同时提效与提质</strong>。</p>
+<hr />
+<h2 id="2_1">四、智能体服务与预测性卸载（2 篇）</h2>
+<h3 id="9-oras-opportunistic-runahead-for-memory-constrained-agent-serving">9. ORAS: Opportunistic Runahead for Memory-Constrained Agent Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.31797">https://arxiv.org/abs/2612.31797</a></li>
+<li><strong>时间</strong>：2026-12-19</li>
+<li><strong>方向</strong>：机会式超前 · 部分 KV 草稿 · 逐层验证</li>
+</ul>
+<p><strong>摘要</strong>：LLM agent <strong>多轮求解任务</strong>，<strong>每当 GPU 内存装不下任务的大 KV cache，该轮请求就得等待</strong>。然而<strong>在请求等待时，FCFS 准入可能让相当一部分 GPU 内存闲置</strong>，而这部分内存<strong>常常仍存着等待请求所需的前缀 KV cache</strong>。<strong>ORAS</strong> 是一个 agent 服务系统，<strong>机会式地同时利用这两种资源</strong>，让请求<strong>取得进展而不是等待</strong>。<strong>当请求的前缀 KV cache 仍完整常驻时，ORAS 允许它绕过更早的请求</strong>；否则，<strong>请求可以在等待时用投机解码超前运行</strong>——<strong>用 GPU 上的部分 KV cache 起草 token，并定期在 CPU 内存的完整 KV cache 上验证它们</strong>。ORAS <strong>通过优先保留注意力集中的那部分 KV cache 来保持草稿准确</strong>，并<strong>通过高带宽 CPU–GPU 互连逐层取回缺失的 KV cache 来验证草稿 token</strong>。在 <strong>NVIDIA GH200</strong> 上，ORAS 相对带 LMCache 的 vLLM：<strong>Seed-OSS-36B 在 SWE-bench Lite 上平均任务完成时间最多降 2.73×</strong>，<strong>K2-Horizon-7B 在 BrowseComp-Plus 上最多降 1.23×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"等待时用部分 KV 先起草，再逐层取回缺失 KV 验证"</strong> ——这是跨域<strong>"先做后验"</strong>的漂亮范式：<strong>不必等完整 KV 到齐才开始</strong>。三问回答：能传（<strong>只传注意力集中的部分 KV</strong>）；传多大（<strong>部分 KV</strong>）；<strong>能直接用</strong>——<strong>草稿在部分 KV 上产生，验证时逐层补齐</strong>。<strong>"当请求的前缀 KV 完整常驻时可绕过更早请求"</strong> 也提示：<strong>跨域调度的优先级应当看"缓存是否就绪"，而不是看到达顺序</strong>。</p>
+<h3 id="10-cadencekv-efficient-long-horizon-robotic-world-modeling-via-predictive-kv-cache-offloading">10. CadenceKV: Efficient Long-Horizon Robotic World Modeling via Predictive KV Cache Offloading</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.31771">https://arxiv.org/abs/2612.31771</a></li>
+<li><strong>时间</strong>：2026-12-19</li>
+<li><strong>方向</strong>：预测性卸载 · 多时间尺度预测器 · 截止期调度</li>
+</ul>
+<p><strong>摘要</strong>：机器人世界模型通过预测"场景随机器人动作如何变化"来支持规划。<strong>更长的注意力窗口</strong>让模型利用更早的观测来保持预测随时间一致，<strong>也要求更大的 KV cache</strong>。<strong>把较旧 KV 状态卸载到主机内存</strong>节省 GPU 内存，但<strong>若每层算完注意力 query 之后才去取，就会让生成停顿</strong>。<strong>CadenceKV</strong> 是面向<strong>自回归视频扩散</strong>的<strong>预测性 KV 卸载免训练框架</strong>。其<strong>多时间尺度预测器用前一个 chunk 的注意力分数来预取相关历史</strong>。<strong>在当前 chunk 内，它从更早的激活与目标层自身的条件化来预测每层的 query</strong>——于是<strong>现有 query 感知选择器能在目标 query 可用之前就识别需求变化</strong>。<strong>模型在去噪步之间复用精炼后的选择</strong>，给<strong>截止期感知调度器</strong>多次机会<strong>在不阻塞生成的情况下纳入新取回的 KV 状态</strong>。在<strong>来自留出 DROID 片段的 34 秒 MiniWorld rollout</strong>上，<strong>CadenceKV 相对长窗口推理取得 1.90× 加速</strong>；<strong>在最后 17 秒，它把三视图 PSNR 相对短窗口提高 0.28 dB</strong>。在 <strong>RoboTwin 2.0</strong> 上，它<strong>把 LingBot-VA 的峰值 GPU 历史 KV 内存降低 64%</strong>，任务成功率相近。</p>
+<p><strong>对广域的启示</strong>：<strong>"用前一个 chunk 的注意力分数预取，用更早激活预测本层 query"</strong> ——<strong>提前一个 chunk 就能预测需求</strong>，这是跨域预取最实用的提前量。<strong>"去噪步之间复用精炼后的选择"</strong> 与 StrideKV 的"隔步检索"一致：<strong>选择不必每步重做</strong>。<strong>"截止期感知调度器有多次机会纳入新取回的 KV"</strong> 也是跨域该有的：<strong>预取有多个可插入的窗口，而不是一次成败</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"不必每个草稿都精确，但要能验证哪些可以安全接受"</strong>（SSP）：<strong>构造、验证、路由、回退</strong>四件套；<strong>LongBench/RepoBench 最多 +7.47 点</strong>、<strong>TTFT 1.25×/1.34×</strong>、<strong>FLOPs 最多降 20.19%</strong>。</li>
+<li><strong>"让模型适应近似状态，而不是要求状态精确"</strong>（REPRISE）：<strong>选择性重放只重建被选中预测所需的缓存计算</strong>——<strong>梯度匹配全历史重建，却只用 8.7%–17.6% 更新时间与 22.4%–46.6% 峰值内存</strong>。</li>
+<li><strong>"冗余要按注意力输出的影响判定"</strong>（SIEVE / CASK）：<strong>角度相似 ≠ logits 相似</strong>；<strong>CASK 用替换代价 + 子模贪心最大化覆盖</strong>，视频理解最多 +10.8%。</li>
+<li><strong>"安全与 KV 压缩不耦合"</strong>（HaRD）：<strong>注意力重要性不能定位有害请求</strong>；安全检测应在 <strong>prefill 之前</strong>（也正是跨域传输之前）。</li>
+<li><strong>"不要在第一帧到达时就决定保留什么"</strong>（StreamingReTAKE）：<strong>早期决策会丢掉未来需要的证据</strong>；<strong>延后决定、联合选择</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>存量批次</strong>（周日仍无新公告，最新提交仍为 12-24）；<strong>「混合注意力 + 非前缀复用」本期无新作</strong>，相邻进展见 SSP、REPRISE、TreeChunk。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-27.html"><span class="dir">← 上一期</span><span class="d">12月27日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

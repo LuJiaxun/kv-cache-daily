@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-29</title>
+<meta name="description" content="2026-12-29 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月29日 · 周二</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-29">KV Cache 论文日报 · 2026-12-29</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合注意力与缓存复用 2 篇（重点方向·相邻）· 分布式 KV 池与跨节点索引 3 篇 · HBF 存储与稀疏注意力 2 篇 · 投机解码、硬件协同与量化校准 3 篇</p>
+<p><strong>本期主线</strong>：<strong>跨节点稀疏注意力的通信量可以"用证书剪掉"</strong>。<em>CertK</em> 指出：稀疏注意力为每个 query 取 top-k 个 key，但<strong>当缓存跨多张 GPU 时，任何一张 GPU 都可能持有全部 k 个 key</strong>——于是 <strong>vLLM 从每张 GPU 各收 k 个候选，通信量随 GPU 数线性增长</strong>。作者的主张是：<strong>每张 GPU 的少数几个分数，可能给出全局第 k 高分数的一个紧下界；若成立，每张 GPU 就能丢掉低于该界的候选</strong>。<strong>Certified Key Indexing（CertK）</strong> 把这一想法用于<strong>本地筛选与分布式选择</strong>，并证明<strong>分布式选择在筛选后的候选里保持精确 top-k</strong>。在 vLLM 中用融合 Triton 内核实现，评测于 <strong>744B GLM-5.1 与 671B DeepSeek-V3.2</strong>、两个 HPC 平台：<strong>Chameleon 单张 H100 上，1M token prompt 处理比 GLM-5.1 原 indexer 快 1.90×</strong>；<strong>四节点 16 张 GH200 上，671B 1M token 的 vLLM prefill 步快 1.30×、TTFT 快 1.26×</strong>；<strong>128 张 GH200 上，每 GPU 流量降 39.3×、选 key 快 4.29×</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为存量批次</strong>——周一仍无新公告（arXiv API 最新提交日期仍为 12-24），继续从 12-18 至 12-24 尚未收录的候选中选。<strong>「混合注意力 + 非前缀复用」本期无直接新作</strong>；相邻进展见 <strong>PlateauTree</strong>（混合注意力 GDN 树验证）与 <strong>KV Thickets</strong>（固定前缀 KV 状态作为"专家空间"）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>PlateauTree: Hardware-Tile-Aligned Draft-Tree Speculative Decoding on Ascend NPUs</td>
+<td>混合注意力树验证</td>
+<td>arXiv:2612.40521</td>
+</tr>
+<tr>
+<td>2</td>
+<td>KV Thickets: Task Experts from Random Prefix-Cache Perturbations</td>
+<td>KV 状态专家空间</td>
+<td>arXiv:2612.37173</td>
+</tr>
+<tr>
+<td>3</td>
+<td>MonoKV: A SuperPOD-Native Unified KVCache Pool for Efficient LLM Serving</td>
+<td>统一 KV 池</td>
+<td>arXiv:2612.31925</td>
+</tr>
+<tr>
+<td>4</td>
+<td>CertK: Distributed Certified Indexing for Sharded Sparse Attention</td>
+<td>跨节点认证索引</td>
+<td>arXiv:2612.31652</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The Cost of Going Wide: LLM Training across Geo-Distributed GPU Networks</td>
+<td>广域分布式成本</td>
+<td>arXiv:2612.39967</td>
+</tr>
+<tr>
+<td>6</td>
+<td>HBFound: Rebuilding the Foundations of HBF for Next-Generation AI Infrastructure</td>
+<td>HBF 3D NAND 建模</td>
+<td>arXiv:2612.39128</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Pushing the Capacity-Throughput Frontier of High-bandwidth Flash via Sparse Attention</td>
+<td>HBF 稀疏注意力</td>
+<td>arXiv:2612.38637</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Spec-MK: Fusing the Draft and Target Models in One Persistent MegaKernel</td>
+<td>融合投机解码内核</td>
+<td>arXiv:2612.30452</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Duet: Harmonizing Compute and Memory Demands for LLM Decoding</td>
+<td>可裂变脉动阵列</td>
+<td>arXiv:2612.35933</td>
+</tr>
+<tr>
+<td>10</td>
+<td>TRACER: Temporal Response-Aware Calibration for Quantized Causal World Models</td>
+<td>跨 chunk KV 校准</td>
+<td>arXiv:2612.35525</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向（相邻）：混合注意力与缓存复用（2 篇）</h2>
+<h3 id="1-plateautree-hardware-tile-aligned-draft-tree-speculative-decoding-on-ascend-npus">1. PlateauTree: Hardware-Tile-Aligned Draft-Tree Speculative Decoding on Ascend NPUs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.40521">https://arxiv.org/abs/2612.40521</a></li>
+<li><strong>时间</strong>：2026-12-24</li>
+<li><strong>方向</strong>：混合注意力 · GDN 树验证 · 硬件 tile 对齐</li>
+</ul>
+<p><strong>摘要</strong>：<strong>草稿树投机解码</strong>相对线性链能提升接受率，但<strong>在静态加速器图内运行的现代混合注意力 LLM 上很少能真正加速</strong>。作者列出三个障碍：<strong>均匀树扩展会跨过矩阵乘的 tile 悬崖并触发 MoE 专家扇出</strong>；<strong>分支验证与静态分页 KV 及循环状态更新冲突</strong>；<strong>朴素的树状态快照会吃掉数十 GB HBM</strong>。<strong>PlateauTree</strong> 是一个<strong>免训练、无损</strong>的草稿树运行时（在 <strong>vllm-ascend</strong> 中，<strong>零 vLLM 调度器改动</strong>）：它<strong>通过置信度门控的 Comb 树把树预算对齐到标定过的硬件 tile 平台</strong>；<strong>用只读的 Split-KV FAV3 注意力与单次启动的 KV 提交消除被拒 KV 写入</strong>；<strong>把一般的不规则 Gated DeltaNet（GDN）树验证完全放在片上 Unified Buffer 内</strong>；<strong>把动态 Markov 树构造融合进单个 Triton 内核</strong>；并<strong>同时支持零开销的贪心（T=0）与无损随机（T&gt;0）采样</strong>。在 <strong>Ascend 950DT</strong> 上跨稠密、MoE 与滑窗混合 VLM 评测：<strong>相对状态快照把 GDN 重放 HBM 削减最多 63.8×</strong>，<strong>比并发的 RecoverSSM-Tree 快 1.16×–1.31×</strong>；在强线性投机基线上再叠加后，<strong>在 GDN-free 的 Muse Glimmer 1.5 30B 上跨 c=1–16 给出最多 +15.7% 端到端吞吐（c=16 时 +14.9%）、在 75%-GDN 的 Qwen3.8-27B 上最多 +6.0%</strong>，并给出精确的硬件上限与<strong>零开销的 TREE_MODE=auto 门</strong>（在树不划算的区间自动关闭）。</p>
+<p><strong>对广域的启示</strong>：<strong>"分支验证与静态分页 KV 及循环状态更新冲突"</strong> ——这正是混合模型做<strong>分支/树状复用</strong>时最棘手的地方：<strong>KV 可以分叉，循环状态不行</strong>。PlateauTree 的解法是<strong>把 GDN 树验证放到片上 Unified Buffer 内</strong>，并用<strong>只读 Split-KV + 单次 KV 提交</strong>消除被拒写入。三问回答：能传（<strong>树状分支的 KV</strong>）；传多大（<strong>相对状态快照 GDN 重放 HBM 最多降 63.8×</strong>）；<strong>不能直接用</strong>——<strong>分支验证需要专门的树验证内核与状态提交协议</strong>。<strong>"树预算对齐硬件 tile 平台"</strong> 也提示：<strong>跨域/跨硬件的复用策略要按目标硬件粒度来设计</strong>。</p>
+<h3 id="2-kv-thickets-task-experts-from-random-prefix-cache-perturbations">2. KV Thickets: Task Experts from Random Prefix-Cache Perturbations</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.37173">https://arxiv.org/abs/2612.37173</a></li>
+<li><strong>时间</strong>：2026-12-22</li>
+<li><strong>方向</strong>：KV 状态扰动 · 任务专家 · 共享权重批处理</li>
+</ul>
+<p><strong>摘要</strong>：<strong>Neural Thickets（NT）</strong>揭示了模型权重周围存在<strong>密集的任务专家群体</strong>（在某任务上超过基线的候选），但<strong>权重空间是否在这方面独一无二</strong>仍未知。作者因此提出 <strong>KV Thickets</strong>：<strong>在给定 KV 状态的邻域中搜索</strong>——<strong>独立采样扰动、在有标注样例上选择候选、并跨输入复用它们</strong>。在<strong>匹配的搜索协议</strong>下：<strong>KV 达到比 NT 更高的平均专家密度（33.40% vs 21.00%）</strong>，并有<strong>随模型更大、更强而专家更密的整体扩展趋势</strong>（与 NT 中观察到的类似）。<strong>选出的 KV 投票把任务分相对未扰动基线提升 +3.45 点</strong>（NT 为 +5.15）。由于<strong>KV 支持在共享模型权重下成批评估不同专家</strong>，它<strong>避免了 NT 的逐候选权重加载</strong>，并把<strong>七个模型、七个任务上的总搜索时间减少 28.5%</strong>。作者结论：<strong>固定前缀 KV 状态是另一个"专家丰富"的空间</strong>，<strong>可复用的专家 + 共享权重批处理</strong>为工业级 <strong>LMaaS</strong> 系统提供了实用基础。</p>
+<p><strong>对广域的启示</strong>：<strong>"KV 状态周围也有一群任务专家"</strong> ——这是对 KV 的一个全新视角：<strong>KV 不只是缓存，它是一块可搜索的参数空间</strong>。跨域含义：<strong>若远端存有一批固定前缀的 KV 状态，可以在其上采样扰动、按任务挑选"专家 KV"，再跨输入复用</strong>——<strong>不必为每个任务重训或重存一整套权重</strong>。<strong>"共享权重下成批评估不同专家"</strong> 让这种搜索<strong>比权重空间搜索便宜（搜索时间 −28.5%）</strong>。</p>
+<hr />
+<h2 id="kv-3">二、分布式 KV 池与跨节点索引（3 篇）</h2>
+<h3 id="3-monokv-a-superpod-native-unified-kvcache-pool-for-efficient-llm-serving">3. MonoKV: A SuperPOD-Native Unified KVCache Pool for Efficient LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.31925">https://arxiv.org/abs/2612.31925</a></li>
+<li><strong>时间</strong>：2026-12-19</li>
+<li><strong>方向</strong>：SuperPOD 统一 KV 池 · 两级元数据 · 设备驱动引擎</li>
+</ul>
+<p><strong>摘要</strong>：LLM 服务越来越依赖有效的 KVCache 容量来保留可复用上下文并支撑并发请求。现有系统<strong>维护两个主机内存池</strong>——<strong>分布式前缀缓存</strong>与<strong>解码本地卸载</strong>——<strong>分离的存储与控制会复制 KV、丢弃可复用的生成状态，并让调度对 KV 放置与可用容量的信息不完整</strong>。<strong>MonoKV</strong> 是<strong>SuperPOD 原生的统一 KVCache 池</strong>，横跨 prefill 与 decode worker：它<strong>利用 fabric 的低跨节点访问延迟，让共享主机内存在解码关键路径上变得可行</strong>。其数据管理<strong>在共享页上统一前缀复用与稀疏检索</strong>，并<strong>把完整的解码生成页就地提升以供复用</strong>。<strong>两级元数据</strong>把<strong>全局前缀索引</strong>与<strong>每节点物理映射</strong>分开，<strong>让路由器协调离开每步解码路径</strong>。基于这些映射，一个<strong>设备驱动引擎</strong>管理 HBM 缓存并<strong>在静态执行图内直接收集稀疏 KV</strong>。统一控制面用<strong>同一份全局元数据</strong>按<strong>局部性、容量与负载</strong>协调路由与放置，并<strong>把解码分配推迟到 prefill 完成之后</strong>。在 <strong>Ascend 910C SuperPOD</strong> 上基于 <strong>SGLang</strong> 实现：<strong>两个多轮负载、相同硬件与内存预算</strong>下，MonoKV <strong>保留最多 2.13× 的唯一主 KV</strong>，<strong>输出吞吐达 Mooncake + HiSparse 组合的 2.90×</strong>，<strong>平均 TTFT 降最多 71.5%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"分离的存储与控制会复制 KV、丢弃可复用的生成状态"</strong> ——跨域池化最常见的浪费就是<strong>多套缓存各存一份</strong>。MonoKV 的<strong>统一池 + 两级元数据（全局前缀索引 / 每节点物理映射）</strong>是可直接借用的结构：<strong>全局目录管"有没有"，本地映射管"在哪"</strong>。<strong>"把完整解码生成页就地提升以供复用"</strong> 也很关键：<strong>生成的 KV 同样值得复用</strong>。<strong>"把解码分配推迟到 prefill 完成之后"</strong> 让调度拥有完整信息——跨域同理，<strong>等 prefill 结束再决定 decode 放哪</strong>。</p>
+<h3 id="4-certk-distributed-certified-indexing-for-sharded-sparse-attention-in-long-context-language-models">4. CertK: Distributed Certified Indexing for Sharded Sparse Attention in Long-Context Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.31652">https://arxiv.org/abs/2612.31652</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：认证索引 · 分布式 top-k · 下界剪枝</li>
+</ul>
+<p><strong>摘要</strong>：在稠密注意力模型里，<strong>每 token 成本随 prompt 长度增长</strong>，因为每个 query 都要读整个 KV cache。<strong>稀疏注意力</strong>为每个 query <strong>取回最高分的至多 k 个 key</strong>。当<strong>缓存跨多张 GPU</strong> 时，<strong>任何一张 GPU 都可能持有全部 k 个 key</strong>——于是 <strong>vLLM 从每张 GPU 收集 k 个候选，使通信随 GPU 数线性增长</strong>。作者主张：<strong>每张 GPU 的少数几个分数，可能给出全局第 k 高分数的一个紧下界；若成立，每张 GPU 就能丢掉低于该界的候选</strong>。作者提出 <strong>Certified Key Indexing（CertK）</strong>，把这一想法用于<strong>本地筛选与分布式选择</strong>，并<strong>证明分布式选择在筛选后的候选中保持精确 top-k</strong>。在 vLLM 中用<strong>融合 Triton 内核</strong>实现，评测于<strong>两个大模型（744B GLM-5.1、671B DeepSeek-V3.2）与两个 HPC 平台（Chameleon TACC、NCSA DeltaAI）</strong>：在 <strong>Chameleon 的一张 H100</strong> 上，处理 <strong>1M token prompt</strong> 时 CertK <strong>比 GLM-5.1 的原 indexer 快 1.90×</strong>。对 DeepSeek-V3.2，CertK <strong>在质量对比中与 DeepSeek Sparse Attention 持平</strong>（三个数据集：<strong>50 本 PG-19 书、503 条 LongBench v2 问题、1,300 条 RULER prompt</strong>，对八个基线）。在 <strong>DeltaAI 四节点（16 张 GH200）</strong> 上，CertK 把<strong>实时 671B、1M token 的 vLLM prefill 步加速 1.30×、TTFT 加速 1.26×</strong>；在 <strong>128 张 GH200</strong> 的大规模实验中，CertK <strong>把每 GPU 流量削减 39.3×、选 key 比 vLLM 快 4.29×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"每张 GPU 只需上报少数分数，就能给出全局 top-k 的紧下界，从而剪掉大部分候选"</strong> ——这是<strong>跨域分布式检索的通信压缩</strong>范式：<strong>不要各节点把候选全传上来，而是传"能定界的少量分数"，由全局下界剪枝</strong>。而且<strong>证明保持精确 top-k</strong>（不是近似），这对跨域"不能掉精度"的场景很关键。<strong>128 张 GH200 上每 GPU 流量降 39.3×</strong> 说明<strong>通信量增长从"随 GPU 数线性"变成了可控</strong>。<strong>"vLLM 从每张 GPU 收 k 个候选"</strong> 这个默认做法值得跨域系统警惕。</p>
+<h3 id="5-the-cost-of-going-wide-llm-training-across-geo-distributed-gpu-networks">5. The Cost of Going Wide: LLM Training across Geo-Distributed GPU Networks</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.39967">https://arxiv.org/abs/2612.39967</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：广域分布式训练 · 出口带宽成本 · 断点经济性</li>
+</ul>
+<p><strong>摘要</strong>：<strong>跨地理分布 GPU 站点训练</strong>被鼓吹为单一超大规模数据中心的替代方案，真实的资本与研究都押在它的可行性上。作者<strong>量化了同步 3D 并行训练的这一可行性</strong>：把<strong>剖面驱动的 vTrain 模型</strong>扩展到<strong>经广域链路 TCP 连接、跨数据中心的流水线阶段</strong>，应用于 <strong>Megatron-Turing NLG 530B</strong>，并<strong>把每个结果报告为"未调优 TCP 到调优传输"的区间</strong>。三条结果在整个区间内都成立：<strong>每切一次流水线，出口流量就增长</strong>——在多提供商价格下，<strong>三个站点增加单站点预算的 28%、十七个站点增加 226%</strong>，所以<strong>十七个多提供商站点永不回本、七个站点至少需要 85% 折扣</strong>。<strong>流水线顺序很重要</strong>，且<strong>贪心排序在大规模下不够</strong>。在仿真中，<strong>更快的加速器会抬高跨区域训练的相对惩罚</strong>。时间惩罚本身取决于传输：<strong>三个站点在同区域内慢 1.00–1.07×、跨美国慢 1.01–1.60×、跨三大洲慢 1.23–4.77×</strong>。<strong>未调优 TCP</strong> 下每次跨区域传输<strong>与一个流水线阶段的计算相当或更高</strong>，于是<strong>最慢的一跳决定流水线节奏</strong>，回本需要<strong>跨美国 55%、三个全球站点 85%</strong> 的节点价格折扣。<strong>调优传输与充足站点间带宽</strong>下慢速缩小、<strong>出口成为约束成本</strong>：<strong>三个站点仍需 42% 折扣</strong>。可靠性敏感性显示<strong>无许可的点对点设置更差</strong>。<strong>vTrainNet</strong> 支持在网络与价格变化时重算这一前沿。</p>
+<p><strong>对广域的启示</strong>：这篇虽是<strong>训练</strong>而非 KV 传输，但它是<strong>本期对"跨广域"最直接的成本分析</strong>，数字可直接用于跨域推理的类比推理：<strong>出口带宽是随切分增长的固定成本</strong>（3 站点 +28%、17 站点 +226%）；<strong>最慢一跳决定节奏</strong>（未调优 TCP 下跨区域传输与一阶段计算相当）；<strong>更快的加速器反而抬高跨区域相对惩罚</strong>——这对"跨域推理用更快 GPU 是否划算"同样成立。<strong>"贪心排序在大规模下不够"</strong> 也提示跨域流水线需要全局优化。<strong>42% 折扣</strong> 这个"调优传输后仍需"的门槛，是判断跨域方案经济性的参照。</p>
+<hr />
+<h2 id="hbf-2">三、HBF 存储与稀疏注意力（2 篇）</h2>
+<h3 id="6-hbfound-rebuilding-the-foundations-of-hbf-for-next-generation-ai-infrastructure">6. HBFound: Rebuilding the Foundations of HBF for Next-Generation AI Infrastructure</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.39128">https://arxiv.org/abs/2612.39128</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：HBF 3D NAND 建模 · 访问历史 · 局部性调度</li>
+</ul>
+<p><strong>摘要</strong>：随着 LLM 继续扩展，<strong>内存容量与带宽都成为高效服务的关键</strong>。<strong>高带宽闪存（HBF）</strong> 通过提供<strong>接近高带宽内存的带宽与远更高的容量</strong>来弥合差距。但<strong>现有 HBF 研究继承了 SSD 的固定页读延迟假设</strong>，这要求<strong>不切实际的平面并行度</strong>，同时<strong>忽略了 HBF 宽接口所暴露的、状态相关的 3D NAND 局部性与共享发射多平面动态</strong>，从而<strong>同时偏置了架构结论与优化方向</strong>。<strong>HBFound</strong> 是一个<strong>从 3D NAND 器件特性一直到 LLM 服务系统的跨层框架</strong>：它<strong>捕获几何与历史相关的 3D NAND 读行为</strong>以构建<strong>硅基模拟器 HSim</strong>——<strong>按保留的字线与块状态建模每次读</strong>，并<strong>对每个并行多平面读组按其最慢页计费</strong>。在 HSim 之上，HBFound <strong>协同设计 LLM 感知的布局</strong>（让<strong>连续页在完整读组内保持块局部</strong>），以及<strong>基片上的设备感知局部性调度（DALS）</strong>——<strong>按边际命令延迟给每个请求流计费，只在能缩短关键路径时才重排读</strong>。对来自 vLLM 与 SGLang 的<strong>模型权重与 KV cache</strong> 评测显示：<strong>仅访问历史一项，在相同页平衡下就使完成时间变化 5–8×</strong>；<strong>仅放置一项就使带宽变化最多 24×</strong>；<strong>门控 DALS 在 HBFound 中把 HBF 带宽相对 FIFO 提升最多 2.72×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"仅访问历史就让完成时间变化 5–8×，仅放置就让带宽变化最多 24×"</strong> ——<strong>对 HBF/闪存类 KV 存储，"怎么放、按什么顺序读"比"总带宽"更重要</strong>。跨域含义：<strong>跨域取 KV 时，访问顺序与放置的收益可达数倍到数十倍</strong>，值得在调度层认真设计。<strong>"按最慢页给并行读组计费"</strong> 也提醒：<strong>并行读的真实成本由最慢的那一份决定</strong>——跨域并行取数同理。</p>
+<h3 id="7-pushing-the-capacity-throughput-frontier-of-high-bandwidth-flash-via-sparse-attention-in-llm">7. Pushing the Capacity-Throughput Frontier of High-bandwidth Flash via Sparse Attention in LLM</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.38637">https://arxiv.org/abs/2612.38637</a></li>
+<li><strong>时间</strong>：2026-12-23</li>
+<li><strong>方向</strong>：HBF · 平面负载不均衡 · 批式服务</li>
+</ul>
+<p><strong>摘要</strong>：<strong>高带宽闪存（HBF）</strong> 因其<strong>大容量</strong>而成为 LLM 推理服务的有前景方案。然而<strong>其相对容量的有限带宽限制了吞吐收益</strong>。<strong>稀疏注意力减少 KV cache 读取</strong>，但<strong>平面负载不均衡（plane-load imbalance）如何影响其在批式服务中的吞吐收益仍不清楚</strong>。本文中，作者<strong>把真实请求的平面负载统计纳入 LLM 推理，从而为解码节点量化这些收益</strong>。作者还提出一个<strong>为基于 HBF 的 LLM 服务架构量身定制的、基于聚类的稀疏注意力配置</strong>。在 <strong>16 张 GPU、100 ms TPOT SLO</strong> 下，所提方案<strong>在 1 与 4 μs 的 HBF 页读延迟上平均把长上下文吞吐提升：Llama 3.1 405B 达 3.33×、Llama 4 Maverick 达 2.61×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"稀疏注意力的收益取决于平面负载是否均衡"</strong> ——<strong>稀疏化不只是少读，还要看读落在哪些平面上</strong>。跨域含义：<strong>跨域取稀疏 KV 时，请求的分布会影响底层存储的并行效率</strong>；<strong>把请求按平面负载统计来调度</strong>才能兑现稀疏化的吞吐收益。<strong>3.33×/2.61×</strong> 的量级说明<strong>稀疏注意力 + HBF 的组合在长上下文上有大空间</strong>。</p>
+<hr />
+<h2 id="3">四、投机解码、硬件协同与量化校准（3 篇）</h2>
+<h3 id="8-spec-mk-fusing-the-draft-and-target-models-of-speculative-decoding-in-one-persistent-megakernel">8. Spec-MK: Fusing the Draft and Target Models of Speculative Decoding in One Persistent MegaKernel</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.30452">https://arxiv.org/abs/2612.30452</a></li>
+<li><strong>时间</strong>：2026-12-18</li>
+<li><strong>方向</strong>：持久 MegaKernel · 草稿与验证重叠 · KV 修正</li>
+</ul>
+<p><strong>摘要</strong>：带独立草稿模型的投机解码通常<strong>顺序执行起草与目标验证</strong>。<strong>Spec-MK</strong> 把<strong>目标验证、接受决策、KV-cache 修正与起草融合成单张 GPU 上的一个持久 MegaKernel 启动</strong>，<strong>让起草与目标验证重叠</strong>。Spec-MK <strong>预先安排一条可跳过的回退链</strong>，并为<strong>每个可能的停止位置准备输入</strong>，于是 <strong>GPU 能在同一次启动内决定是否运行回退链</strong>。它<strong>把草稿算子切片以适配"收窄目标模型 SM 分配"所释放的窗口</strong>，并<strong>从目标的关键路径上移除对草稿工作的不必要等待</strong>。在<strong>单张 NVIDIA B200、batch size 1、短上下文、每链三个草稿 token、单层 EAGLE3 草稿</strong>下，跨五个负载、用原始与业务微调版的 <strong>Qwen3-1.7B</strong>：<strong>相对 SGLang 加速 1.24–1.33×、相对 vLLM 加速 1.32–1.55×</strong>。在业务负载消融中，<strong>串行 MegaKernel 基线是 SGLang 的 1.02×，而融合执行相对该基线再快 1.24×</strong>。<strong>指令预布局与窗口调度改善了全部五个负载</strong>。<strong>预先准备候选链</strong>降低了<strong>高命中率的业务负载</strong>上的延迟，但<strong>在四个命中率较低的公开基准负载上，禁用候选链反而更快</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"把验证、接受、KV 修正与起草放进同一次持久内核启动"</strong> ——<strong>减少启动开销与等待</strong>。跨域含义有限但明确：<strong>如果跨域传输能与本地计算重叠（如异步注意力、逐层预取），那么"把等待藏进计算"的模式同样适用</strong>。<strong>"预先准备候选链在高命中率时有用、低命中率时反而更慢"</strong> 是一条诚实的条件性结论：<strong>投机/预取类优化都有适用区间</strong>。</p>
+<h3 id="9-duet-harmonizing-compute-and-memory-demands-for-llm-decoding">9. Duet: Harmonizing Compute and Memory Demands for LLM Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.35933">https://arxiv.org/abs/2612.35933</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：可裂变脉动阵列 · 计算与访存重叠 · 硬件协同</li>
+</ul>
+<p><strong>摘要</strong>：自回归解码主导 LLM 服务成本，生产系统在<strong>连续批处理与 prefill-decode 分离</strong>下执行它。在此设定下，<strong>transformer 块的两类算子对批处理的响应方向相反</strong>：<strong>共享权重的全连接（FC）层</strong>随 batch 增长<strong>变为计算受限</strong>；<strong>私有 KV 的注意力算子</strong>流式读取<strong>每个请求私有的 KV cache</strong>，<strong>无论 batch 多大都保持访存受限</strong>。<strong>顺序执行时，每一类恰好闲置另一类需要的资源</strong>。当前设计把两类<strong>分配到分离的专用设备</strong>，但<strong>资源无法跨设备共享</strong>，于是每类都要为自身峰值需求配置。<strong>Duet</strong> 是一个<strong>在单一阵列上同时服务两类算子的软硬件协同设计</strong>：<strong>可裂变脉动阵列</strong>——<strong>行级裂变线把阵列划分为与 FC 层批量 GEMM 和注意力算子逐请求 GEMV 相匹配的片段</strong>；<strong>块内流水线</strong>——<strong>把 transformer 块分解为四个阶段，让不同微批的两类算子在同一核上重叠</strong>；以及<strong>把裂变线放置与调度联合搜索的协同设计探索</strong>——<strong>用约五分之一的裂变线达到接近"可灵活配置"的性能</strong>。于是<strong>一个块的执行时间从两类阶段之和转向它们中的最大值</strong>，收益<strong>完全来自顺序执行留下的计算与带宽气泡</strong>。跨四个 LLM，<strong>Duet 相对脉动阵列平均加速 13.29×、相对 SAGAR 加速 1.73×</strong>，<strong>能耗分别降 70.25% 与 25.99%</strong>；在生产服务 trace 上，<strong>相对 SAGAR 把平均每 token 延迟降 12.5×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"共享权重层是计算受限、私有 KV 注意力是访存受限，顺序执行时各闲置对方所需资源"</strong> ——<strong>把两类算子重叠在同一次执行里，时间就从"和"变成"最大值"</strong>。这与跨域推理的洞察一致：<strong>计算与取数应当重叠</strong>（异步注意力、逐层预取都是这个思想）。<strong>"为各自峰值需求配置专用设备"</strong> 的浪费在跨域更明显：<strong>跨域带宽与本地算力若分开配置，各自都会在对方闲置时浪费</strong>。</p>
+<h3 id="10-tracer-temporal-response-aware-calibration-for-error-reduction-in-quantized-causal-world-models">10. TRACER: Temporal Response-Aware Calibration for Error Reduction in Quantized Causal World Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.35525">https://arxiv.org/abs/2612.35525</a></li>
+<li><strong>时间</strong>：2026-12-21</li>
+<li><strong>方向</strong>：因果世界模型 · 跨 chunk KV 传播 · 低秩校准</li>
+</ul>
+<p><strong>摘要</strong>：<strong>因果世界模型</strong>让交互式视频生成可在相机与动作控制下进行，但其 <strong>Diffusion Transformer（DiT）骨干带来难以承受的内存与严格延迟瓶颈</strong>。<strong>权重-激活量化</strong>能有效缓解双向视频扩散模型的这两项成本，但<strong>直接把它用到因果世界模型上会在长程 rollout 中造成严重视觉退化</strong>。作者<strong>把这种时间漂移追溯到因果上下文传播</strong>：<strong>K/V 投影把每个视频 chunk 一次性提交进 KV cache，随后被后续 chunk 在多个去噪步中反复查询，而连续的潜变量 rollout 会逐步把误差向前累积</strong>。<strong>标准量化器与均匀低秩补偿依赖局部、与 chunk 无关的重建目标，忽略了这种跨 chunk 传播结构，对所有通道一视同仁地重建</strong>。为此作者提出 <strong>TRACER</strong>：一个<strong>由因果注意力敏感度引导的后量化 K/V 校准方法</strong>。TRACER <strong>量化未来 chunk 的注意力输出对每个被缓存通道扰动的响应强度</strong>，<strong>利用该敏感度把有限低秩预算分配给最有影响的误差方向</strong>。在该敏感度引导下，<strong>低秩校正分支在自生成的量化轨迹上，通过两趟重采集对全精度目标做闭式校准</strong>。跨<strong>四个世界模型与四个量化器</strong>：TRACER <strong>一致提升视觉质量与视觉合理性</strong>；在 <strong>W4A8</strong> 下，相对 BF16 <strong>端到端延迟最多降 30.7%、峰值内存降 59.0%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"K/V 一旦提交进缓存，就会被后续 chunk 反复查询，误差随 rollout 逐步累积"</strong> ——这是<strong>缓存误差的跨时间传播</strong>，跨域同理：<strong>跨域传回的量化 KV 会在后续多步中被反复读取，误差会累积</strong>。TRACER 的解法是<strong>按"未来查询对每个通道扰动的响应强度"来分配校准预算</strong>——<strong>不是均匀重建所有通道，而是把预算给影响最大的方向</strong>。<strong>"两趟重采集 + 闭式校准"</strong> 让校准成本可控。<strong>W4A8 下延迟 −30.7%、内存 −59.0%</strong> 说明<strong>量化 + 敏感度校准可以同时省内存与省延迟</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>跨节点稀疏注意力的通信量可以用"证书"剪掉</strong>（CertK）：<strong>每张 GPU 只报少数分数即可给出全局 top-k 的紧下界</strong>；<strong>保持精确 top-k</strong>；<strong>128 张 GH200 上每 GPU 流量降 39.3×、选 key 快 4.29×</strong>。</li>
+<li><strong>"KV 状态周围也有任务专家"</strong>（KV Thickets）：<strong>固定前缀 KV 是另一个专家丰富空间</strong>（密度 33.40% vs 权重空间 21.00%）；<strong>共享权重下成批评估专家</strong>使搜索时间 <strong>−28.5%</strong>。</li>
+<li><strong>统一 KV 池 + 两级元数据</strong>（MonoKV）：<strong>全局前缀索引 / 每节点物理映射分离</strong>；<strong>唯一主 KV 最多 2.13×、吞吐 2.90×、TTFT −71.5%</strong>。</li>
+<li><strong>"访问历史与放置"比总带宽更重要</strong>（HBFound）：<strong>访问历史使完成时间变化 5–8×、放置使带宽变化最多 24×</strong>；HBF 上稀疏注意力把长上下文吞吐提升 <strong>3.33×/2.61×</strong>（HBF 稀疏注意力）。</li>
+<li><strong>"跨广域的成本随切分增长、最慢一跳定节奏"</strong>（The Cost of Going Wide）：<strong>3 站点出口 +28%、17 站点 +226%</strong>；<strong>跨美国慢 1.01–1.60×、跨三大洲 1.23–4.77×</strong>；<strong>调优传输后三站点仍需 42% 折扣</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>存量批次</strong>（周一仍无新公告，最新提交仍为 12-24）；<strong>「混合注意力 + 非前缀复用」本期无直接新作</strong>，相邻进展见 PlateauTree 与 KV Thickets。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-28.html"><span class="dir">← 上一期</span><span class="d">12月28日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

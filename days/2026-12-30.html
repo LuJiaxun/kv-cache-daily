@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-30</title>
+<meta name="description" content="2026-12-30 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月30日 · 周三</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-30">KV Cache 论文日报 · 2026-12-30</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：位置无关缓存与跨模型/跨轮复用 4 篇（重点方向）· 传输路径与跨域池 3 篇 · 多智能体负载控制与页级驱逐 2 篇 · 压缩中的「信号擦除」1 篇</p>
+<p><strong>本期主线</strong>：<strong>「位置无关缓存」终于被做成一个能服务并发推理的系统</strong>。<em>SpliceServe</em> 开门见山：<strong>检索到的文档会在推理请求之间以不同组合与顺序反复出现，所以前缀缓存会错过大部分复用</strong>；而在<strong>并发长推理</strong>下，<strong>批处理能摊薄解码、却摊不薄重复的 prefill</strong>，后者常常主导 GPU 时间。<strong>位置无关缓存（PIC）</strong>能在<strong>任意位置</strong>复用每篇文档的 KV cache、通过<strong>重算选中 token 来修复跨文档注意力</strong>，但<strong>已测试的 PIC 服务针对短输出延迟，可能让并发解码停顿超过一秒</strong>。<strong>SpliceServe</strong> 把省下的 prefill 转成更高吞吐同时保持解码响应：它<strong>不把修复切成会重读权重的 token 块，而是切成层组、与解码步交错</strong>；<strong>单 GPU 副本共享主机内存 KV cache，使每篇文档每节点只预计算一次</strong>；<strong>用一个模型-GPU 时序剖面，控制器权衡修复代价与 prefill 节省，选择 PIC 还是前缀缓存，并按实时负载调整重算</strong>。五个推理模型（<strong>8B–235B</strong>）、<strong>NVIDIA H20</strong>、预计算缓存下：<strong>稠密模型吞吐是 SGLang 主机内存前缀缓存的 1.60–3.00×、MoE 是 1.19–1.43×</strong>；<strong>17 个模型-负载设置中，每个请求最长解码停顿的 90 分位保持在 0.109–0.223 秒</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>——12-25 至 12-28 的公告已落地（最新提交 12-28），结束了此前四天的存量批次。<strong>「混合注意力 + 非前缀复用」本期有实质进展</strong>（SpliceServe 的 PIC 服务系统、Same Text Different Cache 的工具响应缓存干预、CacheWhisper 的跨模型缓存草图、LEND 借用目标模型 KV）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SpliceServe: Making Position-Independent KV Caching Pay Off for Concurrent Reasoning</td>
+<td>位置无关缓存服务</td>
+<td>arXiv:2612.45125</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Same Text, Different Cache: Characterizing KV Cache Interventions in LLM Agents</td>
+<td>工具响应缓存干预</td>
+<td>arXiv:2612.44916</td>
+</tr>
+<tr>
+<td>3</td>
+<td>CacheWhisper: Efficient Latent Communication via Cache Sketch Sharing</td>
+<td>跨模型缓存草图</td>
+<td>arXiv:2612.41954</td>
+</tr>
+<tr>
+<td>4</td>
+<td>LEND: Ultra-Long-Context Speculative Decoding Needs Only One Reader</td>
+<td>草稿借用目标 KV</td>
+<td>arXiv:2612.45079</td>
+</tr>
+<tr>
+<td>5</td>
+<td>umt: Allocation-Aware RDMA Transport and Zero-Staging</td>
+<td>RDMA 零暂存</td>
+<td>arXiv:2612.44428</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Beyond the PCIe Bottleneck: KV Cache Memory Pool on the Scale-Up Fabric</td>
+<td>Scale-up 织网 KV 池</td>
+<td>arXiv:2612.41702</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Who Moved My Decode Memory? Recovering Lost KV Cache in Disaggregated Serving</td>
+<td>恢复丢失的解码 KV</td>
+<td>arXiv:2612.41918</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Thrashing in the KV Cache: Load Control for Multi-Agent LLM Serving</td>
+<td>多智能体负载控制</td>
+<td>arXiv:2612.45137</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Knock! Knock! Nobody Home: KV Pages Evicted for Good, Revealing Only Length</td>
+<td>页级驱逐与泄漏</td>
+<td>arXiv:2612.43371</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Bits Are Cheap, Dimensions Are Not: Compression Erases the Model's Own Signal</td>
+<td>压缩中的信号擦除</td>
+<td>arXiv:2612.43177</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="4">一、重点方向：位置无关缓存与跨模型/跨轮复用（4 篇）</h2>
+<h3 id="1-spliceserve-making-position-independent-kv-caching-pay-off-for-concurrent-reasoning">1. SpliceServe: Making Position-Independent KV Caching Pay Off for Concurrent Reasoning</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45125">https://arxiv.org/abs/2612.45125</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：PIC 服务系统 · 层组化修复 · 修复/前缀缓存自适应</li>
+</ul>
+<p><strong>摘要</strong>：<strong>检索到的文档会在推理请求之间以不同组合与顺序反复出现，所以前缀缓存会错过大部分复用</strong>。在<strong>并发长推理</strong>下，<strong>批处理摊薄了解码、却摊不薄重复的 prefill</strong>，而后者常常主导 GPU 时间。<strong>位置无关缓存（PIC）</strong>在任意位置复用每篇文档的 KV cache、通过<strong>重算选中的 token 来修复跨文档注意力</strong>。但<strong>已测试的 PIC 服务针对短输出延迟，可能让并发解码停顿超过一秒</strong>。<strong>SpliceServe</strong> 是一个 PIC 服务系统，<strong>把省下的 prefill 转成更高吞吐，同时保持解码响应</strong>：它<strong>不把修复切成会重读权重的 token 块，而是切成层组、与解码步交错</strong>；<strong>单 GPU 副本共享主机内存 KV cache，使每篇文档每节点只预计算一次</strong>；<strong>从一个模型-GPU 时序剖面出发，控制器权衡修复代价与 prefill 节省，在 PIC 与前缀缓存之间选择，并按实时负载调整重算</strong>。五个推理模型（<strong>8B–235B</strong>）、<strong>NVIDIA H20</strong>、预计算缓存下：SpliceServe <strong>在稠密模型上给出 SGLang 主机内存前缀缓存 1.60–3.00× 的吞吐、在 MoE 模型上 1.19–1.43×</strong>。<strong>17 个模型-负载设置中，每个请求最长解码停顿的 90 分位保持在 0.109–0.223 秒</strong>，同时一个现有免训练规则让答案质量与全 prefill 可比。在三文档 QA 上，<strong>把 SGLang 的温缓存 prefill 块缩减到可比停顿会把五模型吞吐领先从 1.29–2.58× 扩大到 1.33–2.83×</strong>。</p>
+<p><strong>对广域的启示</strong>：这是<strong>「混合注意力 + 非前缀复用」目前最完整的服务系统</strong>（虽然是全注意力模型上的 PIC，但它解决的正是<strong>非前缀、任意位置复用</strong>的核心难题）。三问回答？这里的核心是<strong>修复的粒度与时机</strong>：<strong>把修复切成"层组"而不是"token 块"</strong>（后者会重读权重）、<strong>与解码步交错</strong>（避免停顿）。跨域含义直接：<strong>跨域取回的文档 KV 要在接收端拼接，跨文档注意力必须修复</strong>；<strong>修复不应当是"停下一整段重算"，而应当切成可插入解码间隙的小片</strong>。关键数字：<strong>1.60–3.00×（稠密）/1.19–1.43×（MoE）</strong>、<strong>最长停顿 90 分位 0.109–0.223 s</strong>，以及<strong>"按一个时序剖面在 PIC 与前缀缓存间选择"</strong>——这在跨域同样必要：<strong>不是所有请求都值得走 PIC/重算</strong>。</p>
+<h3 id="2-same-text-different-cache-characterizing-kv-cache-interventions-in-llm-agents">2. Same Text, Different Cache: Characterizing KV Cache Interventions in LLM Agents</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.44916">https://arxiv.org/abs/2612.44916</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：工具响应移除 · 缓存干预 · 重算协议</li>
+</ul>
+<p><strong>摘要</strong>：<strong>LLM agent 的上下文随每个工具响应增长</strong>。服务系统可以<strong>把 agent 已处理过的工具响应从 KV cache 中移除</strong>来释放内存；<strong>而 agent 自己消息的缓存条目保留，它们仍依赖被移除的内容</strong>。作者提出一种方法：<strong>用不同的缓存内容重放单次 LLM 调用，测量 agent 的下一步动作如何改变</strong>，并把它用于<strong>三个开源权重 LLM、一个编码与一个搜索基准</strong>。结果：<strong>从缓存中移除多达 81.4% 的上下文，agent 下一步动作的变化比"移除所有更早消息与响应"至少小 83.7%</strong>。当缓存随后被驱逐时，<strong>只用剩余上下文重算它，比用完整上下文重算能让首 token 早出最多 12.7 倍</strong>；与完整重算相比，这个更便宜的重算让 agent 的下一步动作变化比"移除所有更早消息与响应"至少小 84.9%。这些结果提示：<strong>服务系统可以把这些工具响应从缓存移除、保留 agent 消息、并从剩余上下文重算被驱逐的缓存</strong>。作者把该方法提议为<strong>未来 LLM agent 缓存管理研究可用的协议</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"移除工具响应、保留 agent 自己的消息、用剩余上下文重算"</strong> ——这是<strong>非前缀缓存裁剪</strong>的一条具体可行路径。三问回答：能传/能留（<strong>只保留 agent 消息的缓存条目，删掉 81.4% 的工具响应</strong>）；传多大（<strong>省掉最多 81.4% 上下文</strong>）；<strong>能直接用</strong>（<strong>下一步动作变化比全删小 83.7%</strong>；重算首 token 快 <strong>12.7×</strong>）。而且它给出的是一个<strong>可复用的评测协议</strong>——跨域缓存裁剪也应当<strong>用"下一步动作是否改变"来验收，而不是只看 token 级损失</strong>（与此前 DuplexKV、Generic Not Wrong 一致）。</p>
+<h3 id="3-cachewhisper-efficient-latent-communication-for-multi-llm-collaboration-via-cache-sketch-sharing">3. CacheWhisper: Efficient Latent Communication for Multi-LLM Collaboration via Cache Sketch Sharing</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41954">https://arxiv.org/abs/2612.41954</a></li>
+<li><strong>时间</strong>：2026-12-25</li>
+<li><strong>方向</strong>：跨模型协作 · 缓存草图 · 固定大小接口</li>
+</ul>
+<p><strong>摘要</strong>：<strong>多 LLM 协作</strong>是结合互补模型能力解决复杂任务的有前景范式。现有协作系统<strong>主要依赖文本通信</strong>，它<strong>受解码延迟、语义损失与不断增长的上下文开销之苦</strong>。近期研究探索<strong>缓存级潜在协作</strong>（把 KV cache 作为模型间的通信接口），但<strong>它们需要传输按上下文长度与模型架构扩展的大型逐层缓存状态，带来可观通信成本</strong>。<strong>CacheWhisper</strong> 是一个<strong>轻量而高效的缓存草图共享</strong>框架：<strong>它不传完整 KV cache，而是把逐层 key 与 value 缓存蒸馏成固定大小、以输入为条件的"思维草图"</strong>，作为紧凑的潜在通信接口。<strong>共享方用基于 query 的 Thought Sketcher 把逐层缓存总结成紧凑草图；接收方用 Thought Reader 检索相关草图信息并融合进自己的缓存以增强后续解码</strong>。在推理与知识密集基准上的大量实验显示，CacheWhisper <strong>取得与现有协作方法可比或更高的准确率，同时相对完整 KV-cache 传输把跨设备通信降低多个数量级</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"固定大小的思维草图"</strong> 直接回答了跨域传 KV 的"传多大"问题：<strong>不传随上下文长度增长的逐层状态，而是蒸馏成输入条件的固定大小草图</strong>。三问回答：能传（<strong>逐层 key/value 蒸馏出的草图</strong>）；传多大（<strong>固定大小、与上下文长度无关；跨设备通信降多个数量级</strong>）；<strong>不能直接用</strong>——<strong>接收端需用 Thought Reader 检索并融合进自己的缓存</strong>。<strong>"协作方之间只需共享摘要、不必共享原始缓存"</strong> 与 2KB Token 的"固定大小码"是同一思路在<strong>跨模型</strong>方向上的体现。</p>
+<h3 id="4-lend-ultra-long-context-speculative-decoding-needs-only-one-reader">4. LEND: Ultra-Long-Context Speculative Decoding Needs Only One Reader</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45079">https://arxiv.org/abs/2612.45079</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：草稿借用目标 KV · 单组头阅读 · 固定大小缓存</li>
+</ul>
+<p><strong>摘要</strong>：投机解码中，<strong>小草稿模型预测若干 token、目标模型一趟验证</strong>。在长输入上，<strong>关注整个输入需要长上下文训练与不断增长的 KV cache</strong>，而<strong>滑窗会丢掉更早的文本</strong>。作者发现：<strong>已经读完整段输入的目标模型，可以用它的一组注意力头为草稿"代读"</strong>——<strong>从 4K 到 1M token，这一组头在目标写答案时主要关注"包含答案的那句话"</strong>。据此作者构建 <strong>LEND（learn near, borrow far）</strong>：<strong>草稿层关注最近的 token，并通过这些头的冻结副本借用远距离上下文——这些副本读取目标模型的 KV cache</strong>。LEND <strong>不改变 DFlash、DSpark 这类并行草稿器的训练</strong>：<strong>只在最长 4K token 的输入上训练，它们就能处理最长 1M token（长 200 倍）</strong>，以这一组头为唯一读者、<strong>KV cache 为固定大小</strong>。用 <strong>Qwen3.5-4B</strong>，<strong>LendSpark（LEND 上的 DSpark）在 32K–1M 的 20 个长输入集上平均每步接受 4.91 个 token</strong>，而 DSpark 为 1.87、长上下文训练为 3.73；<strong>在约 1M 时仍有 3.97–4.31</strong>（DSpark 为 1.18–1.62）。在 SGLang 中，<strong>从 32K 到 1M 它比单独的目标模型解码快 3.1–3.4×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"目标模型已读完整段输入，可以用一组注意力头为草稿代读"</strong> ——这是<strong>跨模型 KV 借用</strong>的极简形态：<strong>不必给草稿单独建/传长上下文缓存，借目标已有的 KV 即可</strong>。三问回答：能传（<strong>不传；草稿直接读目标的 KV</strong>）；传多大（<strong>KV cache 固定大小</strong>）；<strong>能直接用</strong>——<strong>草稿需有这些头的冻结副本</strong>。<strong>"只借一组头、而非全部"</strong> 也提示：<strong>跨模型/跨域共享缓存可以只共享"被证明够用的那一小部分"</strong>。<strong>4K 训练泛化到 1M（200×）</strong> 是很有说服力的数字。</p>
+<hr />
+<h2 id="3">二、传输路径与跨域池（3 篇）</h2>
+<h3 id="5-umt-allocation-aware-rdma-transport-and-zero-staging-characterization-for-unified-memory-accelerator-socs">5. umt: Allocation-Aware RDMA Transport and Zero-Staging Characterization for Unified-Memory Accelerator SoCs</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.44428">https://arxiv.org/abs/2612.44428</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：统一内存 · RDMA 零暂存 · 分配类型</li>
+</ul>
+<p><strong>摘要</strong>：<strong>统一内存加速器系统把计算与 I/O 放在同一个物理内存池之后</strong>，但<strong>面向分布式 AI 的网络传输仍假设"离散内存服务器"</strong>。由于<strong>每次网络传输都要穿过内存注册、本地内存总线与网络接口</strong>，作者在<strong>统一内存测试台</strong>上沿三个轴审查这些假设：①<strong>分配类型取代物理位置成为网络可达性的边界</strong>；②<strong>并发传输直接与计算竞争共享内存带宽与容量</strong>；③<strong>端点网络引擎的上限远低于链路容量</strong>。据此作者设计并开源 <strong>umt</strong>——一个<strong>在固定资源预算下运行的精简用户态 RDMA 传输</strong>：支持<strong>带帧的集合操作</strong>与<strong>带显式"GPU 就绪"完成语义的单边缓存传输</strong>。因为<strong>统一内存让 GPU 能直接写进网络注册过的分配</strong>，<strong>umt 消除了中间暂存拷贝，把端到端传输吞吐相对"分阶段流水线"提高 28%</strong>。在<strong>分离式 LLM 服务</strong>中，umt <strong>相对分阶段路径上的内核 TCP 把平均 TTFT 降低 9.2%</strong>。最后，一个<strong>把服务 KV cache 直接放在已注册主机内存</strong>的原型<strong>确认了功能可行性，同时暴露出 3.5–3.7% 的解码延迟惩罚</strong>，凸显<strong>"消除拷贝"与"真实注意力延迟"之间的开放系统取舍</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"分配类型取代物理位置成为网络可达性边界"</strong> ——在统一内存硬件上，<strong>能不能被 RDMA 直接访问取决于分配方式，而不取决于内存在哪</strong>。跨域含义：<strong>跨域传 KV 的路径成本取决于内存注册与分配方式，而不是物理位置</strong>。<strong>"零暂存把吞吐提高 28%、TTFT 降 9.2%"</strong> 是具体量级；而<strong>3.5–3.7% 的解码延迟惩罚</strong> 是诚实的代价：<strong>把 KV 放在注册主机内存里可行，但会拖慢解码</strong>。<strong>"并发传输直接与计算竞争共享内存带宽与容量"</strong> 与 Sluice 的发现一致。</p>
+<h3 id="6-beyond-the-pcie-bottleneck-attaching-a-kv-cache-memory-pool-to-the-scale-up-fabrictianqu">6. Beyond the PCIe Bottleneck: Attaching a KV Cache Memory Pool to the Scale-Up Fabric（Tianqu）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41702">https://arxiv.org/abs/2612.41702</a></li>
+<li><strong>时间</strong>：2026-12-25</li>
+<li><strong>方向</strong>：scale-up 织网 KV 池 · Memory Bridge Unit · 拓扑无关寻址</li>
+</ul>
+<p><strong>摘要</strong>：<strong>把 KV cache 卸载到容量层是长上下文 LLM 服务的标准做法，但实际收益取决于数据通路带宽</strong>。对<strong>前缀复用</strong>，<strong>并发重载会争用共享的主机路径</strong>；对<strong>稀疏解码</strong>，<strong>HBM 热缓冲减少取回流量，代价是占用了部分因卸载而释放的容量</strong>。<strong>在同一条固定带宽路径后面加容量并不能消除这个带宽约束</strong>。<strong>scale-up 互连提供了更宽、独立的入口</strong>，但<strong>当前任何 fabric 上都没有内存设备</strong>。作者提出 <strong>Tianqu</strong>：一个<strong>挂到 scale-up fabric 上的 KV cache 内存池</strong>。Tianqu 引入 <strong>Memory Bridge Unit（MBU）</strong>把 fabric 传输桥接到后端内存，提供<strong>带拓扑无关访问规划的统一池寻址</strong>，并<strong>为两种访问模式重构数据通路</strong>。作者在 <strong>M100B（xLink）</strong> 上实现 Tianqu，并与 <strong>SGLang、HyperCache、HyperSparse</strong> 集成。<strong>池路径在模型生成的读上维持 110 GB/s（主机路径的 7.5×）</strong>，<strong>把前缀复用 TTFT 降低最多 56%</strong>，<strong>在 H200 上 128K 时解码吞吐比 HiSparse 高 53.6%</strong>，且<strong>取回只占每个解码步的 7.8%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"在同一条固定带宽路径后面加容量不能消除带宽约束"</strong> ——这是跨域存储最该记住的一句：<strong>加容量不改带宽，得换一条更宽的路径</strong>。Tianqu 的选择是<strong>外挂到 scale-up fabric 上</strong>（<strong>模型生成的读 110 GB/s、7.5× 主机路径</strong>）。跨域含义：<strong>跨域 KV 池的瓶颈在入口带宽</strong>；<strong>"MTTFT 降 56%、解码吞吐 +53.6%、取回只占 7.8% 解码步"</strong> 给出"换路径"的收益量级。<strong>"拓扑无关的统一池寻址"</strong> 也是跨域池的必要抽象。</p>
+<h3 id="7-who-moved-my-decode-memory-recovering-lost-kv-cache-in-disaggregated-llm-servingmemstretch">7. Who Moved My Decode Memory? Recovering Lost KV Cache in Disaggregated LLM Serving（MemStretch）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41918">https://arxiv.org/abs/2612.41918</a></li>
+<li><strong>时间</strong>：2026-12-25</li>
+<li><strong>方向</strong>：PD 分离 · 就绪感知回填 · 延迟分配</li>
+</ul>
+<p><strong>摘要</strong>：在 <strong>prefill-decode 分离式服务</strong>中，<strong>解码侧 KV 内存限制 batch size 与吞吐</strong>，对 agent 负载尤甚。在 <strong>prefill 到 decode 的交接</strong>中，这部分容量在<strong>分配前后</strong>都被浪费：<strong>分配前</strong>，<strong>FIFO 准入</strong>在队头请求超出可用内存时阻塞后续请求，<strong>让空闲块闲置</strong>；<strong>分配后</strong>，<strong>提前预留</strong>在整个 prefill 与 KV 传输期间占着解码块，<strong>却不支撑 token 生成</strong>。作者提出 <strong>MemStretch</strong>，用三个协同的交接决策最小化"非解码内存损失"：<strong>ReadyFirst</strong> 用<strong>就绪感知的回填</strong>优先服务准备好解码的请求，同时保护被跳过的请求免于反复被绕过；<strong>FlexPush</strong> 按 <strong>prefill 进度推迟分配</strong>，同时保留"KV 交付与计算重叠"的机会；<strong>RailGather</strong> 在<strong>非对称并行</strong>下把 <strong>KV 流量分散到解码侧多个网络接口</strong>，并通过<strong>有界中继缓冲把 RDMA KV 传输与 NVLink 汇聚重叠</strong>。在 vLLM 中实现：生产与公开 trace、四个模型上，相对 vLLM-Push <strong>把浪费的解码 KV 容量平均减少 69%</strong>；回收的容量使<strong>平均请求吞吐 +29.2%</strong>、<strong>平均 TTFT −30.8%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"分配前后都在浪费"</strong> ——跨域 KV 传输的两个浪费源：<strong>队列头阻塞让空闲带宽/内存闲置</strong>（分配前），<strong>提前预留占着容量却不产生 token</strong>（分配后）。<strong>ReadyFirst 的就绪感知回填</strong>（跳过未就绪的、优先已就绪的、同时防止被跳过的反复被绕过）是跨域调度可直接借的。<strong>FlexPush 按 prefill 进度推迟分配</strong> 与 <strong>RailGather 跨多网卡分发 KV 并让 RDMA 与 NVLink 重叠</strong> 都是"让带宽与容量不被空占"的具体手段。<strong>浪费 −69%、吞吐 +29.2%、TTFT −30.8%</strong> 说明<strong>回收"非解码内存损失"的收益很大</strong>。</p>
+<hr />
+<h2 id="2">三、多智能体负载控制与页级驱逐（2 篇）</h2>
+<h3 id="8-thrashing-in-the-kv-cache-load-control-for-multi-agent-llm-servingcardea">8. Thrashing in the KV Cache: Load Control for Multi-Agent LLM Serving（Cardea）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45137">https://arxiv.org/abs/2612.45137</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：多智能体 · 在飞任务上限 · 抖动控制</li>
+</ul>
+<p><strong>摘要</strong>：<strong>一年内，agentic 流量已从少数变成 LLM 平台所服务 token 的大多数</strong>。客户端通过<strong>向 LLM 发送多次调用</strong>来处理每个用户请求；这些调用合起来构成一个<strong>多 agent 任务</strong>：<strong>planner 调用把工作分给并行 worker 调用，最后用一个 final 调用合并它们的输出</strong>。服务引擎 vLLM 把每次调用的注意力 key 与 value 存在 GPU 内存（KV cache）。<strong>当 KV cache 用尽时，vLLM 抢占一个正在运行的调用并释放其 KV cache；之后必须重算被丢弃的缓存，这会延迟 final 调用</strong>。此前工作要么<strong>修改服务引擎按优先级重排调用</strong>，但<strong>不减少在飞任务所需的内存</strong>；要么<strong>限制同时运行的 agent 数（准入）</strong>。但<strong>没有研究在多 agent 任务上比较"逐调用优先级"与"准入"</strong>——而这类任务的 final 调用必须等所有 worker 调用。<strong>关键洞察：在 KV 压力下，任务"在哪里等"很重要</strong>——<strong>在飞的任务持有 KV cache、且 final 调用还需要更多</strong>，而<strong>在客户端等待的任务不持有任何 KV</strong>。本文在<strong>未修改的 vLLM</strong> 上比较<strong>四个旋钮</strong>（含两种补救），并提出 <strong>Cardea</strong>：<strong>根据 KV cache 大小与每个任务的 KV footprint（该任务需要的缓存空间）来限制在飞任务数</strong>。在<strong>突发到达、2 GiB KV cache</strong> 下与 <strong>FCFS</strong> 比较：<strong>Cardea 在八个负载种子上平均把"满足所有延迟目标"的任务占比提高 20.5 个百分点</strong>，并把 <strong>vLLM 的抢占减少 97%</strong>，使在飞任务<strong>在 vLLM 内停留时间最多减少 39%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"在 KV 压力下，任务在哪里等很重要"</strong> ——<strong>在飞的任务持有 KV 且还要更多</strong>，<strong>客户端等待的任务不持有 KV</strong>。这条对<strong>跨域准入</strong>直接适用：<strong>准入应当按"任务的 KV footprint（含其后续 final 调用所需）"来限流</strong>，而不是按调用数或到达顺序。<strong>抢占的代价是"之后必须重算被丢弃的缓存"</strong>——跨域下重算还要<strong>再跨网取数</strong>，代价更高。<strong>抢占减少 97%、延迟达标 +20.5pp</strong> 是量级参考。</p>
+<h3 id="9-knock-knock-nobody-home-kv-pages-evicted-for-good-revealing-only-lengthevictonce">9. Knock! Knock! Nobody Home: KV Pages Evicted for Good, Revealing Only Length（EvictOnce）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.43371">https://arxiv.org/abs/2612.43371</a></li>
+<li><strong>时间</strong>：2026-12-27</li>
+<li><strong>方向</strong>：页级驱逐 · 在线=事后最优 · 侧信道泄漏</li>
+</ul>
+<p><strong>摘要</strong>：服务系统<strong>把 LLM 的 KV cache 存在固定大小的页里</strong>，<strong>只有当整页为空且再不会被读时才回收内存</strong>。而<strong>驱逐方法通常以"保留了多少 token"来比较</strong>。本文通过<strong>驱逐分数的一条性质</strong>把两者联系起来：<strong>如果一页的分数只由该页的 key 算出，那么"固定容量下在线决策"的策略保留的集合，恰好与"有完整后见之明"的策略相同</strong>。因此<strong>每个决策都是终局的，被驱逐的页可立即归还分配器、无需拷贝</strong>。作者<strong>证明了这一性质</strong>、用它<strong>分类 14 种驱逐分数</strong>，并在<strong>三个 1.7B 到 8B 参数的模型</strong>上度量每一类：<strong>在线决策让 query 相关分数损失最多 46.15 个准确率点，而页分数最多只损失 1.54</strong>。随后作者<strong>给每个页跨所有层与头只分配一个分数</strong>（因为 vLLM 在所有层/头间共享一张块表，而逐头驱逐最多只能回收 1.25% 的页）。他们的系统 <strong>EvictOnce 用 368 行 Python 把这个分数加进 vLLM，不需要新内核或新内存布局</strong>：<strong>关闭驱逐时逐 token 复现原生 vLLM</strong>；<strong>同样 KV 内存下运行 1.45–1.68 倍的请求数</strong>；<strong>输出吞吐提高 1.17–1.39 倍</strong>。作者还展示了该性质对隐私的推论：<strong>当驱逐依赖内容时，"一个请求占多少 KV 页"能在 78,944 条真实输入中以 91.5%–99.4% 的比例从 100 个候选中识别出它的文档</strong>（SnapKV、DropKV、AdaKV），而<strong>单个重复 token 就让 DiffKV 的内存占用比典型文档高 43%</strong>；作者证明并在 vLLM 的 6,928 个请求上确认，<strong>在 decide 模式下 EvictOnce 的页数只取决于 prompt 长度</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"页分数只看本页 key → 在线决策 = 事后最优"</strong> ——两条结论极实用：<strong>① 驱逐决策可以做成终局且零拷贝</strong>（<strong>1.45–1.68× 请求数、1.17–1.39× 吞吐</strong>）；<strong>② 驱逐策略的选择要看它的分数是"页面局部"还是"query 相关"</strong>——后者会让在线决策损失 <strong>46.15 个准确率点</strong>，前者最多 1.54。跨域含义：<strong>跨域缓存的淘汰应当用"页面局部"得分</strong>，才能让"淘汰即释放、无需回拷"成立。而那个<strong>隐私推论</strong>对跨域同样重要：<strong>如果淘汰依赖内容，KV 页数本身会泄漏信息</strong>（<strong>91.5%–99.4% 可识别文档</strong>）；<strong>用只依赖长度的页分数（如 EvictOnce）则页数只揭示长度</strong>。</p>
+<hr />
+<h2 id="1">四、压缩中的「信号擦除」（1 篇）</h2>
+<h3 id="10-bits-are-cheap-dimensions-are-not-compression-hurts-language-models-by-erasing-their-own-signal">10. Bits Are Cheap, Dimensions Are Not: Compression Hurts Language Models by Erasing Their Own Signal</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.43177">https://arxiv.org/abs/2612.43177</a></li>
+<li><strong>时间</strong>：2026-12-27</li>
+<li><strong>方向</strong>：MSE 失效 · 信号擦除与噪声 · 子 2 比特 KV</li>
+</ul>
+<p><strong>摘要</strong>：压缩语言模型表示（无论是量化还是降维）<strong>标准上以均方误差（MSE）为指引</strong>。然而 <strong>MSE 无法预测功能上的损害</strong>：<strong>把一个 1-bit Lloyd-Max 量化的隐状态放大，MSE 增加 16%，而输出 KL 散度反而下降最多 48%</strong>；<strong>在匹配每 token MSE 的情况下，丢掉主成分造成的伤害是随机噪声的 5.5–11.7 倍</strong>。作者证明<strong>压缩误差正交地分成"信号擦除"（token 自身状态的衰减 −ax）与"不相关噪声"（n）</strong>，而<strong>语言模型对噪声的容忍远好于擦除</strong>，从而<strong>把精度与秩统一到一条轴上</strong>：<strong>3-bit 量化是 3% 擦除、1-bit 是 36%、丢掉一个维度是 100%</strong>。跨 <strong>23 个压缩器、五个 LLM、三个深度、两个领域（460 个设置）</strong>，一个<strong>只复制子空间擦除与噪声能量的合成扰动</strong>，在 <strong>96% 的情况下把输出 KL 复现到 1.5 倍以内</strong>（单看误差幅度只有 36%），并在 <strong>15/15 个设置中预测了缩放方向</strong>；<strong>稀疏自编码器标出该理论的边界</strong>。在<strong>门控 MLP</strong> 中，<strong>76–91% 的额外损害流经每 token 约 20% 的活跃下游神经元</strong>，且<strong>擦除惩罚在 19 个 LLM（0.4B–15B）上成立</strong>。对<strong>子 2 比特 KV cache</strong>：<strong>惩罚被丢弃的块并重缩放被衰减的值</strong>，把 <strong>GSM8K 与 HumanEval 合并准确率在 1 bit 下从 28.3% 提到 48.4%、在 1.5 bits 下从 52.9% 提到 63.0%</strong>（未压缩为 67.5%）。</p>
+<p><strong>对广域的启示</strong>：<strong>"MSE 无法预测功能损害；模型更怕'信号被擦除'而不是'加入噪声'"</strong> ——这是本期<strong>最重要的压缩理论结论</strong>。跨域量化 KV 时：<strong>宁可让值带随机噪声，也不要让它被衰减/丢块</strong>。<strong>"3-bit 是 3% 擦除、1-bit 是 36%、丢一个维度是 100%"</strong> 给出了统一的度量。<strong>"惩罚被丢弃的块 + 重缩放被衰减的值"</strong> 把 1 bit 的 GSM8K/HumanEval 从 <strong>28.3% 提到 48.4%</strong>——这是<strong>可直接照做的训练/校准技巧</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>PIC 终于能服务并发长推理</strong>（SpliceServe）：<strong>把修复切成"层组"而非"token 块"、与解码步交错</strong>；<strong>稠密 1.60–3.00×、MoE 1.19–1.43×</strong>；<strong>最长停顿 90 分位 0.109–0.223 s</strong>；<strong>按模型-GPU 时序剖面在 PIC 与前缀缓存间选择</strong>。</li>
+<li><strong>"移除工具响应、保留 agent 消息、用剩余上下文重算"</strong>（Same Text, Different Cache）：<strong>移除最多 81.4% 上下文，下一步动作变化比全删小 83.7%</strong>；<strong>重算首 token 快 12.7×</strong>。</li>
+<li><strong>"固定大小的思维草图"</strong>（CacheWhisper）：<strong>不传随长度增长的逐层状态，跨设备通信降多个数量级</strong>。</li>
+<li><strong>跨模型 KV 借用</strong>（LEND）：<strong>目标模型用一组头为草稿代读</strong>；<strong>4K 训练泛化到 1M（200×）</strong>；<strong>3.1–3.4× 解码加速</strong>。</li>
+<li><strong>"MSE 无法预测功能损害"</strong>（Bits Are Cheap）：<strong>模型怕擦除、不怕噪声</strong>；<strong>惩罚丢块 + 重缩放</strong>把 1 bit 从 28.3% 提到 48.4%。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>新公告批次</strong>（12-25 至 12-28）；「混合注意力 + 非前缀复用」有实质进展（SpliceServe、Same Text Different Cache、CacheWhisper、LEND）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-29.html"><span class="dir">← 上一期</span><span class="d">12月29日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

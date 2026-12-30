@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2026-12-31</title>
+<meta name="description" content="2026-12-31 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2026年12月31日 · 周四</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2026-12-31">KV Cache 论文日报 · 2026-12-31</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：循环模型一次读取与远距 KV 共享 2 篇（重点方向）· LEO 卫星星座的返回感知缓存放置 1 篇（跨广域）· 单卡 2M 上下文、低比特+残差比特与边传边省 3 篇 · 混合记忆、风险受控预算与离线批调度 3 篇 · Arm SME 多 HBM 解码 1 篇</p>
+<p><strong>本期主线</strong>：<strong>循环模型「每圈都重读整份 KV」被一次读取解决了</strong>。<em>Read Once, Loop Many（ROLM）</em> 指出：<strong>循环语言模型每 token 把同一块层复用多次，而每一个循环都重读整份 KV cache</strong>——<strong>4K 上下文下，32 个循环的模型生成一个 token 要读 11 GB</strong>；<strong>64 并发时这些读取占解码步的 82%</strong>。<strong>缓存里的 K/V 在循环之间并不改变，所以一次读取本可以服务全部循环</strong>。但<strong>直接复用早先的那次读取会在 RULER 上掉 62 分里的 12 分</strong>。作者发现：<strong>上下文所说的内容可以跨循环复用，前提是每一部分的权重随 query 变化</strong>。<strong>ROLM</strong> 把<strong>上下文的各个 chunk 当作 MoE 层的专家</strong>：<strong>32 个循环里有 3 个让全部专家运行</strong>（这已足够，因为<strong>token 的 query 在头几个循环之后变化很小</strong>）；<strong>其余循环只运行路由器（每 chunk 一次点积）和路由器最信任的那一个专家</strong>。ROLM <strong>无需训练、无需校准</strong>。在 vLLM 中，它<strong>把注意力的内存流量降到 15%</strong>，<strong>Hugin 上解码步快 3.3×、Dory2.0-4B 在 128K 上下文上快 1.7×</strong>；<strong>增益随上下文长度与循环数增长</strong>。在<strong>同一份缓存</strong>上，两个已发表的循环模型方法 FlashLoop 与 WISE <strong>每步耗时是它的两倍</strong>（准确率相当）。跨四个模型族、六个基准，<strong>ROLM 与精确注意力的准确率差距在 1 个点以内，且无显著差异</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>——12-28/29 的公告已落地（最新提交 12-29）。<strong>「混合注意力 + 非前缀复用」本期有实质进展</strong>（ROLM 的循环间读取复用、Bifocal 的远端 KV 共享）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Read Once, Loop Many: Fast Long-Context Decoding for Looped LMs</td>
+<td>循环模型读取复用</td>
+<td>arXiv:2612.46794</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Bifocal: Decoupled Near-Private and Far-Shared KV Drafting</td>
+<td>远距 KV 共享</td>
+<td>arXiv:2612.47059</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Where Conversations Wait: Return-Aware KV Cache Placement in LEO Networks</td>
+<td>LEO 卫星缓存放置</td>
+<td>arXiv:2612.45497</td>
+</tr>
+<tr>
+<td>4</td>
+<td>ZeroLattice: 95B at 2M Context on a Single 32 GB RTX 5090</td>
+<td>消费卡 2M 上下文</td>
+<td>arXiv:2612.47041</td>
+</tr>
+<tr>
+<td>5</td>
+<td>CacheSplice: Self-Speculative System for Long-Context LLM Inference</td>
+<td>低比特+残差比特</td>
+<td>arXiv:2612.45583</td>
+</tr>
+<tr>
+<td>6</td>
+<td>PanoSpec: Draft-as-Prior for Communication-Efficient Speculative Decoding</td>
+<td>量化 KV 省传输</td>
+<td>arXiv:2612.42594</td>
+</tr>
+<tr>
+<td>7</td>
+<td>MemGist: Towards Autonomous Hybrid Memory for LLMs</td>
+<td>混合记忆</td>
+<td>arXiv:2612.45943</td>
+</tr>
+<tr>
+<td>8</td>
+<td>BRACE-KV: Risk-Controlled Budget Selection for KV-Cache Compression</td>
+<td>风险受控预算</td>
+<td>arXiv:2612.45573</td>
+</tr>
+<tr>
+<td>9</td>
+<td>FloodGate: Request Reordering and Throttled Admission for Offline Batch</td>
+<td>离线批调度</td>
+<td>arXiv:2612.43420</td>
+</tr>
+<tr>
+<td>10</td>
+<td>CapsuleGQA: Group-Adaptive Attention Decoding on Multi-HBM Arm SME Servers</td>
+<td>Arm SME 多 HBM</td>
+<td>arXiv:2612.46264</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="kv-2">一、重点方向：循环模型读取复用与远距 KV 共享（2 篇）</h2>
+<h3 id="1-read-once-loop-many-fast-long-context-decoding-for-looped-language-modelsrolm">1. Read Once, Loop Many: Fast Long-Context Decoding for Looped Language Models（ROLM）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.46794">https://arxiv.org/abs/2612.46794</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：循环语言模型 · 跨循环读取复用 · 上下文 chunk 作专家</li>
+</ul>
+<p><strong>摘要</strong>：<strong>循环语言模型每 token 把同一块层复用多次，而每一个循环都重读整份 K/V cache</strong>。<strong>在 4K 上下文下，32 个循环的模型生成一个 token 要读 11 GB</strong>；<strong>64 个并发请求时，这些读取占一个解码步的 82%</strong>。<strong>缓存中的 K/V 在循环之间并不改变，所以一次读取本可服务全部循环</strong>——然而<strong>直接复用早先那次读取会在 RULER 上掉 62 分里的 12 分</strong>。作者发现：<strong>上下文所说的内容可以跨循环复用，只要每一部分的权重随 query 走</strong>。据此提出 <strong>ROLM（Read Once, Loop Many）</strong>：<strong>把上下文的各个 chunk 当作一个 MoE 层的专家</strong>。<strong>32 个循环里有 3 个让全部专家运行</strong>——这已足够，因为<strong>token 的 query 在头几个循环之后变化很小</strong>；<strong>其余循环运行路由器（每个 chunk 一次点积）以及路由器最信任的那一个专家</strong>。<strong>ROLM 无需训练、无需校准</strong>。在 vLLM 中，它<strong>把注意力的内存流量降到 15%</strong>，使<strong>解码步在 Huginn 上快 3.3×、在 Dory2.0-4B 的 128K 上下文上快 1.7×</strong>；<strong>增益随上下文长度与循环数增长</strong>。在<strong>同一份缓存</strong>上，<strong>FlashLoop 与 WISE 这两个已发表的循环模型方法每步耗时是它的两倍</strong>（准确率相当）。跨<strong>四个模型族、六个基准</strong>，<strong>ROLM 与精确注意力的准确率差距在 1 个点以内，且无显著差异</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"K/V 在循环之间不变，所以一次读取可服务全部循环"</strong> ——这是对<strong>"同一份状态被反复读取"类负载</strong>的通用答案（循环模型、多遍推理都适用）。三问回答：<strong>能传</strong>（只读一次、跨循环复用）；<strong>传多大</strong>（<strong>注意力内存流量降到 15%</strong>）；<strong>能直接用</strong>——<strong>但不是原样复用：要按 query 加权各 chunk（MoE 路由）</strong>。<strong>"直接用早先那次读取会掉 12/62 分"</strong> 说明<strong>复用必须带上"权重随 query 变化"这一步</strong>。跨域含义：<strong>若同一 KV 会被多个消费者/多遍读取，与其反复取，不如取一次并按消费方 query 重新加权</strong>。</p>
+<h3 id="2-bifocal-decoupled-near-private-and-far-shared-kv-drafting-for-long-context-speculative-decoding">2. Bifocal: Decoupled Near-Private and Far-Shared KV Drafting for Long-Context Speculative Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.47059">https://arxiv.org/abs/2612.47059</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：近私有环 + 远共享读 · 目标 KV 借用 · GQA 对齐</li>
+</ul>
+<p><strong>摘要</strong>：投机解码把<strong>轻量草稿器</strong>与<strong>并行目标验证</strong>配对。在<strong>长上下文</strong>场景中，<strong>高接受率取决于远距离上下文</strong>，形成<strong>内存-上下文取舍</strong>：<strong>O(1) 滑窗草稿器丢弃长程证据</strong>，而<strong>全历史草稿器维护 O(L) KV cache</strong>，<strong>挤掉并发 GPU 请求或需要主机卸载</strong>。为化解这一取舍，<strong>BIFOCAL</strong> <strong>为附近 token 保留 O(1) 的私有环，并直接从目标缓存读取远距 KV——用目标的一层作为无参数选择器</strong>。对 <strong>MLA 目标</strong>，MLA BIFOCAL 草稿器在近、远状态间<strong>共享一种压缩布局</strong>。但<strong>MLA 草稿在大 batch 时可能增加计算受限开销</strong>，而且<strong>未对齐的近远 KV 混合只对 MLA 目标有效</strong>：在 <strong>GQA 目标</strong>上，<strong>把独立私有 KV 与目标 KV 放进同一个 softmax 会饿死最后一层的远距注意力</strong>。为支持 GQA 草稿，作者提出 <strong>BIFOCAL-ANCHOR</strong>：<strong>通过目标 KV 基上的学习局部残差来对齐近与远的子空间</strong>。在 <strong>128K token</strong> 下，<strong>两种设计都把私有草稿 KV 减少超过 99.6%，且无需主机卸载</strong>。在 <strong>LongCat-Flash-Lite</strong> 上，<strong>BIFOCAL 在五个长上下文检索与 agent 基准上取得最高接受率</strong>，并<strong>比主机卸载的 HiDraft 更快地服务 96 个并发的 64K–128K 请求</strong>。在 <strong>Qwen3-4B/8B</strong> 上，<strong>BIFOCAL-ANCHOR 在八个基准上给出强长上下文接受率</strong>与更高的并发 128K 推理效率。</p>
+<p><strong>对广域的启示</strong>：<strong>"近处自己留一个小环、远处直接读目标的缓存"</strong> ——这是<strong>分层共享 KV</strong> 的优雅形态：<strong>近距用私有环（O(1)），远距共享（不复制）</strong>。三问回答：能传（<strong>远距不传，直接读目标的 KV</strong>）；<strong>传多大</strong>（<strong>私有草稿 KV 减少超过 99.6%</strong>）；<strong>能直接用</strong>——<strong>但 GQA 目标上必须做子空间对齐（BIFOCAL-ANCHOR）</strong>，否则<strong>同一 softmax 会饿死远距注意力</strong>。<strong>"未对齐的近远 KV 混合只对 MLA 有效"</strong> 是一条具体的跨架构陷阱：<strong>跨域合并不同来源的 KV 时，要先检查它们的表示是否对齐</strong>。</p>
+<hr />
+<h2 id="leo-1">二、跨广域：LEO 星座的返回感知缓存放置（1 篇）</h2>
+<h3 id="3-where-conversations-wait-return-aware-kv-cache-placement-for-llm-serving-in-leo-networks">3. Where Conversations Wait: Return-Aware KV Cache Placement for LLM Serving in LEO Networks</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45497">https://arxiv.org/abs/2612.45497</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：LEO 卫星 · 返回感知放置 · 星间带宽</li>
+</ul>
+<p><strong>摘要</strong>：在<strong>地面网关连通性有限</strong>的情况下，<strong>低地球轨道（LEO）卫星</strong>可以为超出地面覆盖的用户运行 LLM。<strong>后续轮次可以复用早前轮次的 KV cache</strong>。<strong>卫星切换之后，后续请求可能到达一颗卫星、而它的缓存仍在另一颗卫星上</strong>。<strong>在每次切换时迁移 KV cache，会在复用前反复搬运它，消耗星间带宽</strong>；而<strong>在后续请求到达时才去取，会增加 TTFT</strong>。为解决这一问题，作者提出 <strong>Return-Aware State Placement（RASP）</strong>，<strong>决定何时、何地移动空闲缓存</strong>。<strong>RASP 从观测到的停顿估计返回时间</strong>，并把它映射到<strong>访问窗口</strong>。<strong>利用负载预测，它选择"预测的访问卫星"或其一跳邻居</strong>。<strong>如果那颗卫星没有该缓存，RASP 在轮次结束时发起直接传输，跳过在中间访问卫星上的放置</strong>。在<strong>类 Starlink 星座的 trace 驱动仿真</strong>中：<strong>在周期性重选与粘性切换两种策略下，RASP 相对"每次切换都迁移"分别少传 58.0% 与 10.2% 的空闲缓存数据</strong>；它<strong>把 SLO 达成率从 85.08% 提到 99.15%、从 85.84% 提到 99.08%</strong>。与<strong>"到达时才取"</strong>相比，<strong>轮次结束时的放置降低了中位后续轮 TTFT，但提高了 P75–P95 TTFT 与空闲缓存流量</strong>。</p>
+<p><strong>对广域的启示</strong>：这是<strong>本期最贴合"跨广域 KV 传输"的一篇</strong>，而且场景是<strong>星间链路 + 切换</strong>——比数据中心跨区更极端。三条直接可搬：①<strong>"每次切换都迁移会在复用前反复搬运"</strong> ——<strong>迁移太频繁反而浪费带宽</strong>；②<strong>从观测到的停顿估计返回时间、映射到访问窗口</strong>——<strong>用"用户何时回来"决定何时搬</strong>（与 BraidKV 的"按加载速度需求放置"互补，这里按<strong>返回时间</strong>）；③<strong>"轮次结束时直接传到预测访问节点、跳过中间节点"</strong> 比<strong>"到达时才取"</strong> 降低中位 TTFT，但<strong>抬高 P75–P95 与空闲流量</strong>——<strong>这是一条明确的取舍，不是全面胜利</strong>。</p>
+<hr />
+<h2 id="2m-3">三、单卡 2M 上下文、低比特+残差比特与边传边省（3 篇）</h2>
+<h3 id="4-zerolattice-running-a-95b-language-model-at-2m-context-on-a-single-32-gb-rtx-5090">4. ZeroLattice: Running a 95B Language Model at 2M Context on a Single 32 GB RTX 5090</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.47041">https://arxiv.org/abs/2612.47041</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：消费卡单卡 · 2-bit 稀疏 KV + NVMe 层 · 精确循环回滚</li>
+</ul>
+<p><strong>摘要</strong>：<strong>Mistral 5 Nano</strong> 是一个 <strong>95.2B 参数</strong>的语言模型，<strong>原生 4-bit 精度下需要 58 GB</strong>——<strong>几乎是 32 GB 消费级 RTX 5090 的两倍</strong>。<strong>把权重溢出到系统内存会让速度崩到 3.3 tok/s</strong>。然而<strong>只缩小路由 MoE 权重会错过更大的问题</strong>：<strong>每 token 读取的字节中 87.7% 是非 MoE</strong>，而<strong>Python 开销、KV-cache 增长与循环状态回滚让 GPU 一直等待</strong>。<strong>ZeroLattice</strong> 是一个<strong>独立的 C++20 与 CUDA 引擎</strong>，<strong>把整个 95B 模型放进 32 GB 显存、零主机权重卸载</strong>，<strong>在锁定的 420 W 功耗上限下</strong>。它结合<strong>混合精度压缩与双流执行、快速词表筛选、由 Linux hugepage 与 NVMe 层支撑的 2-bit 稀疏 KV 压缩、以及带精确循环回滚的压缩投机草稿器</strong>。在<strong>默认时钟</strong>下：<strong>原始解码 320–333 tok/s（相对 llama.cpp 1.58–1.64×）、prefill 10k tok/s、逐位精确代码编辑 1,830 tok/s、单 GPU 上 2M token 上下文驻留</strong>。在公开基准上：<strong>AIME 2025 93.33%、LiveCodeBench v6 89.33%</strong>、<strong>SWE-bench Verified 首轮解出 39/50（重试后 41/50）</strong>（比 llama.cpp 快），并在<strong>25 分钟 soak 中完成 3,382 个零错误请求</strong>。作者开源 v1.0.0 引擎、内核、权重与可复现基准。</p>
+<p><strong>对广域的启示</strong>：<strong>"每 token 读取的字节中 87.7% 是非 MoE"</strong> ——一个反直觉的容量结论：<strong>该压的不只是"看起来大"的专家权重</strong>。而 <strong>2-bit 稀疏 KV 压缩 + Linux hugepage + NVMe 层</strong> 是<strong>单卡扩展到 2M 上下文</strong>的组合：<strong>把 KV 分层的思路做进消费级机器</strong>。<strong>"精确循环回滚"</strong> 也提示：<strong>投机解码在循环模型上需要可回滚的循环状态</strong>（与 PlateauTree、Everett 同向）。<strong>320–333 tok/s、2M 上下文</strong> 说明<strong>"单卡百万级上下文"已经不只靠量化权重</strong>。</p>
+<h3 id="5-cachesplice-an-efficient-self-speculative-system-for-long-context-llm-inference">5. CacheSplice: An Efficient Self-Speculative System for Long-Context LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45583">https://arxiv.org/abs/2612.45583</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：低比特 GPU 草稿 + 残差比特主机 · 混合精度验证</li>
+</ul>
+<p><strong>摘要</strong>：LLM 越来越用于长上下文应用（代码理解、文档分析、agent）。在长上下文推理中，<strong>KV cache 同时是 GPU 内存与解码速度的瓶颈</strong>。现有长上下文优化<strong>无法同时达到低 GPU 内存、高速度与高准确率</strong>。作者提出 <strong>CacheSplice</strong>：一个<strong>高效的自投机推理系统</strong>。它引入一种<strong>高效的 KV 表示</strong>：<strong>把低比特 KV cache 留在 GPU 内存里用于起草，并把残差比特卸载到主机内存</strong>。为<strong>以很少的数据搬运保住准确率</strong>，作者提出<strong>混合精度验证</strong>：<strong>只为重要条目把残差比特拼接回来、其余上下文用低比特 KV cache</strong>。他们进一步开发了<strong>直接在低比特 KV cache 上计算的高效注意力内核</strong>，并<strong>使配置适配模型、硬件与负载</strong>。在 <strong>A100</strong> 系统上评测：CacheSplice <strong>把 GPU 内存中的 KV cache 减少最多 5.5×</strong>，<strong>解码吞吐相对 vLLM 提高最多 3.3×</strong>，同时<strong>匹配全精度推理的准确率</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"低比特留本地（用于起草）、残差比特放远端（按需拼接）"</strong> ——这是<strong>跨域传输里"基准 + 增量"的另一形态</strong>：<strong>大部分场景只用低比特基准</strong>，<strong>只有重要条目才需要把残差取回来</strong>。三问回答：能传（<strong>残差比特</strong>）；传多大（<strong>GPU 内 KV 减少最多 5.5×</strong>）；<strong>能直接用</strong>（<strong>混合精度验证：重要条目拼回残差、其余用低比特</strong>）。<strong>"以很少的数据搬运保住准确率"</strong> 正是跨域想要的取舍；<strong>吞吐 3.3×</strong> 说明<strong>省内存与提速度可以同时拿到</strong>。</p>
+<h3 id="6-panospec-draft-as-prior-for-communication-efficient-speculative-decoding-with-kv-cache-offloading">6. PanoSpec: Draft-as-Prior for Communication-Efficient Speculative Decoding with KV Cache Offloading</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.42594">https://arxiv.org/abs/2612.42594</a></li>
+<li><strong>时间</strong>：2026-12-26</li>
+<li><strong>方向</strong>：量化 KV 即先验 · 减少每次验证传输 · 逐位恢复</li>
+</ul>
+<p><strong>摘要</strong>：在长上下文推理中，<strong>自投机解码降低了 GPU 取回被卸载 KV cache 的频率，但每次验证仍可能从主机传输完整历史</strong>。作者展示：<strong>用于起草的量化 KV cache 同时也能减少每趟传输的字节数</strong>。<strong>PanoSpec 用短码来区分每个量化区间内的 BF16 取值</strong>。<strong>GPU 从这些区间推断码宽，以并行、逐位精确地恢复</strong>。<strong>这些更小的传输缩短了验证、提高了解码吞吐——即便草稿预测保持不变</strong>。<strong>给定 GPU 内存预算与规定的草稿取值，作者推导出每块做逐位恢复所需的最小固定附加比特数</strong>。在两个模型上，<strong>PanoSpec 相对每个模型所评测的最快稀疏或量化起草基线，把单 GPU 解码吞吐提高 37.5%–55.9%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"用于起草的量化 KV 同时是传输的压缩先验"</strong> ——<strong>一份数据两用</strong>：<strong>既给草稿器用（低比特），又当传输格式（短码 + 按需恢复）</strong>。跨域含义：<strong>跨域验证/取回不必传完整 BF16 历史</strong>——<strong>GPU 已知量化区间，只需传能区分区间内取值的短码即可逐位恢复</strong>。<strong>"即便草稿预测不变，减少传输本身就提高吞吐"</strong> 说明<strong>在长上下文下，传输字节数是独立瓶颈</strong>。<strong>每块最小附加比特数有解析推导</strong>，这与 EmbedKV 的"按率失真排序的位平面"是同一类思路：<strong>可伸缩的表示，按当前带宽截断</strong>。</p>
+<hr />
+<h2 id="3">四、混合记忆、风险受控预算与离线批调度（3 篇）</h2>
+<h3 id="7-memgist-towards-autonomous-hybrid-memory-for-large-language-models">7. MemGist: Towards Autonomous Hybrid Memory for Large Language Models</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45943">https://arxiv.org/abs/2612.45943</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：原生记忆 · 潜变量 + 逐字文本 · 自主管理</li>
+</ul>
+<p><strong>摘要</strong>：LLM 在长期交互与长程 agent 任务中的使用，<strong>要求高效可靠的记忆机制</strong>。近期工作探索了<strong>原生记忆架构</strong>——把记忆操作整合进 LLM 自身计算，实现高效、端到端可训练的记忆管理。但<strong>现有原生记忆架构常因潜变量压缩而信息损失</strong>，也<strong>因预定义的内存管理策略而适应性有限</strong>。为此作者提出 <strong>MemGist</strong>：一个<strong>具有混合记忆表示与自主记忆管理的原生记忆架构</strong>。<strong>MemGist 把历史信息编码进所选记忆 token 的、上下文相关的隐状态中</strong>——这些隐状态<strong>既充当紧凑的工作表示，又充当检索成对逐字文本的原生索引</strong>，从而<strong>在效率与信息保真之间取得平衡</strong>。通过专用记忆 token，<strong>MemGist 自主决定保留什么、何时回忆潜变量记忆、何时取回逐字细节</strong>，从而在多样场景中实现自适应记忆管理。作者用<strong>三段有监督微调</strong>让 MemGist 逐步学会<strong>编码与使用潜变量记忆、自主管理记忆的存储与回忆、在需要时取回逐字细节</strong>，随后用<strong>强化学习</strong>进一步探索与精炼记忆管理策略。在多样基准上 MemGist 优于其他原生记忆架构；<strong>在 128K token 历史上，MemGist 相对全 KV cache 基线取得 3.66× 的解码加速</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"紧凑工作表示 + 原生索引 + 逐字文本回退"</strong> ——这与我们此前收录的 SpillKV 的"四层记忆"、MemE-WAM 的多尺度相似，但更强调<strong>自主决定</strong>（<strong>保留什么、何时回忆、何时取回逐字</strong>）。跨域含义：<strong>跨域长期记忆可以只传"记忆 token 的隐状态"这类紧凑表示</strong>，把<strong>逐字文本留在来源处</strong>、需要时再取——<strong>这天然是"摘要 + 回源"的两级结构</strong>。<strong>128K 历史 3.66× 解码加速</strong> 是量级参考。</p>
+<h3 id="8-brace-kv-risk-controlled-budget-selection-for-kv-cache-compression">8. BRACE-KV: Risk-Controlled Budget Selection for KV-Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45573">https://arxiv.org/abs/2612.45573</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：逐请求预算 · 下配风险控制 · 稳定预算阈值</li>
+</ul>
+<p><strong>摘要</strong>：KV-cache 内存是长上下文推理的主要瓶颈。<strong>大多数现有 KV-cache 压缩方法给所有请求分配固定缓存预算</strong>，导致<strong>要么过配（浪费 KV cache）、要么欠配（可能使任务性能分数即 task score 退化）</strong>。作者提出 <strong>BRACE-KV</strong>：一个<strong>为每个请求选择缓存预算、同时控制 KV-cache 欠配概率</strong>的框架。由于<strong>任务分并不总随缓存预算单调上升</strong>，BRACE-KV <strong>把"稳定预算需求"定义为：从该最小缓存预算起，所有更高的已测预算都保持在 FullKV 分数（使用完整、无压缩 KV cache 得到的任务分）的预定义性能容忍度之内</strong>。作者证明：<strong>KV-cache 欠配由每个请求的单个临界分数（critical score）刻画</strong>，从而<strong>能在留出数据上校准决策阈值</strong>，并对校准样本给出<strong>高概率保证：未来欠配风险不超过用户指定的目标</strong>。在 <strong>LongBench 上四个 8B 模型-后端设置</strong>中：<strong>BRACE-KV 配合临界分数校准，在任何已校准策略中使用最低的平均选中预算——FullKV 的 38.86%（在规定欠配风险上限下）</strong>。<strong>受同一上限约束的已校准固定策略要用 2.32 倍的预算</strong>。一个<strong>数据集身份路由诊断</strong>进一步表明：<strong>临界分数策略在推理时不使用数据集身份，就恢复了"固定策略到路由策略"预算差距的 91.8%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"任务分不总随预算单调上升"</strong>，所以<strong>"稳定预算需求"要定义为"从该预算起，所有更高预算都在容忍度内"</strong>——这个定义直接可用于跨域<strong>"该传多少 KV"</strong>的决策。而<strong>"欠配由每个请求的单个临界分数刻画"</strong>让<strong>阈值可以在留出数据上校准并给出高概率保证</strong>——这是跨域<strong>风险受控地选择压缩率</strong>的可用方法论。<strong>均值 38.86% 的预算 vs 固定策略 2.32 倍</strong> 说明<strong>逐请求决策的收益很大</strong>；<strong>91.8% 的差距不用数据集身份就能恢复</strong> 说明<strong>该临界分数确实捕捉到了请求难度，而不是记住了数据集</strong>。</p>
+<h3 id="9-floodgate-request-reordering-and-throttled-admission-for-offline-llm-batch-inference">9. FloodGate: Request Reordering and Throttled Admission for Offline LLM Batch Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.43420">https://arxiv.org/abs/2612.43420</a></li>
+<li><strong>时间</strong>：2026-12-27</li>
+<li><strong>方向</strong>：离线批调度 · 先长解码后准入 · KV 足迹门控</li>
+</ul>
+<p><strong>摘要</strong>：<strong>离线 LLM 批任务</strong>（合成数据生成、模型评测、蒸馏）<strong>一次性提交所有请求、只关心吞吐</strong>，但像 vLLM 这样的引擎<strong>用为在线服务设计的机制来调度它们</strong>：<strong>FCFS 准入、面向延迟调好的调度旋钮、以及只在 KV cache 溢出后才抢占</strong>。作者揭示这种错配的两项代价：<strong>准入顺序会留下稀疏的纯解码步，其算术强度比 GPU 的 ridge point 低两个数量级</strong>；而<strong>反应式抢占最多浪费全部已调度工作的 20.8% 去重算被驱逐的 KV 状态</strong>。作者提出 <strong>FloodGate</strong>：一个<strong>利用对整个工作负载的提前知识</strong>的离线批调度器。它<strong>用闭式规则设置 vLLM 的 batch size（距最优约 1% 以内）</strong>；<strong>先准入长解码请求，使每一步都混合 prefill 与 decode</strong>；并<strong>加一个准入门 E，在缓存溢出前限制已准入请求的 KV 足迹</strong>。三者都在<strong>算术强度饱和与浪费重算之间权衡</strong>；<strong>完全消除抢占反而是最慢的设置</strong>。在 <strong>ShareGPT 请求、Llama-3.1-8B、A100</strong> 上：<strong>FloodGate 端到端比 vLLM 默认快 17.8%</strong>，<strong>相对仅重排序把 KV 重算削减 83%</strong>，并把 <strong>GPU 时间带到"计算饱和上限"的 86%</strong>。跨<strong>三个模型（加 Qwen3-8B、Gemma-3-4B）与三个聊天/数学数据集（加 LMSYS-Chat-1M、NuminaMath-CoT）</strong>，<strong>最多快 19.6%（平均 11.4%）</strong>。<strong>更松的门给 8B 模型在长 prompt arXiv 上带来 17%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"FCFS 准入会留下纯解码步、算术强度低两个数量级"</strong> ——<strong>离线/批场景要主动混合 prefill 与 decode 才能喂饱 GPU</strong>。而<strong>"抢先算后重算最多浪费 20.8% 的已调度工作"</strong> 对跨域尤其重要：<strong>跨域重算意味着再去取一次数</strong>，浪费更大。<strong>"完全消除抢占反而是最慢的设置"</strong> 是个诚实的反直觉结论：<strong>保留有限抢占 + 迁徙准入门才是最优</strong>。<strong>准入门 E 限制 KV 足迹</strong> 也与 Cardea、RampMeter 同向。</p>
+<hr />
+<h2 id="arm-sme-hbm-1">五、Arm SME 多 HBM 解码（1 篇）</h2>
+<h3 id="10-capsulegqa-group-adaptive-attention-decoding-on-multi-hbm-arm-sme-servers">10. CapsuleGQA: Group-Adaptive Attention Decoding on Multi-HBM Arm SME Servers</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.46264">https://arxiv.org/abs/2612.46264</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：GQA 解码 · KV capsule · 多 HBM 域调度</li>
+</ul>
+<p><strong>摘要</strong>：<strong>分组查询注意力（GQA）解码</strong>是 LLM 推理服务的核心计算阶段：<strong>生成每个 token 都要重扫不断增长的 KV cache</strong>，对内存带宽与矩阵计算效率提出很高要求。配有 <strong>Arm 可扩展矩阵扩展（SME）与多个高带宽内存（HBM）域</strong>的服务器<strong>兼具高带宽与外积计算能力</strong>、可加速解码。然而<strong>现有实现使用固定的 tile 布局</strong>，在<strong>窄 query 组</strong>下<strong>让许多 SME tile 闲置</strong>；<strong>整请求粒度的调度</strong>在<strong>低并发</strong>时<strong>让许多核闲置</strong>，并在<strong>请求长度可变</strong>时造成<strong>跨 HBM 域的负载不均</strong>。作者提出 <strong>CapsuleGQA</strong>：一个面向多 HBM Arm SME 服务器的 GQA 解码框架，<strong>把"组自适应核内计算"与"多域层级调度"协同设计</strong>。<strong>CapsuleGQA 把连续的 key 与 value 打包成 KV capsule，以匹配两次外积</strong>；它<strong>按 query 组宽度调整核内 tile 布局与在线 softmax 计算</strong>，减少<strong>冗余外积与单独的转置</strong>。在 <strong>capsule 粒度</strong>上，一个<strong>层级调度器</strong>协调<strong>域间数据放置与域内任务分配</strong>，以保住<strong>本地 HBM 访问与多核负载均衡</strong>。在一台 <strong>592 核、16 个 HBM 域的 Arm SME 服务器</strong>上，CapsuleGQA <strong>在 20 个 GQA 解码负载上相对当前 SOTA 基线取得 1.211× 到 18.249× 的加速</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"固定 tile 布局在窄 query 组下让许多 SME tile 闲置；整请求调度在低并发时让许多核闲置"</strong> ——<strong>硬件资源按"请求粒度"分配会浪费</strong>。CapsuleGQA 的<strong>"KV capsule 粒度"</strong>（与页、块同层级的第三类粒度）既是<strong>计算粒度</strong>又是<strong>调度粒度</strong>。跨域含义：<strong>调度与数据放置的粒度应当匹配硬件的实际并行单元</strong>（<strong>KV capsule 对齐两次外积、并且按 HBM 域本地放置</strong>）。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"K/V 在循环之间不变，一次读取可服务全部循环"</strong>（ROLM）：<strong>但不能原样复用，要按 query 加权各 chunk（MoE 路由）</strong>；<strong>3/32 循环用全部专家</strong>；<strong>注意力内存流量 15%、解码 3.3×（Huginn）/1.7×（Dory2.0-4B 128K）</strong>。</li>
+<li><strong>"近处留小环、远处直接读目标缓存"</strong>（Bifocal）：<strong>私有草稿 KV 减少超过 99.6%</strong>；但 <strong>GQA 目标上近远 KV 放进同一 softmax 会饿死远距注意力</strong>——<strong>跨架构合并 KV 前先检查表示是否对齐</strong>。</li>
+<li><strong>"每次切换都迁移会在复用前反复搬运"</strong>（RASP，LEO 卫星）：<strong>从观测到的停顿估计返回时间、映射到访问窗口</strong>；<strong>空闲缓存数据少传 58.0%/10.2%、SLO 85.08%→99.15%</strong>；但<strong>轮次结束放置抬高 P75–P95 TTFT</strong>。</li>
+<li><strong>"每 token 读取的字节中 87.7% 是非 MoE"</strong>（ZeroLattice）：<strong>该压的不只是专家权重</strong>；<strong>2-bit 稀疏 KV + hugepage + NVMe 层</strong>让<strong>消费卡单卡 2M 上下文</strong>。</li>
+<li><strong>"任务分不总随预算单调上升"</strong>（BRACE-KV）：<strong>"稳定预算需求"定义为"从该预算起，所有更高预算都在容忍度内"</strong>；<strong>临界分数</strong>让阈值可校准；<strong>均值只用 38.86% 预算</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>新公告批次</strong>（12-28/29）；「混合注意力 + 非前缀复用」有实质进展（ROLM、Bifocal）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-30.html"><span class="dir">← 上一期</span><span class="d">12月30日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

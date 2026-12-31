@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2027-01-01</title>
+<meta name="description" content="2027-01-01 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2027年1月1日 · 周五</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2027-01-01">KV Cache 论文日报 · 2027-01-01</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合/循环架构的缓存与状态 2 篇（重点方向）· 可复现推理 1 篇 · KV 压缩（变换编码 / INT4 内核 / 物理感知）3 篇 · 闭环路由与弹性统一内存 2 篇 · 视频与 Web agent 的稀疏复用 2 篇</p>
+<p><strong>本期主线</strong>：<strong>「最后一遍循环的 KV 缓存」把循环模型的注意力内存压回一圈大小</strong>。<em>Dory2.0 4B</em> 是一个 <strong>4B 参数循环语言模型</strong>，<strong>精度随每 token 的循环数提升</strong>：它是<strong>结合 Gated DeltaProduct 与注意力层的混合模型</strong>，<strong>把同一个共享循环块跑 1 到 4 遍</strong>，让<strong>单个 checkpoint 服务多种推理算力预算而不增加参数</strong>。其循环机制含<strong>自适应 delta 更新</strong>（学习每个 token 的隐状态每一圈走多远）与<strong>循环条件化</strong>（告诉循环块它处在所请求循环数中的第几位）。作者还引入<strong>深度蒸馏</strong>——<strong>用更多循环的模型作教师，去教自己更少循环的版本</strong>，在每个循环数上都提高平均分（一圈时增益最大）。跨 <strong>13 个基准</strong>，<strong>循环数从 1 提到 4 把平均分从 43.3 提到 58.6</strong>，<strong>与总参数近 9 倍的模型相当</strong>，同时<strong>输出长度减少 44%</strong>。为提效，它采用 <strong>last-loop KV caching，把注意力 KV 内存保持在一圈时的大小</strong>，以及<strong>自投机解码，用同一 checkpoint 达到标准四圈解码最多 1.78× 的解码吞吐</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>——12-29/30 的公告已落地（最新提交 12-30）。<strong>「混合注意力 + 非前缀复用」本期有实质进展</strong>（Dory2.0 的 last-loop KV caching、MambaMolt 的循环状态低秩截断）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Dory2.0 4B: A Looped Language Model That Teaches Itself</td>
+<td>最后一遍循环 KV 缓存</td>
+<td>arXiv:2612.47240</td>
+</tr>
+<tr>
+<td>2</td>
+<td>MambaMolt: Low-Rank Recurrent State Truncation with Iterative SVD Update</td>
+<td>循环状态低秩截断</td>
+<td>arXiv:2612.48579</td>
+</tr>
+<tr>
+<td>3</td>
+<td>InvariKV: Fast, Bit-Reproducible Inference for Long Reasoning Chains</td>
+<td>调度不变的可复现</td>
+<td>arXiv:2612.48839</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Three Bits Are Enough: Training-Free Transform Coding of the KV Cache</td>
+<td>3-bit 变换编码</td>
+<td>arXiv:2612.49014</td>
+</tr>
+<tr>
+<td>5</td>
+<td>WaveFit: Wave-Aware Split Selection for INT4 KV-Cache Decode Attention</td>
+<td>INT4 解码内核</td>
+<td>arXiv:2612.48034</td>
+</tr>
+<tr>
+<td>6</td>
+<td>PhysCache: Training-Free Physics-Aware KV Cache Compression</td>
+<td>物理感知压缩</td>
+<td>arXiv:2612.48432</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Closed-Loop Routing and Reuse-Value KV Cache Management for PD Agentic Serving</td>
+<td>闭环路由与复用价值</td>
+<td>arXiv:2612.48021</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Elastic Unified-Memory Co-Packing: Bidirectional KV-Sandbox Slab Swapping</td>
+<td>统一内存弹性协同</td>
+<td>arXiv:2612.47674</td>
+</tr>
+<tr>
+<td>9</td>
+<td>ResAR: Efficient Residual-Centric Inference for Spacetime Autoregressive Video</td>
+<td>残差中心视频推理</td>
+<td>arXiv:2612.48955</td>
+</tr>
+<tr>
+<td>10</td>
+<td>BrowSA: Semantic Aware Sparse Attention for Web Agents with KV Cache Packing</td>
+<td>语义边界 + KV 打包</td>
+<td>arXiv:2612.47797</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：混合/循环架构的缓存与状态（2 篇）</h2>
+<h3 id="1-dory20-4b-a-looped-language-model-that-teaches-itself">1. Dory2.0 4B: A Looped Language Model That Teaches Itself</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.47240">https://arxiv.org/abs/2612.47240</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：混合循环模型 · last-loop KV 缓存 · 自投机</li>
+</ul>
+<p><strong>摘要</strong>：<strong>Dory2.0</strong> 是一个 <strong>4B 参数的循环语言模型</strong>，<strong>精度随每 token 的循环数提升</strong>。它是一个<strong>混合模型</strong>，<strong>结合 Gated DeltaProduct 与注意力层</strong>，<strong>把同一个共享循环块应用 1 到 4 次</strong>，让<strong>单个 checkpoint 服务多种推理算力预算而不增加参数</strong>。其循环机制包含<strong>自适应 delta 更新</strong>（学习每个 token 的隐状态在每一圈移动多远）与<strong>循环条件化</strong>（告诉循环块它处在所请求循环数中的位置）。作者还引入<strong>深度蒸馏</strong>——一个<strong>后训练阶段，让更多循环的模型作教师、教更少循环的自己</strong>，在每个循环数上都提高平均分（<strong>一圈时增益最大</strong>）。跨 <strong>13 个基准</strong>，<strong>把循环数从 1 提到 4 使平均分从 43.3 升到 58.6</strong>，<strong>与总参数近 9 倍的模型相当</strong>，同时<strong>输出长度减少 44%</strong>。为提效，作者应用 <strong>last-loop KV caching（把注意力 KV 内存保持在一圈时的大小）</strong>与<strong>自投机解码（用同一 checkpoint 达到标准四圈解码最多 1.78× 的解码吞吐）</strong>。权重以 BF16、NVFP4 与 GGUF 发布。</p>
+<p><strong>对广域的启示</strong>：<strong>"注意力 KV 内存保持在一圈时的大小"</strong> ——这是循环/混合模型最该被记住的一条：<strong>循环增加计算深度，但不增加 KV 内存</strong>。三问回答：<strong>能传</strong>（注意力 KV 只有"最后一遍"的大小）；<strong>传多大</strong>（<strong>一圈时的尺寸</strong>，与循环数无关）；<strong>能直接用</strong>（<strong>循环块共享</strong>，但需要循环条件化告诉它深度位置）。<strong>"深度蒸馏：更多循环教更少循环"</strong> 也提示：<strong>一个模型可以用不同循环数服务不同预算</strong>——跨域可按链路条件选循环数。<strong>"1.78× 自投机解码"</strong> 说明<strong>循环模型适合用浅循环起草、深循环验证</strong>（与 PlateauTree、ROLM 同向）。</p>
+<h3 id="2-mambamolt-low-rank-recurrent-state-truncation-with-iterative-svd-update-for-memory-efficient-hybrid-mamba-inference">2. MambaMolt: Low-Rank Recurrent State Truncation with Iterative SVD Update for Memory-Efficient Hybrid Mamba Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.48579">https://arxiv.org/abs/2612.48579</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：混合 Mamba · 循环状态低秩截断 · 读出加权</li>
+</ul>
+<p><strong>摘要</strong>：<strong>混合语言模型通过循环层降低 KV cache 增长，但每请求的循环状态在大 batch 服务中可能主导 GPU 内存</strong>。<strong>状态量化能减少存储，却可能通过反复舍入丢弃小的更新</strong>。作者观察到：<strong>循环状态能量集中在少数几个奇异方向上，且这些方向在解码过程中演化</strong>，而<strong>仅凭奇异值并不能完全刻画它们对未来输出的重要性</strong>。<strong>MambaMolt</strong> 利用<strong>标量衰减与秩一写入</strong>，<strong>通过增量 SVD 更新低秩因子而不做稠密重建</strong>。<strong>Readout-Weighted Truncation（RWT）</strong>在<strong>模型级校准启用时</strong>把<strong>未来读出的重要性</strong>纳入；<strong>Head-Wise Rank Calibration（HRC）</strong>按<strong>头敏感度</strong>分配秩。作者结合<strong>数值稳定化与混合精度因子存储</strong>，并实现<strong>读出优先的内核融合</strong>以降低解码开销。<strong>HRC 下 Mamba-2 混合模型平均秩 4、Qwen3.5 平均秩 8</strong>：MambaMolt 在<strong>四个混合模型上每状态元素只需 1.3–2.0 有效比特</strong>。三个混合模型上，<strong>64K 检索与四任务平均推理准确率分别保持在 FP32 状态 Dense 的 0.25 与 2.0 个百分点以内</strong>。平均秩 4 时，MambaMolt <strong>在 Nemotron Nano 9B v2 上取得最多 1.62× 的匹配 batch 解码加速、在 Nemotron 3 Super 120B 上取得最多 2.59× 的峰值吞吐</strong>（仅效率），均相对 FP16 状态 Dense。</p>
+<p><strong>对广域的启示</strong>：<strong>"循环状态能量集中在少数奇异方向、且这些方向在解码中演化；奇异值不足以刻画重要性"</strong> ——这与我们此前收录的 ReBasis（子空间漂移）、FastRebase（秩分配与追踪解耦）构成一条清晰的线：<strong>循环状态的压缩必须同时跟踪"方向漂移"与"未来读出重要性"</strong>。三问回答：能传（<strong>低秩因子</strong>）；<strong>传多大</strong>（<strong>1.3–2.0 有效比特/状态元素</strong>）；<strong>能直接用</strong>——<strong>需增量 SVD 更新与读出优先内核</strong>。<strong>"反复舍入会丢弃小更新"</strong> 是对量化循环状态的明确警告。</p>
+<hr />
+<h2 id="1">二、可复现推理（1 篇）</h2>
+<h3 id="3-invarikv-a-fast-bit-reproducible-inference-system-for-long-reasoning-chains">3. InvariKV: A Fast, Bit-Reproducible Inference System for Long Reasoning Chains</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.48839">https://arxiv.org/abs/2612.48839</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：调度不变性 · 4-bit 驱逐缓存 · 精确投机</li>
+</ul>
+<p><strong>摘要</strong>：服务引擎现在提供<strong>可复现推理</strong>：<strong>一个请求与种子在任何负载下都给出相同输出</strong>。这在<strong>长推理链</strong>上最重要——<strong>仅负载本身就让 4B 模型在 vLLM 的 AIME 分数在 60 题里从 38 变到 47</strong>——但<strong>它要付出速度代价</strong>：vLLM 与 SGLang 的可复现模式<strong>只有在限制并发以避免抢占时才成立</strong>，而那样<strong>比 vLLM 最快模式慢 8–10×</strong>。<strong>压缩 KV cache、投机解码与动态调度</strong>本可赢回速度，但<strong>三者合起来会让输出依赖调度</strong>：<strong>即便 batch 不变数值</strong>，<strong>所有 45 条发生驱逐的 AIME 链在每步 token 数改变时都会分叉</strong>。以<strong>可复现性为设计约束</strong>，<strong>InvariKV 协同设计一个 4-bit 驱逐缓存、一个多位置内核、以及面向调度不变性的调度</strong>：<strong>缓存状态只依赖于已提交的 token</strong>。作者<strong>证明这使投机解码精确</strong>，并给出<strong>五条充分规则</strong>（消融显示全都需要；其中三条针对缓存，代价是 3% 吞吐）。在<strong>预设槽位数</strong>下，输出在<strong>所有测试中的不同负载、步长与抢占下逐位一致</strong>，覆盖<strong>六个模型、至 64k token</strong>。在 4B 上，InvariKV <strong>比他们自己用 FP8 缓存的引擎（同样可复现）快 1.59–1.68×</strong>。在<strong>内存压力下的长链</strong>上，它甚至<strong>比 vLLM 最快的不可复现模式快 1.08–1.32×</strong>。种子平均准确率<strong>与全缓存相差 1.1 个点以内</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"缓存状态只依赖已提交的 token"</strong> ——这是<strong>调度不变性</strong>的核心不变式，对跨域尤其重要：<strong>跨域取数/预取/重排会改变执行顺序，若缓存状态依赖调度，输出就会变</strong>。<strong>"所有 45 条驱逐的 AIME 链在每步 token 数改变时都分叉"</strong> 是一个惊人而具体的警告：<strong>驱逐 + 变步长 = 输出不可复现</strong>。三问回答：<strong>能传</strong>（4-bit 驱逐缓存）；<strong>传多大</strong>（<strong>4-bit，且比 FP8 引擎快 1.59–1.68×</strong>）；<strong>能直接用</strong>——<strong>但必须满足五条调度不变性规则</strong>。<strong>"可复现模式比最快模式慢 8–10×，而 InvariKV 在长链内存压力下反超最快模式 1.08–1.32×"</strong> 说明<strong>可复现不必以速度为代价</strong>。</p>
+<hr />
+<h2 id="kv-int4-3">三、KV 压缩：变换编码、INT4 内核、物理感知（3 篇）</h2>
+<h3 id="4-three-bits-are-enough-training-free-transform-coding-of-the-key-value-cachefap">4. Three Bits Are Enough: Training-Free Transform Coding of the Key-Value Cache（FaP）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.49014">https://arxiv.org/abs/2612.49014</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：多基变换编码 · 3-bit · 元数据计费</li>
+</ul>
+<p><strong>摘要</strong>：<strong>KV cache 主导长上下文推理的内存，且越来越多被跨内存层存储与共享</strong>。作者提出 <strong>FaP</strong>：一个<strong>免训练的变换编码器</strong>。<strong>不同类型的 token（注意力 sink、分隔符、普通内容）有不同的统计特性，没有单一基适合它们全部</strong>。因此该编码器<strong>为每一层学习若干个主成分基，并把每个 token 编码在"表示它误差最小"的那个基里</strong>。<strong>key 在与旋转位置编码（RoPE）兼容的坐标中编码，并按 query 对各方向的使用程度加权</strong>。<strong>FaP 然后给每个系数 0 到 8 比特</strong>，<strong>在比特预算内选择使实测失真最小的分配（拉格朗日规则）</strong>，并<strong>把每一块元数据都计入该预算</strong>。作者在<strong>相同 prefill、校准数据与比特计费</strong>下与五个已发表方法比较：<strong>配方在四个开发模型上冻结、原样跑在五个未用于开发的指令微调模型上</strong>（含一个新家族）。<strong>在 3 bit 下，FaP 让 73–83% 的 LongBench 答案与未压缩模型完全相同</strong>，而<strong>最强已发表变换编码器 AATC 为 58–76%</strong>；<strong>经 Holm 校正后差距在每个模型上都显著</strong>，在 <strong>2.7 bit 与分块 prefill 下同样成立</strong>。FaP <strong>在全部 20 次与四个 3–3.5-bit 基线（KVTC、WUSH-KV、KIVI 式、Hadamard-int3）的比较中都胜出</strong>。<strong>在官方 LongBench 分数上，检测不到与未压缩模型、或与占 2.7 倍内存的 FP8 的差异</strong>，且在 <strong>4k–32k 的 RULER 上距原模型 0.6 点以内</strong>。<strong>真实字节缓冲在 3.0 bits/元素下逐位一致解码，常驻缓存为 fp16 的 0.19</strong>。消融定位了 <strong>3-bit 缓存失效的地方</strong>：<strong>元数据成本、不在位置 0 的注意力 sink、第一层中未见的词表、以及 value sink</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"没有单一基适合所有 token：按 token 选基 + 把元数据计入预算"</strong> ——这是跨域量化最容易被忽略的细节：<strong>元数据也要算进比特预算</strong>。<strong>"3 bit 下 73–83% 答案与未压缩完全相同、官方 LongBench 分数检测不到差异"</strong> 是<strong>"3 bit 够用"</strong>的有力证据。<strong>"key 在与 RoPE 兼容的坐标中编码、按 query 使用加权"</strong> 与此前 PRO-KV（pre-RoPE 减均值）、DEFECT（RoPE 坐标对）一致：<strong>量化必须尊重 RoPE 结构</strong>。<strong>"真实字节缓冲逐位一致解码"</strong> 也说明<strong>该编码是可精确还原的</strong>。</p>
+<h3 id="5-wavefit-wave-aware-split-selection-for-int4-kv-cache-decode-attention">5. WaveFit: Wave-Aware Split Selection for INT4 KV-Cache Decode Attention</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.48034">https://arxiv.org/abs/2612.48034</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：INT4 解码 · 波次感知分片 · 混合长度批</li>
+</ul>
+<p><strong>摘要</strong>：把 KV cache 量化到 4 bit <strong>大幅减少解码期间的内存流量</strong>，但<strong>由此得到的加速取决于 GPU 如何在序列间分配工作</strong>。在<strong>序列长度混合的大 batch</strong> 中，<strong>现有注意力内核常把线程块限制在单个执行波次内</strong>——这<strong>限制了长序列可用的并行度</strong>，并在<strong>短序列完成后让大量 GPU 闲置</strong>。<strong>WaveFit</strong> 是一个 <strong>INT4 解码注意力内核</strong>，<strong>按每个 batch 中的序列长度自适应并行度</strong>：它<strong>用更小的线程块把 NVIDIA H200 上可并发执行的块数翻倍</strong>；其<strong>波次感知的分片选择把更多块分配给更长的序列</strong>，并<strong>预测"额外并行度"何时超过"额外执行波次与归约"的代价</strong>。跨 <strong>94 个大型混合长度 batch</strong>，<strong>WaveFit 相对 FOSCAR 取得 2.87× 的中位内核加速</strong>；<strong>中位有效 KV 带宽从 1.56 TB/s 升到 3.89 TB/s</strong>。消融显示<strong>波次感知分片选择贡献了大部分性能增益</strong>，把累积加速<strong>从仅内核的 1.10× 提到 2.62×</strong>。在 <strong>vLLM</strong> 中，<strong>当长上下文填满 KV cache 时，WaveFit 给出 FOSCAR 的 1.65–1.85× 吞吐</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"混合长度 batch 下，把线程块限制在单波次会让长序列并行度不足、短序列完成后 GPU 闲置"</strong> ——<strong>批内长度差异</strong>是解码内核效率的关键变量。跨域含义：<strong>跨域取回的 KV 长度差异很大</strong>（有的短、有的长），<strong>调度与内核应当按长度分配并行度</strong>。<strong>"中位有效 KV 带宽 1.56→3.89 TB/s"</strong> 说明<strong>4-bit 的收益要兑现，内核调度必须跟上</strong>。</p>
+<h3 id="6-physcache-training-free-physics-aware-kv-cache-compression-for-spatiotemporal-forecasting">6. PhysCache: Training-Free Physics-Aware KV Cache Compression for Spatiotemporal Forecasting</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.48432">https://arxiv.org/abs/2612.48432</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：物理感知 · 时空预测 · 免训练</li>
+</ul>
+<p><strong>摘要</strong>：基于 Transformer 的<strong>时空预测模型</strong>在学习复杂物理动态上展现了很大潜力，但<strong>部署仍受长程自回归推理中不断增长的 KV cache 内存与计算成本约束</strong>。现有 KV cache 压缩方法<strong>主要依赖注意力统计、token 新近度或表示冗余</strong>，<strong>没有显式考虑底层物理动态</strong>；因此<strong>可能丢弃对准确长期预测至关重要的物理信息表示</strong>。作者提出 <strong>PhysCache</strong>：一个<strong>免训练的物理感知 KV cache 压缩框架</strong>，<strong>把物理归纳偏置引入推理时的内存管理</strong>，<strong>不修改模型参数、不需额外训练</strong>。<strong>PhysCache 综合时间变化、空间梯度、控制方程残差与基于注意力的相关性</strong>，<strong>在受限内存预算下选择性保留物理信息丰富的 token</strong>。通过计入历史表示的<strong>动力学显著性</strong>，PhysCache <strong>旨在保住预测准确率与物理一致性，同时减少内存消耗与注意力计算</strong>。该框架<strong>作用于预训练因果时空 Transformer</strong>，无需额外训练或架构修改。作者建立了一个<strong>跨多种物理系统的评测框架</strong>，研究在不同缓存预算下的<strong>准确率-效率取舍</strong>，聚焦<strong>长期预测、物理一致性与计算可扩展性</strong>。作者认为这<strong>把物理归纳偏置从"训练时学习"扩展到"推理时资源分配"</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"物理知识不只指导网络学什么，也可以指导它在推理时记住什么"</strong> ——这是一条<strong>领域知识进入缓存管理</strong>的范式。跨域含义：<strong>如果缓存服务于特定领域（物理、代码、文档），"该保留什么"应当由领域结构决定</strong>，而不只是注意力统计。作者<strong>诚实未在摘要中给出具体数字</strong>（只描述了评测框架与设计），阅读 PDF 时需核对实际收益。</p>
+<hr />
+<h2 id="2_1">四、闭环路由与弹性统一内存（2 篇）</h2>
+<h3 id="7-closed-loop-routing-and-reuse-value-kv-cache-management-for-disaggregated-agentic-llm-serving">7. Closed-Loop Routing and Reuse-Value KV Cache Management for Disaggregated Agentic LLM Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.48021">https://arxiv.org/abs/2612.48021</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：路由与留存联合 · 复用价值留存 · 跨节点读削减</li>
+</ul>
+<p><strong>摘要</strong>：<strong>多轮 agent 负载发送长而可前缀复用的 prompt，中间隔着重尾的工具执行延迟</strong>。在<strong>带分布式 DRAM 与 SSD KV cache 池的 prefill-decode（PD）分离集群</strong>中，<strong>路由与留存是耦合的</strong>：<strong>路由决定 KV 状态在哪产生与取回，留存决定未来的前缀可达性</strong>。<strong>分别优化它们会造成</strong>：<strong>会话亲和下的热点排队</strong>、<strong>负载均衡下过度的跨节点传输</strong>、或<strong>基于新近度的驱逐过早降级活跃会话</strong>。作者<strong>联合优化 prefill 路由与分层 KV 留存</strong>，在<strong>尾 TTFT SLO</strong> 下最大化可持续吞吐。两个决策<strong>共享一个结构化 TTFT 成本模型</strong>，计入<strong>排队积压、等待-负载重叠、多通道链路争用、重算回退与在线分位数校准</strong>。作者结合<strong>单一权威的软持有者驻留</strong>与<strong>风险条件化的"每 token 期望节省"留存</strong>，并配两种路由策略：<strong>截止期有界的最小工作路由（DB-MinWork）</strong>与 <strong>Erlang-C 拥塞定价路由（CP-Route）</strong>。对 <strong>3 与 8 实例 prefill 池</strong>的离散事件仿真（合成负载与来自 AgentX 的真实 Claude Code 会话）：闭环策略<strong>相对最低负载共享池分发把可持续吞吐提高 1.33–1.82×、相对粘性本地缓存 1.49–2.50×、相对贪心最小 TTFT 路由 1.12–1.26×</strong>。消融显示：<strong>token 命中率（92–94%）并不能很好预测分层池容量</strong>；<strong>复用价值留存贡献了大部分吞吐增益</strong>；<strong>DB-MinWork 相对 CP-Route 把跨节点 KV 读取减少 41–54%</strong>（相对最小 TTFT 为 44–60%）；<strong>带 LRU 回退的在线质量监控</strong>防止退化的重访元数据。</p>
+<p><strong>对广域的启示</strong>：这是<strong>跨节点 KV 路由与留存耦合</strong>最直接的一篇，三条对跨域极有用：①<strong>"路由决定 KV 在哪产生，留存决定未来可达性"</strong> ——<strong>两者必须联合优化</strong>；②<strong>"token 命中率（92–94%）并不能很好预测分层池容量"</strong> ——<strong>命中率不是容量规划的好指标</strong>；③<strong>"按每 token 期望节省来决定留存"</strong> 比按新近度更合理。<strong>"DB-MinWork 把跨节点 KV 读取减少 41–54%"</strong> 说明<strong>选对路由就能大幅省跨域流量</strong>。</p>
+<h3 id="8-elastic-unified-memory-co-packing-bidirectional-kv-sandbox-slab-swapping-and-lifecycle-aware-admission-for-local-ai-agent-fleetscopack">8. Elastic Unified-Memory Co-Packing: Bidirectional KV-Sandbox Slab Swapping and Lifecycle-Aware Admission for Local AI Agent Fleets（CoPack）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.47674">https://arxiv.org/abs/2612.47674</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：统一内存 · 弹性 KV slab · 生命周期准入</li>
+</ul>
+<p><strong>摘要</strong>：<strong>单节点统一内存工作站</strong>（如 NVIDIA DGX Spark，121 GiB）<strong>消除了 CPU 与 GPU 之间的 PCIe 墙</strong>，使<strong>在同一节点上共置一个开源 LLM 与数十上百个有状态 AI agent 沙箱</strong>变得可行。但<strong>现有引擎仍固定一个与沙箱脱钩的主机 KV cache 池</strong>。在作者先前的工作（CoPack-Agents v0.0.1）中，<strong>这个固定边界导致 KV 命中率在 N=96 时从 70.1% 掉到 28.7%，而沙箱 RAM 闲置</strong>。<strong>CoPack（v0.0.2）</strong> 是一个<strong>面向单节点 Linux 统一内存主机（TP=1）的弹性内存与准入控制层</strong>，<strong>无需内核补丁或 vLLM 分叉</strong>。它结合四个机制：①<strong>OS mmap/munmap 弹性 KV slab</strong>，<strong>"先缩后长"守恒</strong>，在 <strong>KV cache 与零 swap 的沙箱 cgroup 之间双向移动物理 DRAM</strong>；②<strong>主动回收已退出 agent 的 KV 块、无锁 slab 压缩、写时驱逐的独占磁盘溢出并绕过页缓存</strong>；③<strong>分层专用驱逐</strong>（Tier-1 用 low_queue、Tier-2 用 auto_belady）；④<strong>OpenAI 兼容代理 copackd</strong>，<strong>默认"无节流、原生优先级直通"</strong>，可选公平排队与引擎无关的自动节流。在<strong>实机 NVIDIA DGX Spark（GB10、零 swap、vLLM 0.35.0）</strong>上，跨 <strong>7B FP8、32B FP8 与多模态 VLM 集群</strong>评测：<strong>全部 16 条弹性 trace 上 0 次守恒违规与 0 次 OOM</strong>，<strong>在 4.2 秒内于 3.0 ↔ 17.0 GiB 间呼吸</strong>，<strong>把逻辑 KV 磁盘读削减 83.3%–90.8%</strong>。在一个<strong>零混淆因子的六路 60 秒真实 SLO 扫描</strong>中：<strong>无节流弹性 RAM + 原生 vLLM 优先级把零错误密度翻倍（32 → 64）</strong>、<strong>把 HIGH p95 降低 11.2×（24.2 → 2.16 s）</strong>、<strong>在过载（λ=1.0/s）下唯一同时满足 15 s User（9.61 s）与 5 s HIGH（2.63 s）SLO</strong>，并<strong>把物理 NVMe 写削减 85.1%–94.7%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"固定边界导致命中率从 70.1% 掉到 28.7%，而沙箱 RAM 闲置"</strong> ——<strong>静态划分让内存用不上</strong>。跨域含义：<strong>容量应当弹性共享而不是静态切分</strong>；<strong>"先缩后长"守恒</strong>保证不会 OOM。<strong>"主动回收已退出 agent 的 KV 块"</strong> 与 Interlace（事件而非预测）同源：<strong>工作流结束时立刻回收</strong>。<strong>"无节流弹性 RAM + 原生优先级"把零错误密度翻倍</strong> 也说明：<strong>把调度交还给引擎的原生优先级，可能比加一堆限流更好</strong>。</p>
+<hr />
+<h2 id="web-agent-2">五、视频与 Web agent 的稀疏复用（2 篇）</h2>
+<h3 id="9-resar-efficient-residual-centric-inference-for-spacetime-autoregressive-video-generation">9. ResAR: Efficient Residual-Centric Inference for Spacetime Autoregressive Video Generation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.48955">https://arxiv.org/abs/2612.48955</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：残差中心 · 输出敏感路由 · 残差交互量化</li>
+</ul>
+<p><strong>摘要</strong>：<strong>时空自回归视频模型</strong>在每个 clip 内做多尺度空间生成、在 clip 间做时间自回归，<strong>避免重复的全分辨率去噪</strong>，并让<strong>已生成的视觉状态可作为上下文复用</strong>。但这种设计引入两个互补的推理瓶颈：<strong>注意力计算集中在后期的高分辨率尺度上</strong>，而<strong>可复用的历史产生持久的 KV cache</strong>。自然的解法是<strong>稀疏化注意力并压缩历史 KV</strong>，但<strong>两者通常用不同的代理目标优化</strong>。作者观察到：<strong>一旦被省略的注意力被一个廉价的池化校正替代，相关的量就不再是原始注意力重要性或独立的张量重建误差，而是近似注意力算子留下的"输出残差"</strong>。据此作者提出 <strong>ResAR</strong>：一个<strong>残差中心的推理框架</strong>，<strong>为计算分配与缓存表示提供共享的"校正后残差"视图</strong>。他们用<strong>输出敏感路由（OSR）</strong>（用一个"校正后残差风险"的代理来分配 token 级注意力）与<strong>残差交互量化（RIQ）</strong>（保住池化统计、并让低比特历史表示拟合残差 K-V 交互）来实例化这一原则。在 <strong>InfinityStar</strong> 上：<strong>OSR 在原生 720p/5s 下取得最多 1.86× 端到端加速</strong>，而<strong>一个正交的 FFN FP8 优化把整系统加速提到 2.01×</strong>。在 <strong>480p/10s</strong> 下，<strong>OSR+RIQ 取得最多 1.50× 加速与 5.74× 的保留历史 KV 压缩</strong>。在两种设置与任务上，<strong>这些配置大体保住生成质量，VBench 与 VBench-I2V 分数相对退化最多 0.31%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"稀疏化与压缩应当用同一个代理目标"</strong> ——作者发现<strong>一旦有廉价池化校正，该优化的量是"输出残差"</strong>。跨域含义：<strong>跨域压缩 KV 与跨域稀疏取数应当共享同一套误差度量</strong>（否则两者各自最优、合起来次优）。<strong>"VBench 退化最多 0.31%"</strong> 与 <strong>5.74× 压缩</strong> 说明<strong>残差中心的视角能同时拿到压缩与质量</strong>。</p>
+<h3 id="10-browsa-semantic-aware-sparse-attention-for-web-agents-with-kv-cache-packing">10. BrowSA: Semantic Aware Sparse Attention for Web Agents with KV Cache Packing</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.47797">https://arxiv.org/abs/2612.47797</a></li>
+<li><strong>时间</strong>：2026-12-30</li>
+<li><strong>方向</strong>：语义边界分块 · KV 页打包 · Web agent</li>
+</ul>
+<p><strong>摘要</strong>：<strong>浏览器 agent 每一步都要重读数万 token 的序列化 DOM</strong>，而<strong>其中只有一小部分影响下一个动作</strong>。<strong>稀疏注意力</strong>能跳过其余部分，但<strong>现有方法会拖入不相关的邻居，并且/或者给硬件带来很大压力</strong>。作者观察到：<strong>网页、系统提示与动作历史本身已经通过 HTML 等结构化格式带有语义边界</strong>。<strong>BrowSA 两次利用这些边界</strong>：它<strong>在由 prompt 语义边界定义的 chunk 之间做选择</strong>，并用<strong>为不等长 chunk 校准过的分数</strong>给它们排序。随后一个<strong>放置阶段把这些 chunk 打包进物理 KV 页</strong>，使<strong>"打分器选择的单位"就是"内核取回的单位"</strong>。BrowSA <strong>把解码注意力延迟相对稠密注意力降低最多 68%</strong>，同时在 <strong>WebVoyager、GAIA 与 Online-Mind2Web</strong> 上<strong>匹配或超过其任务成功率</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"让打分器选择的单位就是内核取回的单位"</strong> ——这是<strong>选择粒度与存储粒度对齐</strong>的干净表述：<strong>语义 chunk 被直接打包进物理 KV 页</strong>，所以<strong>选中的就是取回的</strong>。跨域含义：<strong>跨域取数的粒度应当与选择粒度一致</strong>（否则选一个 chunk 却要取很多页，或取一页却只用一个 chunk）。<strong>"语义边界本来就存在于结构化格式里"</strong> 也提示：<strong>HTML/DOM 的边界可以直接当作 KV 复用/检索的单位</strong>。<strong>解码注意力延迟 −68%</strong> 是量级参考。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"last-loop KV caching：注意力 KV 内存保持在一圈时的大小"</strong>（Dory2.0）：<strong>循环数 1→4 平均分 43.3→58.6（与近 9 倍参数模型相当）、输出长度 −44%、自投机 1.78×</strong>。</li>
+<li><strong>"循环状态能量集中在少数奇异方向、方向在解码中演化；奇异值不足以刻画重要性"</strong>（MambaMolt）：<strong>1.3–2.0 有效比特/状态元素</strong>、<strong>64K 检索差 0.25 点</strong>、<strong>2.59× 峰值吞吐</strong>。</li>
+<li><strong>"缓存状态只依赖已提交的 token"</strong>（InvariKV）：<strong>45 条驱逐的 AIME 链在变步长下全部分叉</strong>；<strong>可复现比 FP8 引擎快 1.59–1.68×</strong>、<strong>长链内存压力下反超最快不可复现模式 1.08–1.32×</strong>。</li>
+<li><strong>"3 bit 够用"</strong>（FaP）：<strong>73–83% 答案与未压缩完全相同</strong>（最强基线 58–76%）、<strong>元数据也要计入比特预算</strong>。</li>
+<li><strong>"token 命中率（92–94%）并不能很好预测分层池容量"</strong>（闭环路由）：<strong>复用价值留存贡献大部分吞吐增益</strong>；<strong>DB-MinWork 把跨节点 KV 读取减少 41–54%</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>新公告批次</strong>（12-29/30）；「混合注意力 + 非前缀复用」有实质进展（Dory2.0、MambaMolt）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2026-12-31.html"><span class="dir">← 上一期</span><span class="d">12月31日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

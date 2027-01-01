@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2027-01-02</title>
+<meta name="description" content="2027-01-02 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2027年1月2日 · 周六</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2027-01-02">KV Cache 论文日报 · 2027-01-02</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：混合线性注意力的缓存共享与状态控制 2 篇（重点方向）· 可变循环、智能体调度与 VLA 记忆 3 篇 · 混合精度 KV 量化 2 篇 · 面板级光互连与 MCU 2 篇 · 高效推理原理 1 篇</p>
+<p><strong>本期主线</strong>：<strong>混合线性注意力模型里「哪些层能共享缓存、哪些层必须各自重写状态」第一次被讲清楚</strong>。<em>Share the Cache, Rewrite the State（HyBridge）</em> 指出：<strong>混合线性注意力模型用线性注意力替换了大部分全注意力层以削减解码 KV 内存，但长上下文 prefill 仍要把每个 prompt token 送过所有层</strong>。<strong>跨层缓存共享</strong>让 prefill 能在中间层<strong>早退</strong>，但<strong>现有设计只针对全注意力或稀疏注意力模型</strong>；<strong>在混合线性注意力骨干上，直接共享循环状态会掉质量</strong>。原因被作者讲得很透：<strong>全注意力有一个双线性读出，其 query 与输出投影可以吸收跨层 KV 差异</strong>；而<strong>线性注意力状态是一种有损压缩，被丢弃的信息无法在读出时恢复</strong>。因此作者提出 <strong>HyBridge</strong>：<strong>全注意力层共享 KV cache，线性注意力层各自独立重写自己的状态</strong>。这<strong>让 prefill 在分裂点早退，同时把 KV cache 砍半</strong>。在 <strong>SGLang</strong> 中实现该早退 prefill 引擎：<strong>1M 上下文下 prefill 加速 1.95×、在线服务吞吐提升 1.83×</strong>。跨 <strong>1B 到 9B 四个模型规模</strong>，HyBridge <strong>始终取得比等算力基线更低的语言建模损失</strong>，并在通用与长上下文基准上<strong>匹配或超过它们</strong>，还能<strong>扩展到 32B 模型并保持一致的损失与下游增益</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为新公告批次</strong>——12-31 的公告已落地（最新提交 12-31）。<strong>「混合注意力 + 非前缀复用」本期有实质进展</strong>（HyBridge 的跨层缓存共享、Encoding Is Not Control 的"哪些规则必须留在 KV"）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Share the Cache, Rewrite the State: Early-Exit Prefill for Hybrid Linear-Attention LLMs</td>
+<td>混合模型跨层共享 + 早退</td>
+<td>arXiv:2612.50393</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Encoding Is Not Control: Which System-Prompt Rules Do Hybrid LLMs Read from Their Recurrent State?</td>
+<td>状态 vs KV 的规则归属</td>
+<td>arXiv:2612.50760</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Scaffolding Compression, Not Latent Composition: GRPO Token Squeezing on a Variable-Loop Transformer</td>
+<td>可变循环的"脚手架压缩"</td>
+<td>arXiv:2612.51096</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Timetable: Serving LLM Agents with Efficiency Contexts</td>
+<td>效率上下文与暂停感知</td>
+<td>arXiv:2612.49771</td>
+</tr>
+<tr>
+<td>5</td>
+<td>StateKV: Visibility-Aware KV Cache Management for Vision-Language-Action Policies</td>
+<td>VLA 空间状态表</td>
+<td>arXiv:2612.50662</td>
+</tr>
+<tr>
+<td>6</td>
+<td>OARS-KV: Output-Aware Ranking with Query-Aware Static Allocation</td>
+<td>输出感知通道排序</td>
+<td>arXiv:2612.50003</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Does Calibration Data Matter for Static Key-Channel Selection in Mixed-Precision KV Quantization?</td>
+<td>校准数据是否要同域</td>
+<td>arXiv:2612.50015</td>
+</tr>
+<tr>
+<td>8</td>
+<td>PanAgretti: A Panel-Scale Computing Substrate for Agentic AI Serving</td>
+<td>面板级光互连</td>
+<td>arXiv:2612.49614</td>
+</tr>
+<tr>
+<td>9</td>
+<td>EntroMCU: A Hardware-Algorithm Vision for LLM Inference on Microcontrollers</td>
+<td>MCU 上的 KV 管理</td>
+<td>arXiv:2612.50328</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Understanding the Principles and Techniques of Efficient LLM Inference</td>
+<td>异构交接阈值</td>
+<td>arXiv:2612.51084</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2">一、重点方向：混合线性注意力的缓存共享与状态控制（2 篇）</h2>
+<h3 id="1-share-the-cache-rewrite-the-state-early-exit-prefill-for-hybrid-linear-attention-llmshybridge">1. Share the Cache, Rewrite the State: Early-Exit Prefill for Hybrid Linear-Attention LLMs（HyBridge）</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.50393">https://arxiv.org/abs/2612.50393</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：混合线性注意力 · 跨层缓存共享 · 早退 prefill</li>
+</ul>
+<p><strong>摘要</strong>：<strong>混合线性注意力模型</strong>用线性注意力替换大部分全注意力层，以<strong>削减解码 KV cache 内存</strong>，但<strong>长上下文 prefill 仍要把每个 prompt token 送过所有层</strong>。<strong>跨层缓存共享</strong>让 prefill 可以在<strong>中间层早退</strong>，但<strong>现有设计只针对全注意力或稀疏注意力模型</strong>；<strong>在混合线性注意力骨干上，直接共享循环状态会掉质量</strong>。作者解释了原因：<strong>全注意力有一个双线性读出，其 query 与输出投影可以吸收跨层 KV 差异</strong>，而<strong>线性注意力状态是一种有损压缩，其被丢弃的信息无法在读出时恢复</strong>。因此作者提出 <strong>HyBridge</strong>：<strong>全注意力层共享 KV cache，线性注意力层各自独立重写自己的状态</strong>。这<strong>让 prefill 在分裂点早退，同时把 KV cache 砍半</strong>。作者在 <strong>SGLang</strong> 中实现这个早退 prefill 引擎，<strong>在 1M 上下文下取得 1.95× 的 prefill 加速、在线服务吞吐提升 1.83×</strong>。跨 <strong>1B 到 9B 四个模型规模</strong>，HyBridge <strong>始终取得比等算力基线更低的语言建模损失</strong>，同时在通用与长上下文基准上<strong>匹配或超过它们</strong>，并进一步<strong>扩展到 32B 模型、保持一致的损失与下游增益</strong>。</p>
+<p><strong>对广域的启示</strong>：这是<strong>「混合注意力 + 非前缀复用」在层间结构上的根本答案</strong>。三问回答：<strong>能传</strong>——<strong>全注意力层的 KV cache</strong>；<strong>传多大</strong>——<strong>KV cache 砍半</strong>（因为只在分裂点之前的全注意力层保留）；<strong>不能直接用</strong>——<strong>线性注意力状态不能共享，必须由接收方各自重写</strong>。<strong>"全注意力的双线性读出能吸收跨层 KV 差异，而线性状态是有损压缩、丢弃信息无法恢复"</strong> 这条解释，正好说清了我们此前反复看到的"循环状态不能像 KV 那样复制"的根因。<strong>"1M 上下文 prefill 加速 1.95×、在线吞吐 1.83×"</strong> 是量级参考；而 <strong>"线性层独立重写状态"</strong> 正是跨域时该做的事：<strong>KV 可以传，循环状态要在目标端重算</strong>。</p>
+<h3 id="2-encoding-is-not-control-which-system-prompt-rules-do-hybrid-llms-read-from-their-recurrent-state">2. Encoding Is Not Control: Which System-Prompt Rules Do Hybrid LLMs Read from Their Recurrent State?</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.50760">https://arxiv.org/abs/2612.50760</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：混合模型 · 系统提示规则归属 · 因子式缓存手术</li>
+</ul>
+<p><strong>摘要</strong>：<strong>混合语言模型只在少数注意力层保留 KV cache，并把其余上下文压缩进一个固定大小循环状态</strong>——这<strong>诱使人把旧 token（包括系统提示）从注意力缓存中驱逐、转而依赖状态</strong>。作者问：<strong>混合模型实际上从那个状态里读取了哪些系统提示规则</strong>？<strong>在 prompt 之间交换状态本身无法说明状态是充分、仅必要、还是只在与注意力一起时有用</strong>。作者引入<strong>因子式的位置对齐缓存手术</strong>：<strong>状态与注意力 KV 各自来自"含目标规则 / 中性规则 / 相反规则"的上下文</strong>，<strong>交互对比</strong>分出四种 regime（<strong>循环主导、KV 主导、协作、冗余</strong>）。跨<strong>四个开发者的七个混合模型</strong>：<strong>语言规则在 Qwen3.5-4B 与 9B 上是循环主导、在 2B 上是协作、在 OLMo-Hybrid 与 Nemotron 上是协作、在 Granite 上是 KV 主导</strong>。<strong>循环栈第三四分之一处的 8 到 16 个头</strong>在 Qwen3.5-4B 上<strong>对语言是必要且充分的</strong>（当系统提示可见时）。<strong>大写、字面前缀与指示的人设从 KV cache 读取</strong>（单独或与状态一起）。<strong>在状态上做线性探针，能以 100% 解码出所请求的语言</strong>（跨未见过的改写与否定，在全部四个被探测模型上，包括从 KV 读语言的 Granite）——所以<strong>"编码 ≠ 控制"</strong>。在 <strong>150 条 System-IFEval prompt</strong> 上，<strong>仅状态</strong>与中性 prompt 相差 <strong>2 个点以内</strong>，而<strong>仅 KV 能恢复完整模型所满足 prompt 的 44%–84%</strong>。对缓存设计：<strong>混合模型的系统提示规则必须钉在注意力 KV 里，但系统提示的其余部分不必</strong>。</p>
+<p><strong>对广域的启示</strong>：这是<strong>对"哪些状态必须保留"最精确的一篇</strong>。三问回答：<strong>能传</strong>——<strong>系统提示中的规则必须留在注意力 KV</strong>；<strong>传多大</strong>——<strong>只需钉住规则（KV），系统提示其余部分可不必</strong>；<strong>不能直接用</strong>——<strong>循环状态虽然编码了语言，却不控制语言</strong>（探针 100% 解码 ≠ 模型照做）。<strong>"编码 ≠ 控制"</strong> 是本期最该记住的短语：<strong>能从状态里解码出信息，不代表状态能驱动行为</strong>——这与我们此前 LCU（可解码性 ≠ 可用信息）、Lossless but Meaningless 一脉相承。<strong>"循环主导 / KV 主导 / 协作 / 冗余"四分类</strong>也给了一个可直接复用的实验设计（<strong>因子式位置对齐缓存手术</strong>）。</p>
+<hr />
+<h2 id="vla-3">二、可变循环、智能体调度与 VLA 记忆（3 篇）</h2>
+<h3 id="3-scaffolding-compression-not-latent-composition-controlled-grpo-token-squeezing-on-a-variable-loop-transformer">3. Scaffolding Compression, Not Latent Composition: Controlled GRPO Token Squeezing on a Variable-Loop Transformer</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.51096">https://arxiv.org/abs/2612.51096</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：可变循环 · GRPO 压缩 · 脚手架 vs 潜变量推理</li>
+</ul>
+<p><strong>摘要</strong>：<strong>可变循环 Transformer</strong> 通过<strong>每 token 把循环层块重复 L 次</strong>来<strong>垂直</strong>花费测试时算力，而不是通过更长的思维链（CoT）<strong>水平</strong>花费。人们可能预期<strong>长度惩罚的强化学习会把多循环模型（L&gt;1）的序列推理从文本迁移进隐藏循环</strong>。作者在 <strong>TML-d24-varloop-research（Thinking Machines Lab 的 26.4B MoE 模型，含 12 个循环核心层）</strong>上做受控 GRPO：<strong>固定基座权重、prompt、LoRA 布局与种子</strong>，在程序生成的 <strong>d 跳有向指针追踪</strong>（d∈{2,4,6,8,12,16}）上比较<strong>无约束 L=3（R0）</strong>、<strong>预算挤压 L=1（R1）</strong>、<strong>同样挤压的 L=3（R2）</strong>。结果：<strong>R2 跨深度比 R1 少用 30–37% 的 token</strong>（d=12 时 93.9 vs 148.5；未见过的 d=16 时 129.8 vs 185.5），<strong>并在 320 token 上限下保持 95.8–100% 准确率</strong>——而 <strong>R0 在该上限下被截断（d=12 时 12.5%、d=16 时 0%）</strong>。<strong>在测试时把 R2 从 L=3 降到 L=1 会让 CoT 重新扩张 +63.0%</strong>（d=12 时 93.9 → 153.1 token），而<strong>外推到 L∈{5,7} 让 d=12 保持稳定、把未见过的 d=16 从 95.8% 提到 100.0%</strong>。然而<strong>转录文本与双层逐循环因子化线性探针</strong>（400 条未见过的 d=6 prompt；第 11 与 17 层）<strong>排除了潜变量多跳组合</strong>：<strong>挤压把"起始节点 s0"的 prompt 末端可解码性在 Loop 2 提升 +21pp（字母）与 +16pp（数字）</strong>（相对 R0），而<strong>未来跳 s1…s6 在每个循环里都停在随机水平</strong>。<strong>R2 仍然逐跳口头打印</strong>，只是<strong>用额外循环做"脚手架压缩"</strong>（<strong>约 5 vs 约 9 token/跳</strong>）。由于 R2 <strong>砍掉固定比例的脚手架</strong>却<strong>付出约 2.45× 的每 token 解码成本</strong>（A100-40GB 上 71.7 vs 29.3 ms/tok），它<strong>比 R0 快 3.14×</strong>（d=12 时 21.12 s → 6.73 s）并在 <strong>KV-cache 占用上领先</strong>，但<strong>在实际耗时上仍落后于挤压后的 R1</strong>（4.35 s vs 6.73 s）。</p>
+<p><strong>对广域的启示</strong>：<strong>"多循环并没有把推理搬进隐藏循环，而是压缩了文字脚手架"</strong> ——一个重要的负面结果：<strong>探针证明未来跳在循环里仍是随机水平</strong>。对跨域的含义：<strong>如果循环深度不能替代显式推理步骤，那么"多传循环状态"也不能替代"多传推理文本"</strong>。而 <strong>"额外循环用于脚手架压缩（约 5 vs 9 token/跳）"</strong> 给了一条实用做法：<strong>用循环深度换 token 数</strong>。<strong>"R2 比 R0 快 3.14×、KV-cache 占用领先，但仍慢于 R1"</strong> 是诚实的取舍：<strong>循环不是免费的</strong>。</p>
+<h3 id="4-timetable-serving-llm-agents-with-efficiency-contexts">4. Timetable: Serving LLM Agents with Efficiency Contexts</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.49771">https://arxiv.org/abs/2612.49771</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：效率上下文 · 暂停时长预测 · 块粒度 defer-or-evict</li>
+</ul>
+<p><strong>摘要</strong>：LLM agent 已从<strong>短的固定工具工作流</strong>转向<strong>在大上下文上合成任意动作的长程会话</strong>。<strong>在轮次之间，动作会在 GPU 内存里留下空闲的 KV cache，而其他会话在等待</strong>——这<strong>迫使在"前缀命中率"与"并发度"之间做硬取舍，且取舍取决于暂停时长</strong>。<strong>流行服务系统缺乏暂停可见性</strong>，<strong>按新近度驱逐缓存来优先准入等待请求</strong>，<strong>并发高但牺牲命中率与延迟</strong>。<strong>动作感知系统按动作类型估计暂停</strong>、<strong>在暂停时把整个会话钉住或丢弃</strong>，<strong>在新合成的命令与状态相关重跑上失效</strong>，<strong>仍会阻塞到达或丢失前缀</strong>。作者提出 <strong>Timetable</strong>，一个围绕<strong>"效率上下文（eCtx）"</strong> 抽象构建的 agent 服务系统。关键洞察：<strong>服务引擎运行着"写下每个动作的那个模型"</strong>，因此<strong>对动作时长有先见之明</strong>——只是<strong>这种知识是隐式且分散的</strong>。<strong>eCtx 是一个对未修改 agent 不可见的影子上下文</strong>：<strong>它就地复用会话上下文、把先前观测到的时长作为环境反馈追加进去、并用模型直接推导估计</strong>。Timetable 把 eCtx 与<strong>连续的、块粒度的 defer-or-evict 决策</strong>以及<strong>缓存感知调度</strong>结合起来。跨<strong>本地与前沿模型</strong>，<strong>eCtx 把"时长加权的顺序反转"减少 1.9× 到 4.3×</strong>。在 <strong>vLLM</strong> 上跨三个 agent 与两个基准套件评测：<strong>Timetable 取得最佳基线最多 2.1× 的吞吐</strong>（带 KV 卸载时最多 1.8×），<strong>在争用下把 90 分位首响应时间降低 2× 到 10× 以上</strong>，同时<strong>保住 agent 行为</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"服务引擎运行着写下每个动作的模型，所以对动作时长有先见之明"</strong> ——这是<strong>用模型自身语义预测暂停</strong>的巧思（与 MIA、ToolKV、BraidKV 同向但更直接）。跨域含义：<strong>空闲 KV 该保留还是该搬走，取决于"暂停多久"</strong>；<strong>而暂停时长可以由"写动作的那个模型"来估</strong>。<strong>"按新近度驱逐"与"按动作类型钉住/丢弃"都会失效</strong>（<strong>新合成命令、状态相关重跑</strong>）。<strong>"块粒度的 defer-or-evict"</strong> 也比"整会话钉住/丢弃"更细。<strong>"2.1× 吞吐、90 分位首响应降 2×–10×"</strong> 是量级参考。</p>
+<h3 id="5-statekv-visibility-aware-kv-cache-management-for-vision-language-action-policies">5. StateKV: Visibility-Aware KV Cache Management for Vision-Language-Action Policies</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.50662">https://arxiv.org/abs/2612.50662</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：VLA · 空间状态表 · 遮挡与再出现</li>
+</ul>
+<p><strong>摘要</strong>：作者研究<strong>有界视觉记忆</strong>下的历史相关视觉-语言-动作（VLA）操作（RoboMME 仿真）。在 RoboMME 上，<strong>已发布的均匀帧采样基线（FrameSamp+Modul）在 388 个 InsertPeg 之外的测试失败中保留了相关证据帧 356 个，却仍在八个选择任务的 278 个验证失败中的 277 个选错物体</strong>，并在<strong>300 步静态等待下从 65.7% 掉到 20.6%</strong>。作者提出 <strong>StateKV</strong>：一个<strong>可见性感知的 KV cache 管理器</strong>，<strong>限制暴露给策略读取器的活跃记忆载荷</strong>。<strong>StateKV 把遮挡前的视觉 key 与 value 按图像网格单元存进一张空间状态表</strong>，<strong>在遮挡、遮挡物移动、再出现下在线更新条目</strong>，并把<strong>机械臂运动记录在一个独立的、变化触发的事件日志中</strong>（通过标准 modulator 读取）。<strong>基础相机 patch 通过零初始化的 rank-16 adapter 注意其空间索引的表条目</strong>，<strong>仅用动作损失端到端训练</strong>。在 <strong>RoboMME、512 个活跃槽位</strong>下：StateKV <strong>解出 800 个测试 episode 中的 455 个（56.9%）</strong>，而<strong>本地评测的 FrameSamp+Modul checkpoint 为 364 个（45.5%）</strong>（<strong>+11.4 点</strong>，95% CI [7.9, 14.9]）；<strong>128 槽位时达 55.4%</strong>，而<strong>已发表的 512 槽位 FrameSamp+Modul 为 44.5%</strong>。<strong>增益最大在物体恒存性（+59.0 点，83.5% vs 24.5%）与视觉参照（+9.0 点）</strong>；在<strong>七个测试任务、300 步静态等待</strong>下，StateKV <strong>保持 65.7% 准确率</strong>，而 FrameSamp+Modul 为 <strong>22.6%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"保留了证据帧 ≠ 选对了物体"</strong> ——<strong>356/388 保留了证据帧，却 277/278 选错</strong>：<strong>有记忆不等于会用记忆</strong>（与 LCU、Lossless but Meaningless 同源）。StateKV 的做法是<strong>把记忆组织成按图像网格索引的空间状态表</strong>，<strong>并显式处理遮挡、遮挡物移动、再出现</strong>——<strong>记忆要有结构，不只是"存了帧"</strong>。跨域含义：<strong>跨域传回的视觉 KV 若没有空间结构，接收端可能"看到了却没选对"</strong>。<strong>"128 槽位达 55.4%，超过已发表 512 槽位的 44.5%"</strong> 说明<strong>结构比容量更重要</strong>。</p>
+<hr />
+<h2 id="kv-2">三、混合精度 KV 量化（2 篇）</h2>
+<h3 id="6-oars-kv-output-aware-ranking-with-query-aware-static-allocation-for-mixed-precision-kv-cache-quantization">6. OARS-KV: Output-Aware Ranking with Query-Aware Static Allocation for Mixed-Precision KV Cache Quantization</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.50003">https://arxiv.org/abs/2612.50003</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：输出感知排序 · 静态掩码 · 2-bit + 4-bit 通道</li>
+</ul>
+<p><strong>摘要</strong>：<strong>把 KV cache 量化到 2 bit 能省内存，但代价是准确率</strong>。作者提出 <strong>OARS-KV</strong>：一个<strong>混合精度方法</strong>，<strong>把少数 key 通道保留在 4 bit，并离线固定在一个掩码里，因此无需在线打分</strong>。<strong>OARS-KV 用一个新的输出感知分数 ERS 在每层内给通道排序</strong>，并<strong>从已有的 query 感知分数取得每层保留多少通道</strong>。受控实验显示<strong>大部分增益来自"选了哪些通道"</strong>。<strong>ERS 由"不需要下一 token 就能算出的那部分损失变化"构建</strong>，因为<strong>局部输出误差相近的选择可能让困惑度朝相反方向移动</strong>。作者在<strong>等比特</strong>下、跨<strong>三个 1–1.7B 模型族、两个语料、RoPE 之前与之后的 key</strong> 评测：<strong>在每 key 元素多 0.19 bit 下，它回收了均匀 2-bit 量化带来的 NLL 增长的最多 72%</strong>。<strong>最坏情况下，其困惑度比最佳对照方法高 1.1%</strong>（最强竞争者高 2.2%）。在两个 <strong>7–8B 模型</strong>上，<strong>最坏差距为 0.3–0.7%</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"局部输出误差相近的选择可能让困惑度朝相反方向移动"</strong> ——这是对"按局部误差选通道"的否定。<strong>"输出感知分数 ERS 不需要下一 token 就能算"</strong> 也很实用：<strong>可以在 prefill 阶段就定下掩码，无需在线打分</strong>。跨域含义：<strong>混合精度掩码可以离线定好、跨请求复用</strong>——<strong>只需传一个掩码 + 每层保留通道数</strong>。<strong>0.19 bit/key 回收 72% 的 NLL 增长</strong> 是性价比很高的数字。</p>
+<h3 id="7-does-calibration-data-matter-for-static-key-channel-selection-in-mixed-precision-kv-cache-quantization">7. Does Calibration Data Matter for Static Key-Channel Selection in Mixed-Precision KV Cache Quantization?</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.50015">https://arxiv.org/abs/2612.50015</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：校准数据 · 通道稳定性 · 随机通道对照</li>
+</ul>
+<p><strong>摘要</strong>：LLM 把过去 token 的 key 与 value 存在 KV cache，<strong>可压缩到每个数 2 bit</strong>。<strong>混合精度方法保留少数 key 通道在 4 bit</strong>，<strong>离线方法从一段校准文本里一次性选出这些通道</strong>。作者问：<strong>这段文本是否必须与模型之后要处理的文本匹配；如果不是，为什么</strong>？作者在<strong>网络文本、代码、数学、对话与随机 token</strong> 上校准<strong>三个小型指令微调模型</strong>：<strong>与用网络文本校准相比，换一个领域校准会让 5–13% 的 4-bit 通道改变，用随机 token 校准则改变 22–26%</strong>。<strong>困惑度很少变化</strong>。<strong>在最大预算下，用测试领域校准得到的困惑度，在 9 个模型-领域组合中的 8 个里与用网络文本校准相差 ±0.5% 以内</strong>。<strong>这种鲁棒性不意味着任意通道都行</strong>：<strong>随机通道会让困惑度升高 2.7–12.5%、并让 passkey 测试准确率下降 3.9–14.2 点</strong>。<strong>通道交换实验</strong>表明：<strong>被每种校准文本都排在高位的通道，承载了大部分收益</strong>。在两个 <strong>7–8B 模型</strong>上，<strong>同域校准同样很少必要</strong>，但<strong>随机 token 校准在其中一个上失效</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"校准数据不必同域，但通道不能乱选"</strong> ——这直接简化了跨域部署：<strong>离线选好的 4-bit 通道掩码可以跨领域复用</strong>（<strong>5–13% 通道变化、困惑度很少变化</strong>）；但<strong>随机选通道会显著掉点</strong>（<strong>困惑度 +2.7–12.5%、passkey −3.9–14.2 点</strong>）。<strong>"高位通道承载大部分收益"</strong> 说明<strong>掩码应当按排序取头部，而不是随便选</strong>。跨域含义：<strong>发送端离线选好掩码、接收端直接复用</strong>；<strong>要担心的是"选错通道"而非"领域不匹配"</strong>。</p>
+<hr />
+<h2 id="mcu2">四、面板级光互连与 MCU（2 篇）</h2>
+<h3 id="8-panagretti-a-panel-scale-computing-substrate-for-agentic-ai-serving">8. PanAgretti: A Panel-Scale Computing Substrate for Agentic AI Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.49614">https://arxiv.org/abs/2612.49614</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：面板级集成 · 光互连 · 会话恢复与重平衡</li>
+</ul>
+<p><strong>摘要</strong>：<strong>agentic LLM 服务</strong>需要<strong>不断增长的模型权重与持久会话状态容量</strong>，同时<strong>保持低响应延迟</strong>。满足这些需求<strong>既需要更大的集成足迹，也需要其上的高效通信</strong>。作者提出 <strong>PanAgretti</strong>：一个<strong>异构架构</strong>，<strong>把计算与内存资源集成在一块 600 mm × 600 mm 的玻璃面板上</strong>，并<strong>为 prefill 与 decoding 设专用节点</strong>。作者<strong>协同设计一条无交换的全对全光数据链路与路由感知的功耗供给</strong>，以<strong>低延迟、高带宽</strong>交付，同时<strong>按路由校准发射功率以降低激光源功耗</strong>。<strong>面板优化的会话恢复与动态会话重平衡</strong>加速 <strong>KV-cache 传输</strong>并管理变化负载。PanAgretti <strong>相对基于 NVLink 的系统取得最多 7.7× 的解码加速</strong>、<strong>相对晶圆级硅中介层系统 2.3×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"会话恢复与动态重平衡加速 KV-cache 传输"</strong> ——这是<strong>面板级系统里 KV 传输是一等公民</strong>的又一例。<strong>"按路由校准发射功率以降低激光源功耗"</strong> 也提示：<strong>光互连的功耗可以按路由优化</strong>。跨域含义：<strong>当集成足迹扩大时，KV 传输的延迟与功耗会成为设计中心</strong>（与 Tianqu 的"换一条更宽的路径"同向）。</p>
+<h3 id="9-entromcu-a-hardware-algorithm-vision-for-llm-inference-on-microcontrollers">9. EntroMCU: A Hardware-Algorithm Vision for LLM Inference on Microcontrollers</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.50328">https://arxiv.org/abs/2612.50328</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：微控制器 · KV 感知 SRAM/HyperRAM/Flash · 熵编码权重传输</li>
+</ul>
+<p><strong>摘要</strong>：<strong>100M–500M 参数的小 LLM</strong> 已能在<strong>边缘 GPU、移动 SoC 甚至 Pi 级系统</strong>上做端侧推理，但<strong>裸机微控制器（MCU）上的部署至今对任何"超过平凡尺寸"的模型仍是空白</strong>。挑战包括：<strong>仅 1–2 MB 片上 SRAM、无外部 DRAM、单顺序核、10–100 mW 的低功耗预算，以及自回归循环导致的大 KV cache 与每步全词表 LM-head 矩阵乘</strong>。迄今为止已发表的 MCU 上的 LLM 部署<strong>只覆盖用 15M 以下参数模型训练的合成儿童故事</strong>。本文提出<strong>三个具体研究方向</strong>，目标是<strong>把 Gemma 3（270M）这样的模型部署到 Cortex-M55 级商用芯片</strong>上：<strong>带熵编码权重传输的三值 GEMM 内核</strong>、<strong>SRAM/HyperRAM/Flash 的 KV 感知内存管理</strong>、以及<strong>在 ExecuTorch 中把各部分拼起来所需的图操作</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"自回归循环导致的大 KV cache 与每步全词表 LM-head 矩阵乘"</strong> 是 MCU 上的两大负担。跨域含义：<strong>在极端受限设备上，KV cache 管理必须与存储层级（SRAM/HyperRAM/Flash）协同设计</strong>——与 HBF、Tianqu 的"多级存储"一脉相承，只是尺度更小。<strong>"KV 感知内存管理"</strong> 这一提法值得记住：<strong>KV 是决定内存布局的第一公民</strong>。</p>
+<hr />
+<h2 id="1">五、高效推理原理（1 篇）</h2>
+<h3 id="10-understanding-the-principles-and-techniques-of-efficient-llm-inference">10. Understanding the Principles and Techniques of Efficient LLM Inference</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.51084">https://arxiv.org/abs/2612.51084</a></li>
+<li><strong>时间</strong>：2026-12-31</li>
+<li><strong>方向</strong>：异构交接阈值 · 计算与访存 · 20 个配置</li>
+</ul>
+<p><strong>摘要</strong>：<strong>在同一部手机上，语言模型在 GPU 上处理 prompt 更快、在 CPU 上生成后续 token 更快</strong>。在服务器上，<strong>batch size 提供了平衡总吞吐与单用户体验响应的手段</strong>。作者分析<strong>计算与内存流量如何塑造 CPU、GPU 与异构系统上的 LLM 推理</strong>。其分析<strong>建立了一个交接阈值</strong>：<strong>低于该阈值时，在 prefill 与 decoding 之间切换处理器能降低端到端延迟</strong>。对<strong>固定输出长度、且交接延迟随 prompt 长度线性增长</strong>的情形，作者<strong>识别出偏好切换的 prompt 长度范围</strong>。他们进一步<strong>界定由输出长度预测误差带来的额外延迟</strong>，并<strong>刻画所选执行策略何时保持最优</strong>。为评估这些决策对吞吐不确定性的敏感性，作者<strong>推导了有界变化下的最坏情况交接阈值</strong>。把该分析应用于<strong>20 个模型-设备配置的已发表测量</strong>：<strong>19 个在名义条件下有正交接阈值</strong>，<strong>16 个在假设 ±5% 吞吐变化下仍保持正阈值</strong>。作者把分析洞见连接到<strong>权重表示、计算内核、内存管理、投机解码与调度</strong>等推理技术：<strong>已发表研究内部的比较说明了数值精度在处理器选择中的作用、内核设计对 KV cache 压缩收益的影响、以及分块 prefill 平衡首 token 与 token 间延迟的能力</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"同一部手机上，prompt 在 GPU 更快、后续 token 在 CPU 更快"</strong> ——<strong>异构分工不是"全放一边"，而是按阶段交接</strong>。跨域含义：<strong>交接阈值</strong>（何时把工作从一个执行体交给另一个）是一个可分析的量；<strong>跨域可以类比：何时把工作从本地交给远端/反之</strong>。<strong>"内核设计会影响 KV cache 压缩的收益"</strong> 也提醒：<strong>压缩的收益取决于内核能否高效消费压缩格式</strong>（与此前 ZipFusion、ScaleShift、WaveFit 一致）。<strong>19/20 配置有正交接阈值</strong> 说明<strong>这种异构分工很普遍</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>混合线性注意力：全注意力层共享 KV、线性层独立重写状态</strong>（HyBridge）：<strong>"全注意力的双线性读出能吸收跨层 KV 差异，线性状态是有损压缩、丢弃信息无法恢复"</strong>；<strong>KV cache 砍半、1M prefill 加速 1.95×、在线吞吐 1.83×</strong>、扩展到 32B。</li>
+<li><strong>"编码 ≠ 控制"</strong>（Encoding Is Not Control）：<strong>系统提示的规则必须钉在注意力 KV 里，其余部分不必</strong>；<strong>循环状态能以 100% 解码出语言，但仅状态与中性 prompt 相差 2 点内、仅 KV 能恢复 44–84% 的满足 prompt</strong>。</li>
+<li><strong>"多循环压缩的是文字脚手架，不是潜变量推理"</strong>（Scaffolding Compression）：<strong>未来跳在循环里仍是随机水平</strong>；<strong>每跳 token 约 5 vs 9</strong>；<strong>比 R0 快 3.14× 但仍慢于 L=1</strong>。</li>
+<li><strong>"保留了证据帧 ≠ 选对物体"</strong>（StateKV）：<strong>356/388 保留证据帧，却 277/278 选错</strong>；<strong>空间状态表 + 遮挡感知</strong>让 <strong>128 槽位超过已发表 512 槽位</strong>。</li>
+<li><strong>"校准数据不必同域，但通道不能乱选"</strong>（Calibration Data）：<strong>5–13% 通道变化、困惑度很少变</strong>；<strong>随机通道困惑度 +2.7–12.5%</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>新公告批次</strong>（12-31）；「混合注意力 + 非前缀复用」有实质进展（HyBridge、Encoding Is Not Control）。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2027-01-01.html"><span class="dir">← 上一期</span><span class="d">1月1日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

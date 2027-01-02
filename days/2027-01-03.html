@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KV Cache 日报 · 2027-01-03</title>
+<meta name="description" content="2027-01-03 的 KV Cache 论文摘要，10 篇。">
+<meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141715" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="day-page">
+
+<header class="topbar">
+  <a class="back" href="../index.html"><span aria-hidden="true">←</span> 全部日报</a>
+  <span class="top-date">2027年1月3日 · 周日</span>
+</header>
+<main class="report">
+<h1 id="kv-cache-2027-01-03">KV Cache 论文日报 · 2027-01-03</h1>
+<blockquote>
+<p><strong>今日 10 篇</strong>：KV 合并校正与 2-bit 量化 3 篇 · 多级前缀缓存与查询无关压缩 2 篇 · 投机解码的稀疏 KV 检索与视频稀疏注意力 2 篇 · 流式视频的分层与频域缓存 2 篇 · MoE 的专家-KV 弹性共享 1 篇</p>
+<p><strong>本期主线</strong>：<strong>「多级缓存」的直觉——"越深越该卸载"——被证明反了</strong>。<em>Shallow-Recompute, Deep-Offload</em> 研究 <strong>HBM、DRAM/RDMA、NVMe SSD 的多级 KV-cache 层级</strong>：<strong>统一卸载基线把浅块与深块一视同仁</strong>。在<strong>深度线性 prefill 成本 c(d)=α+β·d</strong> 下，作者证明<strong>两种多级病理</strong>：<strong>(i) 盲目 Tier-2 卸载的无界负效用</strong>（定理 1；在 Mooncake NVMe 上塌到 <strong>−49.52% 与 −30.78% NetLSR</strong>、在 chutes 604M 上比仅 HBM 低 <strong>34.5 个百分点</strong>）；<strong>(ii) HBM 中无上限单层 Landlord 的失效</strong>（定理 2）——它<strong>过度保护 Tier-2 支撑的块</strong>达 <strong>Ω(c_max/τ_r)</strong>（实测最高 <strong>94.6×</strong>）。作者用<strong>精确的 K 层"望远镜价值分解"</strong> c(b)=Σv_m(b) 解决两者，并确立<strong>"倒置的层级专门化"</strong>。不同于单层的 gap-tolerant 缓存，<strong>多级深度切分启用"连续深度切分（ContigSplit）"</strong>：<strong>HBM 保持 100% 原生"前缀闭合"，而 Tier-2 只服务一个连续的深段 [s₂, e₂)，与 GPU 的浅层重算 [h₁, s₂) 并行——不需要任何自定义注意力内核</strong>。</p>
+<p><strong>说明</strong>：<strong>本期为存量批次</strong>——周日无新公告（arXiv API 最新提交仍为 12-31），故从 12-25 至 12-30 尚未收录的候选中选。<strong>「混合注意力 + 非前缀复用」本期无新作</strong>；相邻进展见多级前缀缓存（ContigSplit）、查询无关压缩（HAPC）与从目标 KV 检索的草稿器（DSparse）。摘要依据 arXiv 官方摘要整理。</p>
+</blockquote>
+<h2 id="_1">速览</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>论文</th>
+<th>方向</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Learning to Correct Attention Output for Key-Value Cache Merging</td>
+<td>合并后输出校正</td>
+<td>arXiv:2612.43487</td>
+</tr>
+<tr>
+<td>2</td>
+<td>KV-Kashin: Codebook-Free Two-Bit KV-Cache Compression</td>
+<td>无码本 2-bit 量化</td>
+<td>arXiv:2612.44913</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Model-Specific Selection of Key and Value Codebooks for 2-Bit KV Quantization</td>
+<td>按模型选码本</td>
+<td>arXiv:2612.45999</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Shallow-Recompute, Deep-Offload: Telescoping Value Law for Multi-Tier Prefix Caching</td>
+<td>多级前缀缓存理论</td>
+<td>arXiv:2612.43473</td>
+</tr>
+<tr>
+<td>5</td>
+<td>HAPC: History-Aware Probe Correction for Query-Agnostic KV Compression</td>
+<td>探针校正</td>
+<td>arXiv:2612.42997</td>
+</tr>
+<tr>
+<td>6</td>
+<td>DSparse: Long-Context KV Retrieval for Parallel Speculative Decoding</td>
+<td>从目标 KV 检索</td>
+<td>arXiv:2612.45354</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Classifying Heads by Stability over Long Rollouts: Sparse Attention for AR Video</td>
+<td>头稳定性分类</td>
+<td>arXiv:2612.46189</td>
+</tr>
+<tr>
+<td>8</td>
+<td>ResKV-Tree: Residual KV-Caching Tree For Streaming Video Understanding</td>
+<td>分层 KV 树</td>
+<td>arXiv:2612.43334</td>
+</tr>
+<tr>
+<td>9</td>
+<td>SpectralMemory: Frequency-Aware Cache Control for Autoregressive Video</td>
+<td>频域缓存控制</td>
+<td>arXiv:2612.42023</td>
+</tr>
+<tr>
+<td>10</td>
+<td>ReFrame: Elastic Expert-KV Memory Sharing for Mixture-of-Experts Serving</td>
+<td>专家-KV 弹性共享</td>
+<td>arXiv:2612.41967</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="kv-2-bit-3">一、KV 合并校正与 2-bit 量化（3 篇）</h2>
+<h3 id="1-learning-to-correct-attention-output-for-key-value-cache-merging">1. Learning to Correct Attention Output for Key-Value Cache Merging</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.43487">https://arxiv.org/abs/2612.43487</a></li>
+<li><strong>时间</strong>：2026-12-27</li>
+<li><strong>方向</strong>：KV 合并 · 闭式校正 · 低秩协方差</li>
+</ul>
+<p><strong>摘要</strong>：<strong>把 KV cache 中多个相似 token 合并进一个槽位</strong>能降低 LLM 与多模态模型（MLLM）的内存需求。但<strong>一个合并槽位代表很多 token</strong>，<strong>用均值 key 打分、返回均值 value 会改变模型的注意力输出</strong>。此前工作<strong>推导出两个 token 合并时 score 与 value 的精确闭式校正</strong>，但<strong>这些校正在合并更多 token 时会退化</strong>。作者从这些校正出发<strong>改进多 token 合并</strong>：对 <strong>score</strong>，<strong>每一层的一个小网络给闭式解加上一个学习到的残差</strong>，它由 <strong>query、被合并 token 的低阶统计量、以及表示该槽 key 的潜码</strong>算出；对 <strong>value</strong>，<strong>槽位返回被合并 value 的均值加一个校正项</strong>——该项是 <strong>value-key 协方差矩阵的函数</strong>，<strong>矩阵太大无法存储</strong>，作者提出<strong>一种内存高效的低秩近似</strong>，<strong>槽位可以随 token 合并而存储与更新它</strong>。在<strong>两个 MLLM、三个长视频问答基准</strong>上，<strong>把缓存缩到 10% 大小时，该方法比每一个合并与驱逐基线都更准确</strong>；作者还在 LLM 基准上展示了其有效性。</p>
+<p><strong>对广域的启示</strong>：<strong>"合并后要用闭式 + 学习残差去校正注意力输出"</strong> ——跨域合并/摘要 KV 时<strong>不能只返回均值</strong>。<strong>"value 校正项依赖 value-key 协方差，用低秩近似让槽位自存自更新"</strong> 是一个可直接借用的数据结构：<strong>每个合并槽位自带一份低秩协方差</strong>。跨域含义：<strong>如果跨域要传合并后的 KV，连校正所需的统计量也要一起传</strong>（否则接收端拿到的只是"均值 value"，注意力输出会变）。<strong>"缓存缩到 10% 仍优于所有合并/驱逐基线"</strong> 是量级参考。</p>
+<h3 id="2-kv-kashin-codebook-free-two-bit-kv-cache-compression">2. KV-Kashin: Codebook-Free Two-Bit KV-Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.44913">https://arxiv.org/abs/2612.44913</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：2-bit key · 无查表 · 随机 DCT 基</li>
+</ul>
+<p><strong>摘要</strong>：多数 <strong>2-bit KV-cache key 量化器</strong>要么<strong>在白噪声假设下选择旋转</strong>（<strong>在困难 2-bit 检索上急剧退化</strong>），要么<strong>依赖向量量化码本</strong>（<strong>增加解码时查表</strong>）。作者提出 <strong>KV-Kashin</strong>：一个<strong>无需解码查表的 2-bit key 量化器</strong>，<strong>把每个 key 表示为两个符号向量加打包的标量增益，在固定的随机 DCT 基中</strong>（<strong>head 维度 d=128 时 2.125 bits/元素</strong>，可扩展到 3–4 bit）。它结合<strong>查询加权的符号精化编码器</strong>（显著优于贪心编码）与<strong>闭式的逐头变换更新</strong>（拟合到量化器实测的注意力加权误差）。在<strong>单张 H200 的打包 SGLang 服务器</strong>上：<strong>相对 BF16 把 KV 容量扩 6.9×</strong>，取得<strong>最多 1.3× 端到端吞吐</strong>与<strong>超过 1.35×（最高 2.26×）的冷 max-batch 稳态解码加速</strong>（<strong>比 NOVA-KV 解码快约 1.5×</strong>）。配合 2-bit value 时：<strong>在 32K WikiText-2 困惑度上为所有 2-bit 方法中最低</strong>，<strong>在 32K RULER-13 上以超过 7 个点领先每个变换基线</strong>，并<strong>与基于码本的 NOVA-KV 持平（90.8% vs 90.1%）</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"无查表的 2-bit key"</strong> ——<strong>解码端不需要码本查表</strong>，对跨域尤其友好：<strong>接收端只需固定随机 DCT 基，无需传/载码本</strong>。<strong>"固定随机 DCT 基 + 两个符号向量 + 标量增益"</strong> 是一个<strong>无状态、可并行</strong>的表示。<strong>"2.125 bits/元素、6.9× 容量、2.26× 解码"</strong> 给了一个 2-bit 方案的现实量级。</p>
+<h3 id="3-model-specific-selection-of-key-and-value-codebooks-for-2-bit-kv-cache-quantization">3. Model-Specific Selection of Key and Value Codebooks for 2-Bit KV-Cache Quantization</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45999">https://arxiv.org/abs/2612.45999</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：逐模型码本对 · 联合 NLL 选择 · 诚实的边界</li>
+</ul>
+<p><strong>摘要</strong>：<strong>2-bit KV 量化通常对所有模型使用同一个重建码本</strong>，尽管<strong>使语言模型损失最小的码本在 key 与 value 之间、以及模型族之间可以不同</strong>。本文研究一个<strong>离线流程：给每个模型分配一对固定的 key 与 value 码本</strong>。该对码本<strong>从一个小的候选集中选出</strong>，<strong>判据是在留出校准序列上的联合负对数似然、并在两个残差窗口设置上取平均</strong>，之后<strong>在每一层、每个数据集、两个残差窗口上都不变地使用</strong>。候选集<strong>把硬端点码本与两个软端点码本（在 inner-level 拟合的加权上不同）结合起来</strong>。在<strong>三个约 3B 参数的指令微调模型</strong>上、<strong>WikiText-2 与 C4</strong> 评测：<strong>选出的配对相对 KIVI 把几何平均测试困惑度降低 28.53%、相对硬端点量化降低 21.30%、相对 S_3/S_3 降低 6.34%</strong>。相对<strong>从硬端点与尾加权软端点两种码本的四种配对中选</strong>，<strong>扩展候选集把几何平均困惑度再降 1.59%</strong>。<strong>按注意力输出误差选择</strong>（最初为验证实验指定的判据）会给每个模型都选"key 硬端点、value 尾加权软端点"；相对该判据，<strong>选出的配对降低几何平均困惑度 9.50%</strong>。作者诚实指出：<strong>选出的配对并非在每个测试设置下都是最佳候选；若干成对差异的置信区间包含零；模型之间差异的原因尚未确立</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"key 与 value 的最优码本可以不同，模型族之间也可以不同"</strong> ——<strong>码本应当按模型选、并且 key/value 分开选</strong>。跨域含义：<strong>若传输两端共用同一模型，码本可以离线选好、只传那对码本的标识</strong>（<strong>codebook 很小</strong>）；但<strong>不要假设"一个码本通吃所有模型"</strong>。<strong>"按注意力输出误差选不如按联合 NLL 选"</strong> 也提醒：<strong>选择判据要直接看目标量（困惑度），而不是代理量</strong>。作者<strong>报告置信区间包含零</strong>的做法值得肯定。</p>
+<hr />
+<h2 id="2">二、多级前缀缓存与查询无关压缩（2 篇）</h2>
+<h3 id="4-shallow-recompute-deep-offload-the-telescoping-value-law-and-contiguous-split-architecture-for-multi-tier-llm-prefix-caching">4. Shallow-Recompute, Deep-Offload: The Telescoping Value Law and Contiguous Split Architecture for Multi-Tier LLM Prefix Caching</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.43473">https://arxiv.org/abs/2612.43473</a></li>
+<li><strong>时间</strong>：2026-12-27</li>
+<li><strong>方向</strong>：多级前缀缓存 · 望远镜价值分解 · 连续深度切分</li>
+</ul>
+<p><strong>摘要</strong>：<strong>多级 KV-cache 层级（HBM、DRAM/RDMA、NVMe SSD）</strong>把前缀复用扩展到多轮 LLM 负载，但<strong>统一卸载基线与 Blind-PC+PC 把浅块与深块一视同仁</strong>。在<strong>深度线性 prefill 成本 c(d)=α+β·d</strong> 下，作者证明<strong>两种多级病理</strong>：<strong>(i) 盲目 Tier-2 卸载的无界负效用</strong>（定理 1；在 Mooncake NVMe 上塌到 <strong>−49.52% 与 −30.78% NetLSR</strong>、在 chutes 604M 上比仅 HBM 低 <strong>34.5 个百分点</strong>）；<strong>(ii) HBM 中无上限单层 Landlord 的失效</strong>（定理 2）——它<strong>过度保护 Tier-2 支撑的块达 Ω(c_max/τ_r)</strong>（<strong>实测最高 94.6×</strong>）。作者用<strong>精确的 K 层望远镜价值分解</strong> c(b)=Σ_{m=1}^{K} v_m(b)、v_m(b)=(min(c(b),τ_m)−τ_{m−1})_+ 解决两者，并确立<strong>"倒置的层级专门化"</strong>。不同于单层的 gap-tolerant 缓存，<strong>多级深度切分启用"连续深度切分（ContigSplit）"</strong>：<strong>HBM 保持 100% 原生"前缀闭合"，而 Tier-2 只服务一个连续的深段 [s₂, e₂)，与 GPU 的浅层重算 [h₁, s₂) 并行——不需要任何自定义注意力内核</strong>。作者证明<strong>零 MSA 的离线等价性</strong>、<strong>写回报与容量饥饿界</strong>、<strong>精确离散极小极大重叠支配</strong>、以及<strong>带 Ski-Rental 写门控的抽象 K 层 HBM 插入需求分页界</strong>。跨<strong>四条生产 trace（12.6 亿块）</strong>：<strong>ContigSplit-APL 相对 Blind-PC+PC 取得 +10.35 到 +53.49 个百分点的 NetLSR</strong>，同时<strong>把逻辑 SSD 写削减 87.8%–99.5%</strong>；在 <strong>1,400 次闭环运行</strong>中，<strong>ContigSplit-LRU 把突发 SLA 超标降到 0/20</strong>，并<strong>把窗口内吞吐提高 +43.1%–54.7%</strong>；一个 <strong>RTX 5060 + NVMe</strong> 原型在 Qwen2.5-7B、L=8192 上<strong>确认了墙钟重叠（343.8 ms vs 全 NVMe 382.8 ms 与全 GPU 5170.7 ms）</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"越深越该卸载"是错的——应当是"浅层重算、深层卸载"</strong>。而<strong>"盲目把深块卸载到 Tier-2 会产生无界负效用"</strong>（<strong>−49.52% NetLSR</strong>）是一个极强的警告：<strong>跨域卸载不是白拿的</strong>。<strong>"望远镜子分解 + 倒置的层级专门化"</strong> 给出了正确的价值分配：<strong>浅块的价值高、深块的价值低</strong>。<strong>"ContigSplit 让 HBM 保持前缀闭合、Tier-2 只服务一个连续深段"</strong> 也避免了自定义内核。<strong>"SSD 写削减 87.8%–99.5%"</strong> 说明<strong>正确的价值分解能同时省读与省写</strong>。</p>
+<h3 id="5-hapc-history-aware-probe-correction-for-query-agnostic-kv-cache-compression">5. HAPC: History-Aware Probe Correction for Query-Agnostic KV Cache Compression</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.42997">https://arxiv.org/abs/2612.42997</a></li>
+<li><strong>时间</strong>：2026-12-26</li>
+<li><strong>方向</strong>：查询无关压缩 · 探针问题 · 逐头最低份额</li>
+</ul>
+<p><strong>摘要</strong>：LLM 越来越需要<strong>就同一份长文档回答很多问题</strong>（报告、代码库、聊天历史）；为此它保留一份随文档增长的内部记忆——KV cache，可达数 GB 显存。<strong>把这份缓存一次性压缩、对每个问题复用</strong>能省内存，但<strong>迫使在"任何问题都还不知道之前"做艰难选择</strong>。<strong>现有方法用替代目标（如重建文档）做选择，而不是"它回答问题的能力有多好"</strong>。作者展示这种选择<strong>常常失准</strong>：<strong>KVzip</strong>（他们测试中最强的方法）<strong>把内存集中在少数"抄文本"的注意力头上，让许多其他头几乎为空</strong>。作者提出 <strong>HAPC</strong>：一个<strong>简单、免训练的修正</strong>。<strong>在压缩前，让模型用五个通用问题读一遍文档</strong>（如"这份文档主要讲什么？"），<strong>它们的注意力显示出模型在回答问题时看哪里</strong>。HAPC <strong>用这个信号在完全相同的内存下修正现有压缩方法</strong>。跨<strong>五个开放模型（3B–12B）与四个基准</strong>，<strong>HAPC 把 KVzip 在原始内存 20% 下的平均准确率从 80.4% 提到 89.2%</strong>，代价是<strong>每文档约 10% 的额外一次性计算</strong>。它<strong>提高了我们测试的每个模型的平均准确率</strong>，<strong>在长文档上增益最大</strong>（压缩最难处）。其分析还给出一条简单教训：<strong>给每个头一个小的最低份额就能解决大部分预算问题，而探针问题的主要贡献在于让每个头选择"文档的哪些部分"</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"在压缩前用几个通用问题探测模型看哪里"</strong> ——这是<strong>用极低成本让查询无关压缩"知道"查询大概会问什么</strong>。跨域含义：<strong>发送端在压缩/裁剪 KV 之前，可以用几个通用探针问题获得"哪些头、哪些位置重要"的信号</strong>，<strong>把该信号连同压缩后的 KV 一起传给接收端</strong>。<strong>"KVzip 把内存集中在少数抄文本的头上、让其他头几乎为空"</strong> 揭示了<strong>按头分配预算</strong>的风险；<strong>"给每个头一个最低份额"</strong> 是简单而有效的修正。<strong>"20% 内存下 80.4% → 89.2%"</strong> 是清晰量级。</p>
+<hr />
+<h2 id="kv-2">三、投机解码的稀疏 KV 检索与视频稀疏注意力（2 篇）</h2>
+<h3 id="6-dsparse-long-context-kv-retrieval-for-parallel-speculative-decoding">6. DSparse: Long-Context KV Retrieval for Parallel Speculative Decoding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.45354">https://arxiv.org/abs/2612.45354</a></li>
+<li><strong>时间</strong>：2026-12-28</li>
+<li><strong>方向</strong>：并行草稿器 · 目标 KV 检索 · RoPE 对齐</li>
+</ul>
+<p><strong>摘要</strong>：<strong>并行投机草稿器</strong>以目标隐藏状态为条件，<strong>在单次前向中提出多个 token</strong>。随着序列变长，<strong>缓存并注意力到完整历史的隐藏状态越来越昂贵</strong>。<strong>把草稿器限制在局部窗口</strong>能约束这两项成本，<strong>却可能排除稍后会在生成中重现的早前段落</strong>。作者展示：<strong>目标模型的一个小子集注意力头会优先关注那些"后续 token 与即将到来续写相匹配"的位置</strong>，<strong>而这个信号在起草开始之前就已可得</strong>。据此作者提出 <strong>DSparse</strong>：一个<strong>并行投机草稿器</strong>，<strong>用从目标模型已有 KV cache 中的稀疏检索来增强局部隐藏状态条件化</strong>。<strong>四个离线选出的注意力头定位连续的 KV 段</strong>。<strong>DSparse 把检索到的 key 的旋转位置与即将到来的草稿槽位对齐</strong>，使每个草稿层<strong>能联合注意其局部上下文与每轮至多 32 个检索条目</strong>。跨三个目标模型：<strong>相对 DFlash 2 把贪心平均接受长度提高 14.9%–21.2%</strong>、<strong>单请求解码加速 11.5%–19.2%</strong>（在六个长上下文与 agent 基准上平均）。作者在 Qwen3.5-9B 上的分析显示：<strong>当匹配的续写"只出现在局部窗口之外"时，准确率提升最大</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"目标模型在起草开始之前就已经给出信号：哪几个头在关注即将被续写的位置"</strong> ——<strong>用目标已有的 KV 检索补充草稿的局部窗口</strong>。三问回答：能传（<strong>不传新缓存，草稿读取目标 KV</strong>）；传多大（<strong>每轮至多 32 个检索条目</strong>）；<strong>能直接用</strong>——<strong>但检索到的 key 必须做 RoPE 位置对齐</strong>（<strong>把检索 key 的旋转位置对齐到草稿槽位</strong>）。<strong>"匹配续写只出现在局部窗口之外时提升最大"</strong> 说明<strong>长程复用的价值集中在"窗口外"</strong>。</p>
+<h3 id="7-classifying-heads-by-stability-over-long-rollouts-training-free-sparse-attention-for-autoregressive-video-diffusion">7. Classifying Heads by Stability over Long Rollouts: Training-Free Sparse Attention for Autoregressive Video Diffusion</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.46189">https://arxiv.org/abs/2612.46189</a></li>
+<li><strong>时间</strong>：2026-12-29</li>
+<li><strong>方向</strong>：头稳定性 · 离线 tile 选择 · 长 rollout</li>
+</ul>
+<p><strong>摘要</strong>：<strong>稀疏注意力</strong>能加速自回归（AR）视频扩散，但现有方法在<strong>长形式生成</strong>上面临两个挑战：<strong>① 在长 rollout 生成过程中识别重要 KV tile 仍然困难，选择错误会随着后续 chunk 依赖更早输出而累积</strong>；<strong>② 在线 tile 选择与 KV cache 压缩可能抵消稀疏注意力省下的时间</strong>。为同时应对，作者<strong>追踪固定相对 KV-tile 位置在长达 30 秒 rollout 中保留了多少注意力质量</strong>（在 LongLive 上、用 1,000 条与"用于选择固定 tile 的 prompt"不同的 prompt）。结果：<strong>对许多头，覆盖率随窗口推进保持很高</strong>；<strong>在有些情况下，覆盖率会在更晚的 chunk 中急剧下降——即便同样的位置在早期捕获了大部分注意力</strong>。据此作者提出<strong>一个针对长 rollout AR 模型的免训练稀疏注意力方法</strong>：<strong>对稳定的头复用离线 tile 选择</strong>，并在<strong>空间选择重叠时剪掉更旧的 tile 访问</strong>；<strong>对剩余的头，离线校准每 query-tile 的预算，只在线选择 tile 位置</strong>。相对全注意力，该方法在 <strong>30 秒 LongLive 视频上取得 1.74× 扩散加速</strong>，并在<strong>稀疏方法中取得与全注意力输出最高的保真度</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"对许多头，固定 tile 的覆盖率在长 rollout 中保持很高；但有些头会在后期急剧下降"</strong> ——<strong>头可以按"稳定性"分类，稳定的头可以离线选、不稳定的头才需要在线选</strong>。跨域含义：<strong>跨域复用 KV 的"选哪些块"策略也可以按头稳定性分类</strong>：<strong>稳定头用离线选择（零在线开销），不稳定头在线选</strong>。<strong>"离线选 + 重叠时剪旧 tile"</strong> 是零开销的巧妙做法；<strong>1.74× 加速</strong>是量级参考。</p>
+<hr />
+<h2 id="2_1">四、流式视频的分层与频域缓存（2 篇）</h2>
+<h3 id="8-reskv-tree-residual-kv-caching-tree-for-streaming-video-understanding">8. ResKV-Tree: Residual KV-Caching Tree For Streaming Video Understanding</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.43334">https://arxiv.org/abs/2612.43334</a></li>
+<li><strong>时间</strong>：2026-12-27</li>
+<li><strong>方向</strong>：分层 KV 树 · KV-NMS · 最佳优先检索</li>
+</ul>
+<p><strong>摘要</strong>：<strong>流式视频理解</strong>需要<strong>在问题未知时存储历史证据</strong>以应对未来的问题，因此<strong>在保住潜在有用细节的同时减少内存冗余</strong>至关重要。现有方法<strong>依赖粒度无关的存储、对所有证据做统一压缩</strong>，<strong>难以在不同粒度上保留信息</strong>。作者提出 <strong>Residual KV-Caching Tree（ResKV-Tree）</strong>：一个<strong>分层 KV 缓存结构</strong>，用于<strong>有效而高效的证据检索</strong>。在 <strong>ResKV-Tree 的构造</strong>过程中，作者<strong>基于语义相似度、时间邻近度与证据显著性选择要合并的节点</strong>，然后<strong>应用 KV 非极大值抑制（KV-NMS）</strong>，<strong>用基于 key 的显著性估计与基于 value 的冗余抑制</strong>来<strong>移除冗余 KV 对</strong>。为形成层级结构，作者<strong>把显著的 KV 对递归提升到父节点，把残余留在子节点</strong>。问答时，用<strong>最佳优先搜索</strong>从根开始探索分层路径，<strong>在不同粒度上高效检索相关证据</strong>。在<strong>两个流式与三个离线视频理解基准</strong>上的大量评测显示，<strong>ResKV-Tree 在三个不同骨干上优于基线与近期方法</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"显著的提升到父节点、残余的留在子节点"</strong> ——这是<strong>用分层结构在不同粒度保留信息</strong>的干净做法：<strong>父节点是摘要、子节点是残余</strong>。跨域含义：<strong>跨域可以只传父节点（粗粒度），需要细节时再取子节点（残余）</strong>——<strong>天然的多分辨率传输</strong>。<strong>KV-NMS（按 key 显著性 + value 冗余抑制）</strong> 也是一个可借用的合并/去重准则。</p>
+<h3 id="9-spectralmemory-frequency-aware-cache-control-for-interactive-autoregressive-video-generation">9. SpectralMemory: Frequency-Aware Cache Control for Interactive Autoregressive Video Generation</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.42023">https://arxiv.org/abs/2612.42023</a></li>
+<li><strong>时间</strong>：2026-12-25</li>
+<li><strong>方向</strong>：频域分工 · sink 低频 · 近期高频</li>
+</ul>
+<p><strong>摘要</strong>：<strong>交互式自回归视频生成</strong>需要在<strong>prompt 响应性</strong>与<strong>时间一致性</strong>之间平衡。<strong>保留 KV cache 会阻碍对新 prompt 的适应，而清空它会破坏视觉连续性</strong>。现有缓存管理策略主要关注<strong>压缩或选择性保留历史信息</strong>，但<strong>不同记忆来源在视频生成中的作用仍未被充分理解</strong>。作者通过<strong>跨头与去噪步分析注意力输出</strong>，发现<strong>各记忆来源之间存在一种"频谱分工"</strong>：<strong>持久的 sink 记忆主要提供支持全局结构的低频信息</strong>，而<strong>近期记忆贡献相对更多的高频细节以维持局部连续性</strong>。<strong>对当前块的注意力随运动幅度增大而增加</strong>。据此作者提出 <strong>SpectralMemory</strong>：一个<strong>免训练方法</strong>，<strong>选择性地衰减持久 sink value 中的高频成分，以及切换前短期记忆中的低频成分</strong>；<strong>衰减强度随 prompt 之间的语义距离自适应</strong>。作者还引入 <strong>ARIS-256</strong>：一个<strong>交互式视频生成的专用基准</strong>，含<strong>七个代表性场景下的 256 对 prompt</strong>（从局部物体编辑到完整场景切换），<strong>联合评测 prompt 采纳、源保留与过渡平滑度</strong>并配场景相关权重。<strong>SpectralMemory 在 Self-Forcing 与 LongLive 上都取得最高 ARIS 分数</strong>，相对原生缓存分别<strong>高 2.0 与 2.4 个点</strong>。作者把<strong>空间频率确立为"时间位置"之外的互补维度</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"sink 记忆管低频全局结构、近期记忆管高频细节"</strong> ——这是对缓存内容的一个<strong>全新分类维度：频域</strong>。跨域含义：<strong>跨域传输/保留 KV 时，除了按"新近度"或"token 重要性"，还可以按频段选择</strong>：<strong>保留 sink 的低频、近期的高频</strong>。<strong>"衰减强度随 prompt 语义距离自适应"</strong> 也与<strong>跨域场景切换</strong>（换任务/换 query）时"该清多少缓存"直接相关。</p>
+<hr />
+<h2 id="moe-kv-1">五、MoE 的专家-KV 弹性共享（1 篇）</h2>
+<h3 id="10-reframe-elastic-expert-kv-memory-sharing-for-mixture-of-experts-serving">10. ReFrame: Elastic Expert-KV Memory Sharing for Mixture-of-Experts Serving</h3>
+<ul>
+<li><strong>链接</strong>：<a href="https://arxiv.org/abs/2612.41967">https://arxiv.org/abs/2612.41967</a></li>
+<li><strong>时间</strong>：2026-12-25</li>
+<li><strong>方向</strong>：MoE 内存共享 · 类型化帧重绑定 · 有界借用</li>
+</ul>
+<p><strong>摘要</strong>：在<strong>GPU 内存受限的大型 MoE 服务系统</strong>中，<strong>专家权重与 KV 状态竞争容量</strong>，但<strong>多数现有系统静态划分这块内存</strong>。由于<strong>每 token 只激活常驻专家的一部分</strong>，<strong>相当多的专家内存可保持未使用</strong>。因此<strong>静态 GPU 内存划分阻止了未充分利用的内存被 KV cache 使用</strong>，<strong>导致请求等待 KV 容量并降低整体内存效率</strong>。为突破这一限制，作者提出 <strong>ReFrame</strong>：一个<strong>在专家权重与 KV cache 之间动态共享 GPU 内存、同时保住足够专家驻留的运行时</strong>。<strong>① 类型化帧重绑定</strong>让 GPU 内存<strong>在专家与 KV cache 之间交替</strong>，<strong>同时保留每个消费方所需原生的张量与块视图</strong>；<strong>② 有界分配策略</strong>协调<strong>何时借、借多少</strong>，<strong>把每次借用限制在触发它的请求内</strong>，并<strong>优先使用私有容量以让共享块对其他请求保持可用</strong>；<strong>③</strong> 在<strong>两个混合负载、Qwen3-235B-A22B</strong> 上评测：相对 CPU 卸载基线，完整系统在 trace 完成时间上<strong>相对 vLLM 0.29 的几何平均加速 2.75×、相对 SGLang 0.5.17 加速 2.94×</strong>。一个与 vLLM 0.29 的独立匹配 batch 比较得到 <strong>2.74×</strong>，而与它 2,048-token batch 预算的单独比较得到 <strong>3.15×</strong>。</p>
+<p><strong>对广域的启示</strong>：<strong>"静态划分让未使用的专家内存无法被 KV 使用"</strong> ——与 CoPack（沙箱 RAM 闲置）、MonoKV（两套缓存池各存一份）是同一类问题：<strong>静态切分导致浪费</strong>。<strong>"类型化帧重绑定：同一块内存既能当专家权重又能当 KV cache，同时保留两边要求的原生视图"</strong> 是一种很巧的抽象。<strong>"借用有界、限定在触发请求、优先用私有容量"</strong> 也提示：<strong>共享内存需要明确的账本与边界</strong>。</p>
+<hr />
+<h2 id="_2">今日观察</h2>
+<ol>
+<li><strong>"浅层重算、深层卸载"</strong>（ContigSplit）：<strong>盲目把深块卸载到 Tier-2 会有无界负效用</strong>（<strong>−49.52% NetLSR</strong>）；<strong>倒置的层级专门化</strong> + <strong>望远镜价值分解</strong>让 <strong>NetLSR +10.35 到 +53.49 个点</strong>、<strong>SSD 写 −87.8%–99.5%</strong>、<strong>突发 SLA 超标 0/20</strong>。</li>
+<li><strong>"合并槽位要用闭式 + 学习残差校正注意力输出"</strong>（KV Merging Correction）：<strong>value 校正依赖 value-key 协方差，用低秩近似让槽位自存自更新</strong>；<strong>10% 缓存下优于所有合并/驱逐基线</strong>。</li>
+<li><strong>"压缩前用五个通用问题探测"</strong>（HAPC）：<strong>20% 内存下 80.4% → 89.2%</strong>；<strong>给每个头一个最低份额</strong>是简单有效的修正。</li>
+<li><strong>"头可以按稳定性分类"</strong>（视频稀疏注意力）：<strong>稳定头离线选、不稳定头在线选</strong>；<strong>离线选 + 重叠时剪旧 tile</strong> 取得 <strong>1.74×</strong> 加速。</li>
+<li><strong>"sink 管低频全局结构、近期管高频细节"</strong>（SpectralMemory）：<strong>频域是时间位置之外的互补维度</strong>；<strong>衰减强度随 prompt 语义距离自适应</strong>。</li>
+</ol>
+<blockquote>
+<p>注：本期为<strong>存量批次</strong>（周日无新公告，最新提交仍为 12-31）；<strong>「混合注意力 + 非前缀复用」本期无新作</strong>，相邻进展见 ContigSplit、HAPC 与 DSparse。摘要依据 arXiv 官方摘要页整理，具体实验设置与数字以 PDF 原文为准。</p>
+</blockquote>
+</main>
+<nav class="pager"><a class="pager-link" href="2027-01-02.html"><span class="dir">← 上一期</span><span class="d">1月2日</span></a></nav>
+<footer class="footer"><span>KV Cache 日报</span><a href="../index.html">返回目录</a></footer>
+
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
